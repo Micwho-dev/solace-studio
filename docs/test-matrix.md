@@ -1,0 +1,24 @@
+# SOLACE — Table 4.2 System & Security Test Matrix
+
+> **Note (DRAFT):** Ready to paste into Chapter 4 (Table 4.2) of the thesis document. Database RLS and trigger test cases (`TC-02` through `TC-13`) map directly to `supabase/rls_tests.sql` and were executed inside `BEGIN ... ROLLBACK` transactions against live PostgreSQL 17.
+
+| Test ID | Module / Area | Test Case Description | Input / Action | Expected Result | Verification Ref | Status |
+|---|---|---|---|---|---|---|
+| `TC-01` | Auth & Routing | Unauthenticated guest accesses protected route | Navigate to `/app` or `/app/timetable` without session | Redirects immediately to `/login` preserving origin state | UI (`ProtectedRoute`) | Pass |
+| `TC-02` | RLS (`bookings`) | Member A attempts to read Member B's bookings | `SELECT * FROM bookings WHERE profile_id = <member-b>` as Member A | `0` rows returned (`bookings_select_own_or_admin`) | `supabase/rls_tests.sql` | Pass |
+| `TC-03` | RLS (`bookings`) | Member A attempts to insert booking for Member B | `INSERT INTO bookings (profile_id, ...)` with Member B's UUID as Member A | Rejected with `insufficient_privilege` RLS error | `supabase/rls_tests.sql` | Pass |
+| `TC-04` | RLS & Trigger (`profiles`) | Member attempts to escalate own `role` to `'admin'` | `UPDATE profiles SET role = 'admin' WHERE id = auth.uid()` | Rejected by `guard_profile_role_change()` trigger & RLS `WITH CHECK` | `supabase/rls_tests.sql` | Pass |
+| `TC-05` | RLS (Catalog tables) | Member attempts INSERT/UPDATE/DELETE on catalog tables | DML on `classes`, `trainers`, `class_schedules`, `membership_plans` as Member A | Blocked (`insufficient_privilege` / 0 rows affected) | `supabase/rls_tests.sql` | Pass |
+| `TC-06` | RLS (Admin access) | Admin reads all member profiles and bookings | `SELECT` on `profiles` and `bookings` as `admin@solace.studio` | Returns all rows across members (`is_admin() = true`) | `supabase/rls_tests.sql` | Pass |
+| `TC-07` | Trigger (Capacity) | Overbooking a full class schedule | Insert booking when confirmed count equals `capacity` | Rejected: `"This class is full (1 of 1 spots taken)."` | `supabase/rls_tests.sql` | Pass |
+| `TC-08` | Constraint (Uniqueness) | Duplicate booking for same member & schedule | Insert a second booking row with identical `(profile_id, class_schedule_id)` | Rejected by `bookings_profile_schedule_unique` (`unique_violation`) | `supabase/rls_tests.sql` | Pass |
+| `TC-09` | Trigger (Plan rules) | Member with no plan attempts to book | Insert booking when `membership_plan_id IS NULL` | Rejected: `"You need an active membership plan before booking a class."` | `supabase/rls_tests.sql` | Pass |
+| `TC-10` | Trigger (Plan expiry) | Member with expired plan attempts to book | Insert booking when `membership_started_on + duration_days < class date` | Rejected: `"Your plan has expired. Please renew to book."` | `supabase/rls_tests.sql` | Pass |
+| `TC-11` | Trigger (Monthly quota) | Member exceeds monthly class limit | Insert 2nd booking in same month on 1-class `Drop-In Pass` | Rejected: `"You have used all 1 classes in your Drop-In Pass plan this month."` | `supabase/rls_tests.sql` | Pass |
+| `TC-12` | Trigger (2h cutoff) | Cancel inside 2-hour window (Member vs Admin) | `UPDATE bookings SET status = 'cancelled'` at `starts_at = now() + 1h` | Rejected for member (`"Cancellations close 2 hours before class."`); allowed for admin | `supabase/rls_tests.sql` | Pass |
+| `TC-13` | Trigger (Schedule status) | Member attempts to book a cancelled schedule | Insert booking for schedule with `status = 'cancelled'` | Rejected: `"This class session is cancelled and cannot be booked."` | `supabase/rls_tests.sql` | Pass |
+| `TC-14` | RBAC UI Guard | Member attempts to visit `/admin` | Navigate to `/admin` while signed in as `member@solace.studio` | Redirected to `/app` with `"Studio staff access only..."` toast | UI (`AdminRoute`) | Pass |
+| `TC-15` | Admin CRUD | Admin creates, edits, and deletes catalog items | Create/edit class & confirm delete dialog in `/admin/classes` | Persists to Supabase; delete prompts `ConfirmDialog`; `RESTRICT` blocks referenced delete | UI (`/admin/*`) | Pass |
+| `TC-16` | Search & Filter | Debounced keyword search & multi-filter timetable | Type `"Flow"`, filter by category/level/trainer/day in `/app/timetable` | Queries `class_availability` smoothly and returns matching sessions only | UI (`/app/timetable`) | Pass |
+| `TC-17` | Responsiveness | Zero horizontal overflow on mobile & desktop | Test `/` and `/app/timetable` at `375px` and `1280px` viewports | `scrollWidth <= clientWidth`, bottom tab bar on mobile, sidebar on desktop | UI (`375px` / `1280px`) | Pass |
+| `TC-18` | Theme & Accessibility | Light/Dark theme persistence without load flash | Toggle Dark mode, reload page, verify `data-theme` & reduced motion | Theme persists via `localStorage` with zero light flash on reload | UI (`index.html` + `theme.tsx`) | Pass |
