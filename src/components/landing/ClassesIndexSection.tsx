@@ -106,7 +106,7 @@ export function ClassesIndexSection({ classes, loading }: ClassesIndexSectionPro
                     </div>
                     {isSelected && (
                       <p
-                        className="pl-[4.75rem] pr-6 text-sm leading-relaxed"
+                        className="pr-4 text-sm leading-relaxed sm:pl-[4.75rem] sm:pr-6"
                         style={{ color: 'var(--muted)' }}
                       >
                         {cls.description}{' '}

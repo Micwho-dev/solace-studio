@@ -37,7 +37,7 @@ export function BookingActionButton({
         : 'Cancel this reservation';
 
     return (
-      <div className="flex flex-col items-end gap-1">
+      <div className="flex flex-col items-start gap-1 sm:items-end">
         <div className="flex items-center gap-2">
           <motion.span
             layout={!reduced}
@@ -91,7 +91,7 @@ export function BookingActionButton({
   const isDisabled = pending || Boolean(bookDisabledReason);
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-start gap-1 sm:items-end">
       <button
         type="button"
         onClick={onBook}
@@ -132,7 +132,7 @@ export function BookingActionButton({
       </button>
       {bookDisabledReason && !isFull && (
         <span
-          className="max-w-[220px] text-right text-[11px] leading-tight"
+          className="max-w-[240px] text-left text-[11px] leading-tight sm:text-right"
           style={{ color: 'var(--muted)' }}
         >
           {bookDisabledReason}
