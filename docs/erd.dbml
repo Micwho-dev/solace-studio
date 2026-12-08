@@ -1,0 +1,85 @@
+// =============================================================================
+// SOLACE (System #9: Gym Membership & Fitness Class Booking App)
+// File: docs/erd.dbml
+// Paste into https://dbdiagram.io to generate the Crow's Foot ERD (export 2x / 300 DPI).
+// Table & column names match supabase/schema.sql 1:1.
+// =============================================================================
+
+Project SOLACE {
+  database_type: 'PostgreSQL'
+  Note: 'System #9: Gym Membership & Fitness Class Booking App (3NF Schema)'
+}
+
+Table membership_plans {
+  id uuid [pk, default: `gen_random_uuid()`]
+  name text [not null, unique]
+  price_php numeric(10,2) [not null, note: 'CHECK (price_php >= 0)']
+  duration_days int [not null, note: 'CHECK (duration_days > 0)']
+  monthly_class_limit int [null, note: 'NULL = unlimited; CHECK (> 0)']
+  description text [not null, default: '']
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table profiles {
+  id uuid [pk, note: 'FK -> auth.users(id) ON DELETE CASCADE']
+  full_name text [not null]
+  email text [not null, unique]
+  phone text [null]
+  role text [not null, default: 'user', note: "CHECK (role IN ('admin','user'))"]
+  membership_plan_id uuid [null, ref: > membership_plans.id, note: 'ON DELETE SET NULL']
+  membership_started_on date [null]
+  created_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    membership_plan_id [name: 'idx_profiles_membership_plan_id']
+  }
+}
+
+Table trainers {
+  id uuid [pk, default: `gen_random_uuid()`]
+  full_name text [not null]
+  specialty text [not null]
+  bio text [not null, default: '']
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table classes {
+  id uuid [pk, default: `gen_random_uuid()`]
+  title text [not null]
+  category text [not null, note: "CHECK (category IN ('Yoga','Pilates','Strength','HIIT','Mobility'))"]
+  description text [not null, default: '']
+  level text [not null, note: "CHECK (level IN ('beginner','intermediate','advanced'))"]
+  duration_minutes int [not null, note: 'CHECK (duration_minutes > 0)']
+}
+
+Table class_schedules {
+  id uuid [pk, default: `gen_random_uuid()`]
+  class_id uuid [not null, ref: > classes.id, note: 'ON DELETE RESTRICT']
+  trainer_id uuid [not null, ref: > trainers.id, note: 'ON DELETE RESTRICT']
+  starts_at timestamptz [not null]
+  capacity int [not null, note: 'CHECK (capacity > 0)']
+  room text [not null]
+  status text [not null, default: 'scheduled', note: "CHECK (status IN ('scheduled','cancelled','completed'))"]
+
+  Indexes {
+    class_id [name: 'idx_class_schedules_class_id']
+    trainer_id [name: 'idx_class_schedules_trainer_id']
+    starts_at [name: 'idx_class_schedules_starts_at']
+  }
+}
+
+Table bookings {
+  id uuid [pk, default: `gen_random_uuid()`]
+  profile_id uuid [not null, ref: > profiles.id, note: 'ON DELETE CASCADE']
+  class_schedule_id uuid [not null, ref: > class_schedules.id, note: 'ON DELETE CASCADE']
+  status text [not null, default: 'booked', note: "CHECK (status IN ('booked','cancelled','attended','no_show'))"]
+  booked_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    profile_id [name: 'idx_bookings_profile_id']
+    class_schedule_id [name: 'idx_bookings_class_schedule_id']
+    (profile_id, class_schedule_id) [unique, name: 'bookings_profile_schedule_unique']
+  }
+}
