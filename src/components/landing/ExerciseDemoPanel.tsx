@@ -10,6 +10,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import type { WorkoutExercise } from '../../lib/trainingTracks';
+import { ExerciseMotionDemo } from './ExerciseMotionDemo';
 
 interface ExerciseMediaPlayerProps {
   exercise: WorkoutExercise;
@@ -158,80 +159,8 @@ function ExerciseMediaPlayer({ exercise }: ExerciseMediaPlayerProps) {
     );
   }
 
-  // Labeled placeholder when no clip URL is supplied (easily swappable in trainingTracks.ts)
-  return (
-    <div
-      className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border"
-      style={{
-        borderColor: 'var(--hairline)',
-        backgroundColor: 'var(--surface-elevated)',
-      }}
-    >
-      {media.poster && (
-        <img
-          src={media.poster}
-          alt={`${exercise.name} studio demo placeholder`}
-          loading="lazy"
-          className="solace-photo-grade absolute inset-0 h-full w-full object-cover opacity-45"
-        />
-      )}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(20, 19, 17, 0.25) 0%, rgba(20, 19, 17, 0.86) 100%)',
-        }}
-      />
-
-      {/* Animated tempo cadence bar when active (disabled under reduced motion) */}
-      <div className="relative z-10 flex h-full flex-col justify-between p-4 text-white">
-        <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full border border-white/25 bg-black/45 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em]">
-            Demo Placeholder · {exercise.tempo}
-          </span>
-          <button
-            type="button"
-            onClick={toggleVideoPlayback}
-            aria-label={
-              playing
-                ? `Pause ${exercise.name} tempo preview`
-                : `Play ${exercise.name} tempo preview`
-            }
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-transform hover:scale-105"
-            style={{
-              backgroundColor: 'var(--accent-strong)',
-              color: 'var(--accent-on-strong)',
-            }}
-          >
-            {playing ? <Pause size={12} /> : <Play size={12} />}
-            {playing ? 'Pause guide' : 'Play guide'}
-          </button>
-        </div>
-
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-white/95">
-            {media.label ?? `${exercise.name} demonstration`}
-          </p>
-          {playing && !reduced && (
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
-              <motion.div
-                initial={{ x: '-100%' }}
-                animate={{ x: '100%' }}
-                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                className="h-full w-1/2 rounded-full"
-                style={{ backgroundColor: 'var(--accent)' }}
-              />
-            </div>
-          )}
-          <p className="text-[11px] text-white/75">
-            Swap <code>media.url</code> in <code>src/lib/trainingTracks.ts</code>{' '}
-            with an MP4 or YouTube embed.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
+  // Default: live side-view biomechanical SVG animation matching rdl-demo.html
+  return <ExerciseMotionDemo exercise={exercise} />;
 }
 
 interface ExerciseAccordionItemProps {
