@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import type { Profile } from './types';
+import type { Profile, UserRole } from './types';
 
 interface SignUpResult {
   error: string | null;
@@ -22,7 +22,10 @@ interface AuthContextValue {
   profile: Profile | null;
   loading: boolean;
   isAdmin: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signIn: (
+    email: string,
+    password: string
+  ) => Promise<{ error: string | null; role?: UserRole }>;
   signUp: (fullName: string, email: string, password: string) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -48,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadProfileWithRetry = useCallback(async (userId: string) => {
+  const loadProfileWithRetry = useCallback(async (userId: string): Promise<Profile | null> => {
     try {
       let fetched = await fetchUserProfile(userId);
       // Allow brief moment for handle_new_user() trigger commit right after signup
@@ -57,8 +60,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         fetched = await fetchUserProfile(userId);
       }
       setProfile(fetched);
+      return fetched;
     } catch {
       setProfile(null);
+      return null;
     }
   }, []);
 
@@ -108,10 +113,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) {
       return { error: error.message };
     }
+    let role: UserRole | undefined;
     if (data.user) {
-      await loadProfileWithRetry(data.user.id);
+      const loaded = await loadProfileWithRetry(data.user.id);
+      role = loaded?.role;
     }
-    return { error: null };
+    return { error: null, role };
   }, [loadProfileWithRetry]);
 
   const signUp = useCallback(

@@ -42,7 +42,7 @@ export function LoginPage() {
     if (from && from !== '/login' && from !== '/signup') {
       navigate(from, { replace: true });
     } else {
-      navigate('/app', { replace: true });
+      navigate(result.role === 'admin' ? '/admin' : '/app', { replace: true });
     }
   }
 
