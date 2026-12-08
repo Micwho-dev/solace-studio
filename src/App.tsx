@@ -8,8 +8,18 @@ import { AdminRoute } from './components/auth/AdminRoute';
 import { LandingPage } from './pages/Landing';
 import { LoginPage } from './pages/Login';
 import { SignupPage } from './pages/Signup';
-import { MemberShellPage } from './pages/app/MemberShell';
-import { AdminShellPage } from './pages/admin/AdminShell';
+import { MemberDashboardPage } from './pages/app/Dashboard';
+import { TimetablePage } from './pages/app/Timetable';
+import { MyBookingsPage } from './pages/app/MyBookings';
+import { MemberPlansPage } from './pages/app/Plans';
+import { MemberProfilePage } from './pages/app/Profile';
+import { AdminOverviewPage } from './pages/admin/Overview';
+import { AdminClassesPage } from './pages/admin/Classes';
+import { AdminSchedulesPage } from './pages/admin/Schedules';
+import { AdminTrainersPage } from './pages/admin/Trainers';
+import { AdminPlansPage } from './pages/admin/Plans';
+import { AdminBookingsPage } from './pages/admin/Bookings';
+import { AdminMembersPage } from './pages/admin/Members';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -22,13 +32,23 @@ function AnimatedRoutes() {
         <Route path="/signup" element={<SignupPage />} />
 
         <Route element={<ProtectedRoute />}>
-          <Route path="/app" element={<MemberShellPage />} />
-          <Route path="/app/*" element={<MemberShellPage />} />
+          <Route path="/app" element={<MemberDashboardPage />} />
+          <Route path="/app/timetable" element={<TimetablePage />} />
+          <Route path="/app/bookings" element={<MyBookingsPage />} />
+          <Route path="/app/plans" element={<MemberPlansPage />} />
+          <Route path="/app/profile" element={<MemberProfilePage />} />
+          <Route path="/app/*" element={<Navigate to="/app" replace />} />
         </Route>
 
         <Route element={<AdminRoute />}>
-          <Route path="/admin" element={<AdminShellPage />} />
-          <Route path="/admin/*" element={<AdminShellPage />} />
+          <Route path="/admin" element={<AdminOverviewPage />} />
+          <Route path="/admin/classes" element={<AdminClassesPage />} />
+          <Route path="/admin/schedules" element={<AdminSchedulesPage />} />
+          <Route path="/admin/trainers" element={<AdminTrainersPage />} />
+          <Route path="/admin/plans" element={<AdminPlansPage />} />
+          <Route path="/admin/bookings" element={<AdminBookingsPage />} />
+          <Route path="/admin/members" element={<AdminMembersPage />} />
+          <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
