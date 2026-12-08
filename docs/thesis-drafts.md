@@ -65,11 +65,13 @@ The member timetable (`/app/timetable`) pairs a horizontal snap 14-day picker wi
 - React, Vite, TypeScript, Tailwind CSS v4, and Motion Documentation
 - **Stock Photography Credits** (centralized in `src/lib/images.ts`; note that remote URLs may need replacing if an upstream host removes a photo):
   - Apodaca, D. (`@danielapodaca96`). Yoga movement in natural light. *Unsplash*. `https://images.unsplash.com/photo-1544367567-0f2fcb009e0b`
-  - Unsplash Photo `#1572341396754-c8b300b56292`. Studio conditioning session. *Unsplash*. `https://images.unsplash.com/photo-1572341396754-c8b300b56292`
-  - Pexels Photo `#36764399`. Young woman practicing yoga indoors. *Pexels*. `https://www.pexels.com/photo/36764399/`
-  - Pexels Photo `#25596674`. Pilates mat stretching indoors. *Pexels*. `https://www.pexels.com/photo/25596674/`
-  - Pexels Photo `#14591573`. Strength and fitness ball training. *Pexels*. `https://www.pexels.com/photo/14591573/`
-  - Pexels Photo `#7370807`. Mat mobility stretching indoors. *Pexels*. `https://www.pexels.com/photo/7370807/`
+  - Pexels Photo `#8436427`. Two men stretching on studio mats. *Pexels*. `https://www.pexels.com/photo/8436427/`
+  - Pexels Photo `#5340280`. Fit man performing barbell deadlift indoors. *Pexels*. `https://www.pexels.com/photo/5340280/`
+  - Pexels Photo `#36764399`. Woman practicing yoga floor flow indoors. *Pexels*. `https://www.pexels.com/photo/36764399/`
+  - Pexels Photo `#4720317`. Man training on wooden gymnastic rings. *Pexels*. `https://www.pexels.com/photo/4720317/`
+  - Pexels Photo `#25596674`. Woman practicing Pilates mat alignment indoors. *Pexels*. `https://www.pexels.com/photo/25596674/`
+  - Pexels Photo `#8448833`. Woman conditioning with battle ropes. *Pexels*. `https://www.pexels.com/photo/8448833/`
+  - Pexels Photo `#6455779`. Man seated on exercise mat performing mobility stretches. *Pexels*. `https://www.pexels.com/photo/6455779/`
 
 ---
 

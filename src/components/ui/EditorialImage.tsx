@@ -85,7 +85,15 @@ export function EditorialImage({
             : { opacity: 0 }
         }
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        className="h-full w-full object-cover"
+        className="solace-photo-grade h-full w-full object-cover"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(28, 27, 25, 0.04) 0%, rgba(196, 98, 63, 0.14) 100%)',
+        }}
       />
     </div>
   );

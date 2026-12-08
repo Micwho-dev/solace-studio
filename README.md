@@ -110,10 +110,12 @@ SOLACE website/
 
 ## Image Credits & Attribution
 
-All studio photos are centralized in `src/lib/images.ts` as remote stock URLs (links may need replacing if an upstream host removes a photo):
+All studio photos are centralized in `src/lib/images.ts` (`images` track map & `STUDIO_IMAGES`) as remote stock URLs (links may need replacing if an upstream host removes a photo):
 - Hero movement scene: **Daniel Apodaca** (`@danielapodaca96`) on Unsplash (`photo-1544367567-0f2fcb009e0b`)
-- Studio mat & Yoga flow: Pexels Photo `#36764399`
-- Pilates alignment: Pexels Photo `#25596674`
-- Strength training: Pexels Photo `#14591573`
-- Conditioning intervals: Unsplash Photo `#1572341396754-c8b300b56292`
-- Mobility stretch: Pexels Photo `#7370807`
+- Philosophy studio mat stretching: Pexels Photo `#8436427`
+- Muscle Building (barbell deadlift): Pexels Photo `#5340280`
+- Yoga (floor flow): Pexels Photo `#36764399`
+- Calisthenics (wooden gymnastic rings): Pexels Photo `#4720317`
+- Pilates (mat alignment): Pexels Photo `#25596674`
+- HIIT (battle ropes conditioning): Pexels Photo `#8448833`
+- Mobility (mat hip/shoulder stretch): Pexels Photo `#6455779`

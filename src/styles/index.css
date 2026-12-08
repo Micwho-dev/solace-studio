@@ -77,6 +77,16 @@
     drop-shadow(0 4px 14px rgba(0, 0, 0, 0.5));
 }
 
+/* Consistent warm, slightly desaturated editorial color grading across all studio photography */
+.solace-photo-grade {
+  filter: saturate(0.76) contrast(1.06) sepia(0.14) brightness(0.95);
+  transition: filter 300ms var(--ease-editorial);
+}
+
+[data-theme='dark'] .solace-photo-grade {
+  filter: saturate(0.72) contrast(1.08) sepia(0.16) brightness(0.88);
+}
+
 /* Editorial underline hover transition */
 .editorial-link {
   position: relative;
