@@ -266,16 +266,16 @@ export function ExerciseAccordionItem({
               <div className="space-y-4 lg:col-span-5">
                 <ExerciseMediaPlayer exercise={exercise} />
 
-                <div className="grid grid-cols-3 gap-2 text-xs">
+                <div className="grid grid-cols-3 gap-2 text-[11px] sm:text-xs">
                   <div
-                    className="rounded-xl border px-3 py-2"
+                    className="rounded-xl border px-2.5 py-2 sm:px-3"
                     style={{
                       backgroundColor: 'var(--surface)',
                       borderColor: 'var(--hairline)',
                     }}
                   >
                     <p
-                      className="text-[10px] uppercase tracking-[0.12em]"
+                      className="text-[10px] uppercase tracking-[0.1em]"
                       style={{ color: 'var(--muted)' }}
                     >
                       Sets x Reps
@@ -285,31 +285,31 @@ export function ExerciseAccordionItem({
                     </p>
                   </div>
                   <div
-                    className="rounded-xl border px-3 py-2"
+                    className="rounded-xl border px-2.5 py-2 sm:px-3"
                     style={{
                       backgroundColor: 'var(--surface)',
                       borderColor: 'var(--hairline)',
                     }}
                   >
                     <p
-                      className="text-[10px] uppercase tracking-[0.12em]"
+                      className="text-[10px] uppercase tracking-[0.1em]"
                       style={{ color: 'var(--muted)' }}
                     >
                       Tempo
                     </p>
-                    <p className="tabular-nums mt-0.5 font-medium">
+                    <p className="tabular-nums mt-0.5 whitespace-nowrap font-medium">
                       {exercise.tempo}
                     </p>
                   </div>
                   <div
-                    className="rounded-xl border px-3 py-2"
+                    className="rounded-xl border px-2.5 py-2 sm:px-3"
                     style={{
                       backgroundColor: 'var(--surface)',
                       borderColor: 'var(--hairline)',
                     }}
                   >
                     <p
-                      className="text-[10px] uppercase tracking-[0.12em]"
+                      className="text-[10px] uppercase tracking-[0.1em]"
                       style={{ color: 'var(--muted)' }}
                     >
                       Rest

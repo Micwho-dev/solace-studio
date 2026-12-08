@@ -12,6 +12,7 @@ export default defineConfig({
           motion: ['motion'],
           supabase: ['@supabase/supabase-js'],
           icons: ['lucide-react'],
+          three: ['three'],
         },
       },
     },
