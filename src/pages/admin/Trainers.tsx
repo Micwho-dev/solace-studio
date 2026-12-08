@@ -295,10 +295,11 @@ export function AdminTrainersPage() {
             </p>
           )}
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+            <label htmlFor="trainer-name" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
               Full name
             </label>
             <input
+              id="trainer-name"
               type="text"
               value={form.full_name}
               onChange={(e) => setForm({ ...form, full_name: e.target.value })}
@@ -308,10 +309,11 @@ export function AdminTrainersPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+            <label htmlFor="trainer-specialty" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
               Specialty
             </label>
             <input
+              id="trainer-specialty"
               type="text"
               value={form.specialty}
               onChange={(e) => setForm({ ...form, specialty: e.target.value })}
@@ -321,10 +323,11 @@ export function AdminTrainersPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+            <label htmlFor="trainer-bio" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
               Bio
             </label>
             <textarea
+              id="trainer-bio"
               rows={3}
               value={form.bio}
               onChange={(e) => setForm({ ...form, bio: e.target.value })}

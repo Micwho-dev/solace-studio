@@ -204,10 +204,11 @@ export function AdminMembersPage() {
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+            <label htmlFor="member-plan" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
               Membership plan
             </label>
             <select
+              id="member-plan"
               value={planId}
               onChange={(e) => setPlanId(e.target.value)}
               className="min-h-[44px] w-full rounded-xl border px-3 text-sm"
@@ -223,10 +224,11 @@ export function AdminMembersPage() {
           </div>
           {planId && (
             <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+              <label htmlFor="member-start" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
                 Membership start date
               </label>
               <input
+                id="member-start"
                 type="date"
                 value={startedOn}
                 onChange={(e) => setStartedOn(e.target.value)}

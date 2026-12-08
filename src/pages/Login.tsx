@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
@@ -8,7 +8,7 @@ import { BrandLogo } from '../components/ui/BrandLogo';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 
 export function LoginPage() {
-  const { signIn } = useAuth();
+  const { signIn, user, profile, loading } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -18,6 +18,16 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!loading && user && profile) {
+      if (from && from !== '/login' && from !== '/signup') {
+        navigate(from, { replace: true });
+      } else {
+        navigate(profile.role === 'admin' ? '/admin' : '/app', { replace: true });
+      }
+    }
+  }, [loading, user, profile, from, navigate]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

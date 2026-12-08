@@ -3,6 +3,7 @@ import { AnimatePresence, MotionConfig } from 'motion/react';
 import { ThemeProvider } from './lib/theme';
 import { ToastProvider } from './lib/toast';
 import { AuthProvider } from './lib/auth';
+import { isSupabaseConfigured } from './lib/supabase';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { LandingPage } from './pages/Landing';
@@ -58,6 +59,33 @@ function AnimatedRoutes() {
 }
 
 export function App() {
+  if (!isSupabaseConfigured) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-6">
+        <div
+          className="theme-surface max-w-lg rounded-[var(--radius-card)] border p-8"
+          style={{ boxShadow: 'var(--shadow-soft)' }}
+        >
+          <p
+            className="text-xs font-medium uppercase tracking-[0.18em]"
+            style={{ color: 'var(--accent-ink)' }}
+          >
+            Environment Setup Needed
+          </p>
+          <h1 className="font-editorial mt-2 text-2xl font-normal">
+            Connect Supabase environment variables
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+            Add <code>VITE_SUPABASE_URL</code> and{' '}
+            <code>VITE_SUPABASE_ANON_KEY</code> in Vercel Project Settings →
+            Environment Variables (or in <code>.env.local</code> locally), then
+            redeploy.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <ThemeProvider>

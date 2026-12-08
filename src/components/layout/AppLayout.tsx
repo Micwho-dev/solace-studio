@@ -62,8 +62,8 @@ export function AppLayout({
   const navItems = mode === 'admin' ? ADMIN_NAV : MEMBER_NAV;
 
   async function handleSignOut() {
-    await signOut();
     navigate('/', { replace: true });
+    await signOut();
   }
 
   return (

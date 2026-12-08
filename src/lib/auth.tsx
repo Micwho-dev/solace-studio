@@ -117,6 +117,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (data.user) {
       const loaded = await loadProfileWithRetry(data.user.id);
       role = loaded?.role;
+      if (!role) {
+        const { data: roleRow } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', data.user.id)
+          .maybeSingle();
+        role = (roleRow as { role?: UserRole } | null)?.role;
+      }
     }
     return { error: null, role };
   }, [loadProfileWithRetry]);
@@ -128,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
         options: {
           data: { full_name: fullName.trim() },
+          emailRedirectTo: `${window.location.origin}/login`,
         },
       });
       if (error) {

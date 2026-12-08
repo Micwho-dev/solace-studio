@@ -311,10 +311,11 @@ export function AdminClassesPage() {
             </p>
           )}
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+            <label htmlFor="class-title" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
               Title
             </label>
             <input
+              id="class-title"
               type="text"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -325,10 +326,11 @@ export function AdminClassesPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+              <label htmlFor="class-category" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
                 Category
               </label>
               <select
+                id="class-category"
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value as ClassCategory })}
                 className="min-h-[44px] w-full rounded-xl border px-3 text-sm"
@@ -340,10 +342,11 @@ export function AdminClassesPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+              <label htmlFor="class-level" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
                 Level
               </label>
               <select
+                id="class-level"
                 value={form.level}
                 onChange={(e) => setForm({ ...form, level: e.target.value as ClassLevel })}
                 className="min-h-[44px] w-full rounded-xl border px-3 text-sm capitalize"
@@ -355,10 +358,11 @@ export function AdminClassesPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+              <label htmlFor="class-minutes" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
                 Minutes
               </label>
               <input
+                id="class-minutes"
                 type="number"
                 min={10}
                 max={180}
@@ -371,10 +375,11 @@ export function AdminClassesPage() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+            <label htmlFor="class-description" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
               Description
             </label>
             <textarea
+              id="class-description"
               rows={3}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}

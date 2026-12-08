@@ -325,10 +325,11 @@ export function AdminPlansPage() {
             </p>
           )}
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+            <label htmlFor="plan-name" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
               Plan name
             </label>
             <input
+              id="plan-name"
               type="text"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -339,10 +340,11 @@ export function AdminPlansPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+              <label htmlFor="plan-price" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
                 Price (PHP)
               </label>
               <input
+                id="plan-price"
                 type="number"
                 min={0}
                 step="0.01"
@@ -354,10 +356,11 @@ export function AdminPlansPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+              <label htmlFor="plan-duration" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
                 Duration (days)
               </label>
               <input
+                id="plan-duration"
                 type="number"
                 min={1}
                 value={form.duration_days}
@@ -368,10 +371,11 @@ export function AdminPlansPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+              <label htmlFor="plan-limit" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
                 Monthly limit
               </label>
               <input
+                id="plan-limit"
                 type="number"
                 min={1}
                 placeholder="Blank = ∞"
@@ -383,10 +387,11 @@ export function AdminPlansPage() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+            <label htmlFor="plan-desc" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
               Description
             </label>
             <textarea
+              id="plan-desc"
               rows={3}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}

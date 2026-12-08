@@ -364,10 +364,11 @@ export function AdminSchedulesPage() {
             </p>
           )}
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+            <label htmlFor="sched-class" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
               Class
             </label>
             <select
+              id="sched-class"
               value={form.class_id}
               onChange={(e) => setForm({ ...form, class_id: e.target.value })}
               required
@@ -382,10 +383,11 @@ export function AdminSchedulesPage() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+            <label htmlFor="sched-trainer" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
               Trainer
             </label>
             <select
+              id="sched-trainer"
               value={form.trainer_id}
               onChange={(e) => setForm({ ...form, trainer_id: e.target.value })}
               required
@@ -401,10 +403,11 @@ export function AdminSchedulesPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+              <label htmlFor="sched-starts" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
                 Starts at
               </label>
               <input
+                id="sched-starts"
                 type="datetime-local"
                 value={form.starts_at_local}
                 onChange={(e) => setForm({ ...form, starts_at_local: e.target.value })}
@@ -414,10 +417,11 @@ export function AdminSchedulesPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+              <label htmlFor="sched-cap" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
                 Capacity
               </label>
               <input
+                id="sched-cap"
                 type="number"
                 min={1}
                 max={100}
@@ -431,10 +435,11 @@ export function AdminSchedulesPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+              <label htmlFor="sched-room" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
                 Room
               </label>
               <input
+                id="sched-room"
                 type="text"
                 value={form.room}
                 onChange={(e) => setForm({ ...form, room: e.target.value })}
@@ -444,10 +449,11 @@ export function AdminSchedulesPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+              <label htmlFor="sched-status" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
                 Status
               </label>
               <select
+                id="sched-status"
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value as ScheduleStatus })}
                 className="min-h-[44px] w-full rounded-xl border px-3 text-sm capitalize"
