@@ -1,0 +1,150 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: clip;
+    transition: background-color 300ms var(--ease-editorial),
+      color 300ms var(--ease-editorial);
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-editorial {
+    font-family: var(--font-serif);
+    letter-spacing: -0.025em;
+  }
+
+  /* Accessible accent focus-visible ring across all interactive elements */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Smooth theme transition across surfaces and hairlines */
+.theme-surface {
+  background-color: var(--surface);
+  border-color: var(--hairline);
+  transition: background-color 300ms var(--ease-editorial),
+    border-color 300ms var(--ease-editorial),
+    color 300ms var(--ease-editorial);
+}
+
+/* Tabular numerals for studio times, spot counts, and PHP prices */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle paper grain overlay for the Hero section */
+.editorial-grain {
+  background-image: radial-gradient(rgba(28, 27, 25, 0.055) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+[data-theme='dark'] .editorial-grain {
+  background-image: radial-gradient(rgba(242, 238, 231, 0.045) 1px, transparent 0);
+}
+
+/* Logo theme blending: harmonizes the metallic silver SOLACE crest with both themes */
+.solace-logo-img {
+  transition: filter 300ms var(--ease-editorial), opacity 300ms var(--ease-editorial);
+  filter: sepia(0.08) contrast(1.04) drop-shadow(0 2px 6px rgba(28, 27, 25, 0.08));
+}
+
+[data-theme='dark'] .solace-logo-img {
+  filter: brightness(1.18) contrast(1.06)
+    drop-shadow(0 0 1px rgba(242, 238, 231, 0.6))
+    drop-shadow(0 4px 14px rgba(0, 0, 0, 0.5));
+}
+
+/* Editorial underline hover transition */
+.editorial-link {
+  position: relative;
+}
+.editorial-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 280ms var(--ease-editorial);
+}
+.editorial-link:hover::after,
+.editorial-link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Skeleton shimmer animation */
+@keyframes solace-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--surface-elevated) 25%,
+    var(--hairline) 50%,
+    var(--surface-elevated) 75%
+  );
+  background-size: 200% 100%;
+  animation: solace-shimmer 1.6s infinite linear;
+}
+
+/* Slow ambient drift for the hero organic gradient blob */
+@keyframes blob-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.04);
+  }
+}
+
+.hero-blob-drift {
+  animation: blob-drift 16s ease-in-out infinite;
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .hero-blob-drift,
+  .skeleton-shimmer {
+    animation: none !important;
+  }
+  .editorial-link::after {
+    transition: none;
+  }
+}
