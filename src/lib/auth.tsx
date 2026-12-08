@@ -1,0 +1,174 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import type { Session, User } from '@supabase/supabase-js';
+import { supabase } from './supabase';
+import type { Profile } from './types';
+
+interface SignUpResult {
+  error: string | null;
+  requiresEmailConfirm: boolean;
+}
+
+interface AuthContextValue {
+  session: Session | null;
+  user: User | null;
+  profile: Profile | null;
+  loading: boolean;
+  isAdmin: boolean;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signUp: (fullName: string, email: string, password: string) => Promise<SignUpResult>;
+  signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+async function fetchUserProfile(userId: string): Promise<Profile | null> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*, membership_plans(*)')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as Profile | null;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadProfileWithRetry = useCallback(async (userId: string) => {
+    try {
+      let fetched = await fetchUserProfile(userId);
+      // Allow brief moment for handle_new_user() trigger commit right after signup
+      if (!fetched) {
+        await new Promise((r) => setTimeout(r, 350));
+        fetched = await fetchUserProfile(userId);
+      }
+      setProfile(fetched);
+    } catch {
+      setProfile(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    supabase.auth
+      .getSession()
+      .then(async ({ data: { session: initialSession } }) => {
+        if (!active) return;
+        setSession(initialSession);
+        if (initialSession?.user) {
+          await loadProfileWithRetry(initialSession.user.id);
+        }
+        if (active) setLoading(false);
+      })
+      .catch(() => {
+        if (active) setLoading(false);
+      });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      setSession(nextSession);
+      if (nextSession?.user) {
+        loadProfileWithRetry(nextSession.user.id).finally(() => {
+          if (active) setLoading(false);
+        });
+      } else {
+        setProfile(null);
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [loadProfileWithRetry]);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) {
+      return { error: error.message };
+    }
+    if (data.user) {
+      await loadProfileWithRetry(data.user.id);
+    }
+    return { error: null };
+  }, [loadProfileWithRetry]);
+
+  const signUp = useCallback(
+    async (fullName: string, email: string, password: string): Promise<SignUpResult> => {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: { full_name: fullName.trim() },
+        },
+      });
+      if (error) {
+        return { error: error.message, requiresEmailConfirm: false };
+      }
+      if (data.session && data.user) {
+        await loadProfileWithRetry(data.user.id);
+        return { error: null, requiresEmailConfirm: false };
+      }
+      return { error: null, requiresEmailConfirm: true };
+    },
+    [loadProfileWithRetry]
+  );
+
+  const signOut = useCallback(async () => {
+    await supabase.auth.signOut();
+    setSession(null);
+    setProfile(null);
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    if (session?.user) {
+      await loadProfileWithRetry(session.user.id);
+    }
+  }, [session, loadProfileWithRetry]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      session,
+      user: session?.user ?? null,
+      profile,
+      loading,
+      isAdmin: profile?.role === 'admin',
+      signIn,
+      signUp,
+      signOut,
+      refreshProfile,
+    }),
+    [session, profile, loading, signIn, signUp, signOut, refreshProfile]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used inside AuthProvider');
+  }
+  return ctx;
+}
