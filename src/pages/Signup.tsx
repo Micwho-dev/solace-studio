@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useToast } from '../lib/toast';
+import { STUDIO_IMAGES } from '../lib/images';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 
@@ -55,8 +56,8 @@ export function SignupPage() {
       return;
     }
 
-    showToast('Welcome to SOLACE. Choose a plan to book your first class.', 'success');
-    navigate('/app', { replace: true });
+    showToast('Welcome to SOLACE. Choose a plan and exercise track to book.', 'success');
+    navigate('/app/plans', { replace: true });
   }
 
   return (
@@ -65,7 +66,7 @@ export function SignupPage() {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      className="flex min-h-screen flex-col justify-between px-5 py-6 sm:px-8"
+      className="solace-ambient-mesh editorial-grain flex min-h-screen flex-col justify-between px-5 py-6 sm:px-8"
     >
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <Link
@@ -79,11 +80,44 @@ export function SignupPage() {
         <ThemeToggle />
       </div>
 
-      <section className="mx-auto my-8 w-full max-w-md">
+      <section
+        className="mx-auto my-8 grid w-full max-w-5xl overflow-hidden rounded-[var(--radius-card)] border lg:grid-cols-12"
+        style={{ borderColor: 'var(--hairline)', boxShadow: 'var(--shadow-soft)' }}
+      >
         <div
-          className="theme-surface rounded-[var(--radius-card)] border p-7 sm:p-9"
-          style={{ boxShadow: 'var(--shadow-soft)' }}
+          className="relative hidden flex-col justify-between overflow-hidden p-9 lg:col-span-5 lg:flex"
+          style={{
+            background:
+              'linear-gradient(155deg, rgba(196, 98, 63, 0.92) 0%, #1D1B18 80%)',
+            color: '#F2EEE7',
+          }}
         >
+          <img
+            src={STUDIO_IMAGES.studio.src}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 mix-blend-luminosity"
+          />
+          <div className="relative z-10">
+            <span className="inline-block rounded-full border border-white/25 px-3 py-1 text-[11px] uppercase tracking-[0.16em]">
+              Membership
+            </span>
+            <h2 className="font-editorial mt-5 text-3xl font-normal leading-tight">
+              Train with clarity.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-white/80">
+              After signing up, select a membership plan and click your preferred
+              exercise box — Muscle Building, Yoga, or Calisthenics.
+            </p>
+          </div>
+          <div className="relative z-10 space-y-2 border-t border-white/20 pt-5 text-xs text-white/80">
+            <p>01 · Pick your monthly cadence</p>
+            <p>02 · Select your discipline track</p>
+            <p>03 · Reserve sessions in one tap</p>
+          </div>
+        </div>
+
+        <div className="theme-surface p-7 sm:p-9 lg:col-span-7">
           <div className="mb-6 flex flex-col items-start gap-4">
             <Link to="/" aria-label="SOLACE home">
               <BrandLogo size="md" />

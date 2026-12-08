@@ -3,12 +3,16 @@ import { Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../../lib/toast';
 import { useDebouncedValue } from '../../lib/hooks';
-import type { ClassCategory, ClassLevel, StudioClass } from '../../lib/types';
+import {
+  CLASS_CATEGORIES,
+  type ClassCategory,
+  type ClassLevel,
+  type StudioClass,
+} from '../../lib/types';
 import { AppLayout } from '../../components/layout/AppLayout';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
-const CATEGORIES: ClassCategory[] = ['Yoga', 'Pilates', 'Strength', 'HIIT', 'Mobility'];
 const LEVELS: ClassLevel[] = ['beginner', 'intermediate', 'advanced'];
 
 interface ClassFormState {
@@ -213,7 +217,7 @@ export function AdminClassesPage() {
           }}
         >
           <option value="all">All disciplines</option>
-          {CATEGORIES.map((c) => (
+          {CLASS_CATEGORIES.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
@@ -336,7 +340,7 @@ export function AdminClassesPage() {
                 className="min-h-[44px] w-full rounded-xl border px-3 text-sm"
                 style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--hairline)', color: 'var(--ink)' }}
               >
-                {CATEGORIES.map((c) => (
+                {CLASS_CATEGORIES.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>

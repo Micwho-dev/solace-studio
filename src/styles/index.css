@@ -135,6 +135,21 @@
   animation: blob-drift 16s ease-in-out infinite;
 }
 
+/* Ambient editorial gradient mesh for app, admin, and auth pages */
+.solace-ambient-mesh {
+  background-image:
+    radial-gradient(circle at 10% 8%, color-mix(in srgb, var(--accent) 13%, transparent) 0%, transparent 42%),
+    radial-gradient(circle at 90% 18%, color-mix(in srgb, var(--accent-soft) 55%, transparent) 0%, transparent 44%),
+    radial-gradient(circle at 50% 92%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 48%);
+}
+
+[data-theme='dark'] .solace-ambient-mesh {
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(224, 122, 86, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 88% 20%, rgba(196, 98, 63, 0.1) 0%, transparent 45%),
+    radial-gradient(circle at 50% 92%, rgba(242, 238, 231, 0.04) 0%, transparent 48%);
+}
+
 /* Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   html {

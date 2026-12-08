@@ -1,21 +1,40 @@
 import { useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
-import { ArrowUpRight } from 'lucide-react';
-import type { StudioClass } from '../../lib/types';
+import { Link } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { ArrowRight } from 'lucide-react';
+import { useAuth } from '../../lib/auth';
+import type { ClassCategory, StudioClass } from '../../lib/types';
 import { STUDIO_IMAGES } from '../../lib/images';
 import { EditorialImage } from '../ui/EditorialImage';
+import {
+  EXERCISE_TRACKS,
+  ExerciseBoxSelector,
+} from '../booking/ExerciseBoxSelector';
 
 interface ClassesIndexSectionProps {
   classes: StudioClass[];
   loading: boolean;
 }
 
-export function ClassesIndexSection({ classes, loading }: ClassesIndexSectionProps) {
-  const [activeId, setActiveId] = useState<string | null>(null);
+export function ClassesIndexSection({
+  classes,
+  loading,
+}: ClassesIndexSectionProps) {
+  const { user, isAdmin } = useAuth();
+  const [selectedCategory, setSelectedCategory] =
+    useState<ClassCategory>('Muscle Building');
   const reduced = useReducedMotion();
 
-  const selected =
-    classes.find((c) => c.id === activeId) ?? classes[0] ?? null;
+  const matchingClasses = classes.filter(
+    (c) => c.category === selectedCategory
+  );
+  const previewImage =
+    STUDIO_IMAGES.classes[selectedCategory] ?? STUDIO_IMAGES.studio;
+  const targetHref = user
+    ? isAdmin
+      ? '/admin/classes'
+      : `/app/timetable?category=${encodeURIComponent(selectedCategory)}`
+    : '/signup';
 
   return (
     <section
@@ -24,120 +43,139 @@ export function ClassesIndexSection({ classes, loading }: ClassesIndexSectionPro
       style={{ borderColor: 'var(--hairline)' }}
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <p
-          className="text-xs font-medium uppercase tracking-[0.18em]"
-          style={{ color: 'var(--accent-ink)' }}
-        >
-          Class Index
-        </p>
-        <h2
-          className="font-editorial mt-2 font-normal"
-          style={{ fontSize: 'var(--text-h2)' }}
-        >
-          Five disciplines, one steady studio.
-        </h2>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p
+              className="text-xs font-medium uppercase tracking-[0.18em]"
+              style={{ color: 'var(--accent-ink)' }}
+            >
+              Programs &amp; Exercise Tracks
+            </p>
+            <h2
+              className="font-editorial mt-2 font-normal"
+              style={{ fontSize: 'var(--text-h2)' }}
+            >
+              Choose your training discipline.
+            </h2>
+          </div>
+          <p className="max-w-sm text-sm" style={{ color: 'var(--muted)' }}>
+            Tap any exercise box below to preview the discipline, classes, and
+            studio focus.
+          </p>
+        </div>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:items-start">
-          <div
-            className="divide-y border-y lg:col-span-7"
-            style={{ borderColor: 'var(--hairline)' }}
-          >
-            {loading ? (
-              Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="py-5">
-                  <div className="skeleton-shimmer h-6 w-56 rounded-full" />
-                </div>
-              ))
-            ) : classes.length === 0 ? (
-              <p className="py-8 text-sm" style={{ color: 'var(--muted)' }}>
-                Class catalog is currently empty.
-              </p>
-            ) : (
-              classes.map((cls, idx) => {
-                const isSelected = selected?.id === cls.id;
-                return (
-                  <motion.button
-                    key={cls.id}
-                    type="button"
-                    onMouseEnter={() => setActiveId(cls.id)}
-                    onFocus={() => setActiveId(cls.id)}
-                    onClick={() => setActiveId(cls.id)}
-                    initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
-                    whileInView={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: '-20px' }}
-                    transition={{
-                      duration: 0.35,
-                      delay: idx * 0.04,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className="group flex w-full flex-col gap-1.5 py-4 text-left transition-transform duration-200 hover:translate-x-1.5 focus-visible:translate-x-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="flex items-baseline gap-3">
-                        <span
-                          className="w-16 shrink-0 text-[11px] font-medium uppercase tracking-[0.14em]"
-                          style={{
-                            color: isSelected ? 'var(--accent-ink)' : 'var(--muted)',
-                          }}
-                        >
-                          {cls.category}
-                        </span>
-                        <span
-                          className="font-editorial text-xl font-normal sm:text-2xl"
-                          style={{
-                            color: isSelected ? 'var(--ink)' : 'var(--ink)',
-                          }}
-                        >
-                          {cls.title}
-                        </span>
-                      </div>
-                      <ArrowUpRight
-                        size={18}
-                        strokeWidth={1.5}
-                        className={`shrink-0 transition-transform duration-200 ${
-                          isSelected
-                            ? 'translate-x-0.5 -translate-y-0.5 opacity-100'
-                            : 'opacity-40 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100'
-                        }`}
-                        style={{
-                          color: isSelected ? 'var(--accent)' : 'var(--muted)',
-                        }}
-                      />
-                    </div>
-                    {isSelected && (
-                      <p
-                        className="pr-4 text-sm leading-relaxed sm:pl-[4.75rem] sm:pr-6"
-                        style={{ color: 'var(--muted)' }}
-                      >
-                        {cls.description}{' '}
-                        <span className="tabular-nums font-medium" style={{ color: 'var(--ink)' }}>
-                          ({cls.duration_minutes} min · {cls.level})
-                        </span>
-                      </p>
-                    )}
-                  </motion.button>
-                );
-              })
-            )}
+        {/* Clickable Box-Type UI inspired by program grid */}
+        <div className="mt-8">
+          <ExerciseBoxSelector
+            selected={selectedCategory}
+            onSelect={setSelectedCategory}
+            tracks={EXERCISE_TRACKS}
+            layoutGroupId="landing-exercise-box"
+            columnsClassName="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
+          />
+        </div>
+
+        {/* Crossfading Selected Track Detail & Matching Classes */}
+        <div
+          className="theme-surface mt-8 grid gap-8 overflow-hidden rounded-[var(--radius-card)] border p-6 sm:p-8 lg:grid-cols-12 lg:items-center"
+          style={{ boxShadow: 'var(--shadow-soft)' }}
+        >
+          <div className="lg:col-span-5">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={selectedCategory}
+                initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+                animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <EditorialImage
+                  image={previewImage}
+                  aspectClassName="aspect-[4/3]"
+                  fallbackLabel={selectedCategory}
+                />
+              </motion.div>
+            </AnimatePresence>
           </div>
 
-          <div className="lg:sticky lg:top-24 lg:col-span-5">
-            {selected && (
-              <div className="space-y-3">
-                <EditorialImage
-                  key={selected.category}
-                  image={STUDIO_IMAGES.classes[selected.category]}
-                  aspectClassName="aspect-[4/3]"
-                  fallbackLabel={selected.title}
-                />
-                <div className="flex items-center justify-between text-xs" style={{ color: 'var(--muted)' }}>
-                  <span>
-                    {selected.category} · <span className="capitalize">{selected.level}</span>
-                  </span>
-                  <span className="tabular-nums">{selected.duration_minutes} minutes</span>
+          <div className="lg:col-span-7">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={selectedCategory}
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <p
+                  className="text-xs font-medium uppercase tracking-[0.16em]"
+                  style={{ color: 'var(--accent-ink)' }}
+                >
+                  {selectedCategory} Track
+                </p>
+                <h3 className="font-editorial mt-1.5 text-2xl font-normal">
+                  Sessions in {selectedCategory}
+                </h3>
+
+                {loading ? (
+                  <div className="mt-4 space-y-2.5">
+                    <div className="skeleton-shimmer h-12 rounded-xl" />
+                    <div className="skeleton-shimmer h-12 rounded-xl" />
+                  </div>
+                ) : matchingClasses.length === 0 ? (
+                  <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>
+                    New {selectedCategory} sessions are scheduled weekly by our
+                    coaches.
+                  </p>
+                ) : (
+                  <div
+                    className="mt-4 divide-y border-y"
+                    style={{ borderColor: 'var(--hairline)' }}
+                  >
+                    {matchingClasses.map((cls) => (
+                      <div key={cls.id} className="py-3.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-editorial text-lg">
+                            {cls.title}
+                          </span>
+                          <span
+                            className="tabular-nums rounded-full border px-2.5 py-0.5 text-[11px] capitalize"
+                            style={{
+                              borderColor: 'var(--hairline)',
+                              color: 'var(--muted)',
+                            }}
+                          >
+                            {cls.level} · {cls.duration_minutes}m
+                          </span>
+                        </div>
+                        <p
+                          className="mt-1 text-xs leading-relaxed"
+                          style={{ color: 'var(--muted)' }}
+                        >
+                          {cls.description}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="mt-6">
+                  <Link
+                    to={targetHref}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 text-xs font-medium transition-transform hover:scale-[1.02]"
+                    style={{
+                      backgroundColor: 'var(--accent-strong)',
+                      color: 'var(--accent-on-strong)',
+                    }}
+                  >
+                    {user
+                      ? `Browse ${selectedCategory} schedule`
+                      : `Start ${selectedCategory} plan`}
+                    <ArrowRight size={14} strokeWidth={1.6} />
+                  </Link>
                 </div>
-              </div>
-            )}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
       </div>

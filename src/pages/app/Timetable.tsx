@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Calendar, Search, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { motion, useReducedMotion } from 'motion/react';
+import { Calendar, Search, Sparkles, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
@@ -9,17 +10,16 @@ import {
   isWithinCancelCutoff,
   useDebouncedValue,
 } from '../../lib/hooks';
-import type {
-  Booking,
-  ClassAvailability,
-  ClassCategory,
-  ClassLevel,
-  Trainer,
+import {
+  CLASS_CATEGORIES,
+  type Booking,
+  type ClassAvailability,
+  type ClassLevel,
+  type Trainer,
 } from '../../lib/types';
 import { AppLayout } from '../../components/layout/AppLayout';
 import { BookingActionButton } from '../../components/booking/BookingActionButton';
 
-const CATEGORIES: ClassCategory[] = ['Yoga', 'Pilates', 'Strength', 'HIIT', 'Mobility'];
 const LEVELS: ClassLevel[] = ['beginner', 'intermediate', 'advanced'];
 
 function toDayKey(date: Date): string {
@@ -47,12 +47,21 @@ function buildNextDays(count: number) {
 export function TimetablePage() {
   const { user, profile } = useAuth();
   const { showToast } = useToast();
+  const [searchParams] = useSearchParams();
+  const reduced = useReducedMotion();
   const days = useMemo(() => buildNextDays(14), []);
 
-  const [selectedDay, setSelectedDay] = useState<string>(days[0].key);
+  const initialCategory = searchParams.get('category');
+  const [selectedDay, setSelectedDay] = useState<string>(
+    initialCategory ? 'all' : days[0].key
+  );
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebouncedValue(searchInput.trim(), 280);
-  const [category, setCategory] = useState<string>('all');
+  const [category, setCategory] = useState<string>(
+    initialCategory && (CLASS_CATEGORIES as readonly string[]).includes(initialCategory)
+      ? initialCategory
+      : 'all'
+  );
   const [level, setLevel] = useState<string>('all');
   const [trainerId, setTrainerId] = useState<string>('all');
 
@@ -308,18 +317,50 @@ export function TimetablePage() {
       title="Weekly timetable"
       subtitle="Browse upcoming studio sessions and reserve your mat."
       actions={
-        !profile?.membership_plan_id ? (
-          <Link
-            to="/app/plans"
-            className="inline-flex min-h-[44px] items-center rounded-full px-5 text-xs font-medium"
-            style={{
-              backgroundColor: 'var(--accent-strong)',
-              color: 'var(--accent-on-strong)',
-            }}
-          >
-            Choose a plan
-          </Link>
-        ) : undefined
+        <div className="flex flex-wrap items-center gap-2">
+          {profile?.preferred_category && (
+            <button
+              type="button"
+              onClick={() => {
+                if (category === profile.preferred_category) {
+                  setCategory('all');
+                } else {
+                  setCategory(profile.preferred_category!);
+                  setSelectedDay('all');
+                }
+              }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-xs font-medium transition-colors"
+              style={
+                category === profile.preferred_category
+                  ? {
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'var(--accent)',
+                      color: 'var(--accent-ink)',
+                    }
+                  : {
+                      backgroundColor: 'var(--surface)',
+                      borderColor: 'var(--hairline)',
+                      color: 'var(--ink)',
+                    }
+              }
+            >
+              <Sparkles size={14} strokeWidth={1.6} />
+              My focus: {profile.preferred_category}
+            </button>
+          )}
+          {!profile?.membership_plan_id && (
+            <Link
+              to="/app/plans"
+              className="inline-flex min-h-[44px] items-center rounded-full px-5 text-xs font-medium"
+              style={{
+                backgroundColor: 'var(--accent-strong)',
+                color: 'var(--accent-on-strong)',
+              }}
+            >
+              Choose a plan
+            </Link>
+          )}
+        </div>
       }
     >
       {/* Horizontal Snap Day-Picker */}
@@ -426,7 +467,7 @@ export function TimetablePage() {
           }}
         >
           <option value="all">All disciplines</option>
-          {CATEGORIES.map((c) => (
+          {CLASS_CATEGORIES.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
@@ -502,7 +543,7 @@ export function TimetablePage() {
           </div>
         ) : (
           <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
-            {schedules.map((item) => {
+            {schedules.map((item, idx) => {
               const startDate = new Date(item.starts_at);
               const monthKey = `${startDate.getFullYear()}-${startDate.getMonth()}`;
               const planEval = evaluateMemberPlan(
@@ -517,9 +558,16 @@ export function TimetablePage() {
               const isPast = startDate.getTime() <= Date.now();
 
               return (
-                <div
+                <motion.div
                   key={item.schedule_id}
-                  className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                  initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                  animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.3,
+                    delay: Math.min(idx * 0.035, 0.28),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="flex flex-col gap-4 px-5 py-5 transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02] sm:flex-row sm:items-center sm:justify-between sm:px-6"
                 >
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
                     <div className="min-w-[125px]">
@@ -584,7 +632,7 @@ export function TimetablePage() {
                     onBook={() => void handleBook(item)}
                     onCancel={() => void handleCancel(item)}
                   />
-                </div>
+                </motion.div>
               );
             })}
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import { useAuth } from '../../lib/auth';
 import { BrandLogo } from '../ui/BrandLogo';
 import { ThemeToggle } from '../ui/ThemeToggle';
@@ -10,6 +10,13 @@ export function LandingHeader() {
   const { user, isAdmin, signOut } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 220,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);
@@ -42,6 +49,13 @@ export function LandingHeader() {
           : '1px solid transparent',
       }}
     >
+      {!reduced && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX, backgroundColor: 'var(--accent)' }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] origin-left"
+        />
+      )}
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
         <Link
           to="/"

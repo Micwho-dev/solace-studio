@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   BookmarkCheck,
   CalendarDays,
@@ -59,6 +60,7 @@ export function AppLayout({
 }: AppLayoutProps) {
   const { profile, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
+  const reduced = useReducedMotion();
   const navItems = mode === 'admin' ? ADMIN_NAV : MEMBER_NAV;
 
   async function handleSignOut() {
@@ -67,7 +69,7 @@ export function AppLayout({
   }
 
   return (
-    <div className="min-h-screen pb-24 md:pb-10">
+    <div className="solace-ambient-mesh editorial-grain min-h-screen pb-24 md:pb-10">
       {/* Top Bar */}
       <header
         className="sticky top-0 z-30 border-b backdrop-blur-md"
@@ -144,22 +146,30 @@ export function AppLayout({
                     key={item.to}
                     to={item.to}
                     end={item.end}
-                    className={({ isActive }) =>
-                      `flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
-                        isActive ? 'shadow-xs' : 'hover:bg-black/5 dark:hover:bg-white/5'
-                      }`
-                    }
-                    style={({ isActive }) =>
-                      isActive
-                        ? {
-                            backgroundColor: 'var(--accent-soft)',
-                            color: 'var(--accent-ink)',
-                          }
-                        : { color: 'var(--ink)' }
-                    }
+                    className="relative flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                    style={({ isActive }) => ({
+                      color: isActive ? 'var(--accent-ink)' : 'var(--ink)',
+                    })}
                   >
-                    <Icon size={17} strokeWidth={1.5} />
-                    {item.label}
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <motion.span
+                            layoutId={`${mode}-sidebar-pill`}
+                            transition={
+                              reduced
+                                ? { duration: 0.15 }
+                                : { type: 'spring', stiffness: 380, damping: 34 }
+                            }
+                            aria-hidden="true"
+                            className="absolute inset-0 -z-0 rounded-xl"
+                            style={{ backgroundColor: 'var(--accent-soft)' }}
+                          />
+                        )}
+                        <Icon size={17} strokeWidth={1.5} className="relative z-10" />
+                        <span className="relative z-10">{item.label}</span>
+                      </>
+                    )}
                   </NavLink>
                 );
               })}

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import { ArrowRight, CalendarDays, Sparkles } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { evaluateMemberPlan } from '../../lib/hooks';
+import { STUDIO_IMAGES } from '../../lib/images';
 import { AppLayout } from '../../components/layout/AppLayout';
 import { CountUpNumber } from '../../components/ui/CountUpNumber';
 
@@ -23,6 +25,7 @@ interface DashboardBooking {
 export function MemberDashboardPage() {
   const { user, profile } = useAuth();
   const { showToast } = useToast();
+  const reduced = useReducedMotion();
   const [bookings, setBookings] = useState<DashboardBooking[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -75,15 +78,22 @@ export function MemberDashboardPage() {
 
   const planEval = evaluateMemberPlan(profile, usedThisMonth);
   const plan = profile?.membership_plans;
+  const focusImg = profile?.preferred_category
+    ? STUDIO_IMAGES.classes[profile.preferred_category]
+    : STUDIO_IMAGES.hero;
 
   return (
     <AppLayout
       mode="member"
       title={`Welcome, ${profile?.full_name.split(' ')[0] ?? 'Member'}`}
-      subtitle="Your upcoming practice, monthly cadence, and membership status."
+      subtitle="Your upcoming practice, monthly cadence, and chosen exercise track."
       actions={
         <Link
-          to="/app/timetable"
+          to={
+            profile?.preferred_category
+              ? `/app/timetable?category=${encodeURIComponent(profile.preferred_category)}`
+              : '/app/timetable'
+          }
           className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs font-medium transition-transform hover:scale-[1.02]"
           style={{
             backgroundColor: 'var(--accent-strong)',
@@ -95,10 +105,73 @@ export function MemberDashboardPage() {
         </Link>
       }
     >
+      {/* Gradient-masked Studio Welcome Banner */}
+      <motion.div
+        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+        animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className="relative mb-6 overflow-hidden rounded-[var(--radius-card)] border p-6 sm:p-7"
+        style={{
+          background:
+            'linear-gradient(125deg, color-mix(in srgb, var(--accent-soft) 72%, var(--surface)) 0%, var(--surface) 65%)',
+          borderColor: 'var(--hairline)',
+          boxShadow: 'var(--shadow-soft)',
+        }}
+      >
+        <img
+          src={focusImg.src}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-1/2 object-cover opacity-20 sm:block"
+          style={{
+            maskImage: 'linear-gradient(to left, black 15%, transparent 95%)',
+            WebkitMaskImage: 'linear-gradient(to left, black 15%, transparent 95%)',
+          }}
+        />
+        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em]"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--hairline)',
+                color: 'var(--accent-ink)',
+              }}
+            >
+              <Sparkles size={12} />
+              {profile?.preferred_category
+                ? `Focus: ${profile.preferred_category}`
+                : 'Select your exercise track'}
+            </span>
+            <h2 className="font-editorial mt-2.5 text-2xl font-normal">
+              {profile?.preferred_category
+                ? `Built around ${profile.preferred_category}.`
+                : 'Tailor your training focus.'}
+            </h2>
+            <p className="mt-1 max-w-md text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+              Choose between Muscle Building, Yoga, Calisthenics, and more inside
+              Plans &amp; Exercise Focus.
+            </p>
+          </div>
+          <Link
+            to="/app/plans"
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-2 self-start rounded-full border px-4 text-xs font-medium transition-colors hover:border-[var(--accent)] sm:self-auto"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--hairline)',
+              color: 'var(--ink)',
+            }}
+          >
+            {profile?.preferred_category ? 'Change exercise box' : 'Pick exercise box'}
+            <ArrowRight size={13} />
+          </Link>
+        </div>
+      </motion.div>
+
       {/* Animated KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-3">
         <div
-          className="theme-surface rounded-[var(--radius-card)] border p-5"
+          className="theme-surface rounded-[var(--radius-card)] border p-5 transition-transform duration-200 hover:-translate-y-0.5"
           style={{ boxShadow: 'var(--shadow-card)' }}
         >
           <p className="text-xs uppercase tracking-[0.14em]" style={{ color: 'var(--muted)' }}>
@@ -110,7 +183,7 @@ export function MemberDashboardPage() {
         </div>
 
         <div
-          className="theme-surface rounded-[var(--radius-card)] border p-5"
+          className="theme-surface rounded-[var(--radius-card)] border p-5 transition-transform duration-200 hover:-translate-y-0.5"
           style={{ boxShadow: 'var(--shadow-card)' }}
         >
           <p className="text-xs uppercase tracking-[0.14em]" style={{ color: 'var(--muted)' }}>
@@ -133,7 +206,7 @@ export function MemberDashboardPage() {
         </div>
 
         <div
-          className="theme-surface rounded-[var(--radius-card)] border p-5"
+          className="theme-surface rounded-[var(--radius-card)] border p-5 transition-transform duration-200 hover:-translate-y-0.5"
           style={{ boxShadow: 'var(--shadow-card)' }}
         >
           <p className="text-xs uppercase tracking-[0.14em]" style={{ color: 'var(--muted)' }}>
@@ -183,12 +256,19 @@ export function MemberDashboardPage() {
             </div>
           ) : (
             <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
-              {upcoming.slice(0, 4).map((b) => {
+              {upcoming.slice(0, 4).map((b, idx) => {
                 const s = b.class_schedules!;
                 const d = new Date(s.starts_at);
                 return (
-                  <div
+                  <motion.div
                     key={b.id}
+                    initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                    animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.3,
+                      delay: idx * 0.05,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
                     className="flex flex-col justify-between gap-2 px-5 py-4 sm:flex-row sm:items-center"
                   >
                     <div>
@@ -214,7 +294,7 @@ export function MemberDashboardPage() {
                         })}
                       </p>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>

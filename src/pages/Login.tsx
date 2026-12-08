@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useToast } from '../lib/toast';
+import { STUDIO_IMAGES } from '../lib/images';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 
@@ -68,7 +69,7 @@ export function LoginPage() {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      className="flex min-h-screen flex-col justify-between px-5 py-6 sm:px-8"
+      className="solace-ambient-mesh editorial-grain flex min-h-screen flex-col justify-between px-5 py-6 sm:px-8"
     >
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <Link
@@ -82,10 +83,44 @@ export function LoginPage() {
         <ThemeToggle />
       </div>
 
-      <section className="mx-auto my-8 w-full max-w-md">
+      <section className="mx-auto my-8 grid w-full max-w-5xl overflow-hidden rounded-[var(--radius-card)] border lg:grid-cols-12" style={{ borderColor: 'var(--hairline)', boxShadow: 'var(--shadow-soft)' }}>
+        {/* Left Gradient Editorial Visual Panel (desktop) */}
         <div
-          className="theme-surface rounded-[var(--radius-card)] border p-7 sm:p-9"
-          style={{ boxShadow: 'var(--shadow-soft)' }}
+          className="relative hidden flex-col justify-between overflow-hidden p-9 lg:col-span-5 lg:flex"
+          style={{
+            background:
+              'linear-gradient(155deg, rgba(196, 98, 63, 0.9) 0%, #1D1B18 78%)',
+            color: '#F2EEE7',
+          }}
+        >
+          <img
+            src={STUDIO_IMAGES.hero.src}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 mix-blend-luminosity"
+          />
+          <div className="relative z-10">
+            <span className="inline-block rounded-full border border-white/25 px-3 py-1 text-[11px] uppercase tracking-[0.16em]">
+              SOLACE Studio
+            </span>
+            <h2 className="font-editorial mt-5 text-3xl font-normal leading-tight">
+              Turn your pain into strength.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-white/80">
+              Muscle Building, Yoga, and Calisthenics sessions capped for real
+              coach attention.
+            </p>
+          </div>
+          <div className="relative z-10 space-y-2 border-t border-white/20 pt-5 text-xs text-white/80">
+            <p>· Live 14-day studio timetable</p>
+            <p>· Instant booking &amp; fair 2-hour cutoff</p>
+            <p>· Pick your exercise track inside Plans</p>
+          </div>
+        </div>
+
+        {/* Right Sign-In Form */}
+        <div
+          className="theme-surface p-7 sm:p-9 lg:col-span-7"
         >
           <div className="mb-6 flex flex-col items-start gap-4">
             <Link to="/" aria-label="SOLACE home">

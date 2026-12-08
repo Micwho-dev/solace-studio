@@ -57,6 +57,16 @@ export const STUDIO_IMAGES: {
     sourceUrl: 'https://www.pexels.com/photo/36764399/',
   },
   classes: {
+    'Muscle Building': {
+      src: 'https://images.pexels.com/photos/14591573/pexels-photo-14591573.jpeg?auto=compress&cs=tinysrgb&w=1080',
+      srcSet: buildPexelsSrcSet('https://images.pexels.com/photos/14591573/pexels-photo-14591573.jpeg'),
+      sizes: '(max-width: 768px) 100vw, 420px',
+      alt: 'Hypertrophy and progressive muscle building training',
+      width: 1080,
+      height: 760,
+      credit: 'Pexels Photo #14591573',
+      sourceUrl: 'https://www.pexels.com/photo/14591573/',
+    },
     Yoga: {
       src: 'https://images.pexels.com/photos/36764399/pexels-photo-36764399.jpeg?auto=compress&cs=tinysrgb&w=1080',
       srcSet: buildPexelsSrcSet('https://images.pexels.com/photos/36764399/pexels-photo-36764399.jpeg'),
@@ -66,6 +76,16 @@ export const STUDIO_IMAGES: {
       height: 760,
       credit: 'Pexels Photo #36764399',
       sourceUrl: 'https://www.pexels.com/photo/36764399/',
+    },
+    Calisthenics: {
+      src: 'https://images.pexels.com/photos/25596674/pexels-photo-25596674.jpeg?auto=compress&cs=tinysrgb&w=1080',
+      srcSet: buildPexelsSrcSet('https://images.pexels.com/photos/25596674/pexels-photo-25596674.jpeg'),
+      sizes: '(max-width: 768px) 100vw, 420px',
+      alt: 'Calisthenics bodyweight control and core strength alignment',
+      width: 1080,
+      height: 760,
+      credit: 'Pexels Photo #25596674',
+      sourceUrl: 'https://www.pexels.com/photo/25596674/',
     },
     Pilates: {
       src: 'https://images.pexels.com/photos/25596674/pexels-photo-25596674.jpeg?auto=compress&cs=tinysrgb&w=1080',

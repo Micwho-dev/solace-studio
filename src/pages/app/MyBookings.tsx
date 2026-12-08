@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import { Bookmark, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
@@ -28,6 +29,7 @@ type BookingTab = 'upcoming' | 'past' | 'cancelled';
 export function MyBookingsPage() {
   const { user, profile } = useAuth();
   const { showToast } = useToast();
+  const reduced = useReducedMotion();
   const [rows, setRows] = useState<BookingRow[]>([]);
   const [tab, setTab] = useState<BookingTab>('upcoming');
   const [loading, setLoading] = useState(true);
@@ -120,37 +122,43 @@ export function MyBookingsPage() {
         </Link>
       }
     >
-      {/* Filter tabs */}
-      <div className="mb-5 flex flex-wrap gap-2">
+      {/* Gliding Filter Tabs */}
+      <div className="mb-5 inline-flex flex-wrap gap-1.5 rounded-full border p-1" style={{ borderColor: 'var(--hairline)', backgroundColor: 'var(--surface)' }}>
         {(
           [
             ['upcoming', 'Upcoming'],
             ['past', 'Past & Attended'],
             ['cancelled', 'Cancelled'],
           ] as Array<[BookingTab, string]>
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className="min-h-[44px] rounded-full border px-5 text-xs font-medium transition-colors"
-            style={
-              tab === key
-                ? {
-                    backgroundColor: 'var(--accent-strong)',
-                    borderColor: 'var(--accent-strong)',
-                    color: 'var(--accent-on-strong)',
+        ).map(([key, label]) => {
+          const active = tab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className="relative min-h-[42px] rounded-full px-5 text-xs font-medium transition-colors"
+              style={{
+                color: active ? 'var(--accent-on-strong)' : 'var(--ink)',
+              }}
+            >
+              {active && (
+                <motion.span
+                  layoutId="bookings-tab-pill"
+                  transition={
+                    reduced
+                      ? { duration: 0.15 }
+                      : { type: 'spring', stiffness: 380, damping: 32 }
                   }
-                : {
-                    backgroundColor: 'var(--surface)',
-                    borderColor: 'var(--hairline)',
-                    color: 'var(--ink)',
-                  }
-            }
-          >
-            {label}
-          </button>
-        ))}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full"
+                  style={{ backgroundColor: 'var(--accent-strong)' }}
+                />
+              )}
+              <span className="relative z-10">{label}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div

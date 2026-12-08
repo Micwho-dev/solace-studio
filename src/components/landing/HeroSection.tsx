@@ -91,9 +91,9 @@ export function HeroSection() {
             className="mt-6 max-w-xl text-base leading-relaxed sm:text-lg"
             style={{ color: 'var(--muted)' }}
           >
-            Quiet rooms, small class sizes, and disciplined coaching across Yoga,
-            Pilates, Strength, HIIT, and Mobility — built to turn effort into
-            lasting resilience.
+            Quiet rooms, small class sizes, and disciplined coaching across
+            Muscle Building, Yoga, Calisthenics, Pilates, and Mobility — built
+            to turn effort into lasting strength.
           </motion.p>
 
           <motion.div
@@ -124,6 +124,34 @@ export function HeroSection() {
             >
               See the timetable
             </a>
+          </motion.div>
+
+          {/* Inspo-inspired studio stats strip */}
+          <motion.div
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+            animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t pt-6"
+            style={{ borderColor: 'var(--hairline)' }}
+          >
+            <div>
+              <p className="font-editorial tabular-nums text-2xl font-normal">5+</p>
+              <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                Expert coaches
+              </p>
+            </div>
+            <div>
+              <p className="font-editorial tabular-nums text-2xl font-normal">6</p>
+              <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                Exercise tracks
+              </p>
+            </div>
+            <div>
+              <p className="font-editorial tabular-nums text-2xl font-normal">8–16</p>
+              <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                Small studio caps
+              </p>
+            </div>
           </motion.div>
         </div>
 

@@ -1,5 +1,14 @@
 export type UserRole = 'admin' | 'user';
-export type ClassCategory = 'Yoga' | 'Pilates' | 'Strength' | 'HIIT' | 'Mobility';
+export const CLASS_CATEGORIES = [
+  'Muscle Building',
+  'Yoga',
+  'Calisthenics',
+  'Pilates',
+  'Strength',
+  'HIIT',
+  'Mobility',
+] as const;
+export type ClassCategory = (typeof CLASS_CATEGORIES)[number];
 export type ClassLevel = 'beginner' | 'intermediate' | 'advanced';
 export type ScheduleStatus = 'scheduled' | 'cancelled' | 'completed';
 export type BookingStatus = 'booked' | 'cancelled' | 'attended' | 'no_show';
@@ -23,6 +32,7 @@ export interface Profile {
   role: UserRole;
   membership_plan_id: string | null;
   membership_started_on: string | null;
+  preferred_category: ClassCategory | null;
   created_at: string;
   membership_plans?: MembershipPlan | null;
 }
