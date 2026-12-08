@@ -45,23 +45,23 @@ WHERE email = 'member@solace.studio';
 INSERT INTO public.trainers (id, full_name, specialty, bio, is_active)
 VALUES
   ('11111111-1111-4111-8111-111111111101', 'Elena Navarro', 'Vinyasa & Breathwork', 'Teaches unhurried, alignment-led flows focused on breath pacing and nervous-system recovery.', true),
-  ('11111111-1111-4111-8111-111111111102', 'Mateo Villanueva', 'Athletic Pilates & Core', 'Former physical therapy assistant blending classical mat Pilates with joint-safe control.', true),
-  ('11111111-1111-4111-8111-111111111103', 'Sora Takahashi', 'Functional Strength', 'Coaches foundational kettlebell and bodyweight mechanics with deliberate tempo.', true),
+  ('11111111-1111-4111-8111-111111111102', 'Mateo Villanueva', 'Calisthenics & Pilates Control', 'Blends gymnastic rings, bodyweight strength progressions, and core stability.', true),
+  ('11111111-1111-4111-8111-111111111103', 'Sora Takahashi', 'Muscle Building & Hypertrophy', 'Coaches progressive barbell, dumbbell, and tempo hypertrophy cycles with clean joint mechanics.', true),
   ('11111111-1111-4111-8111-111111111104', 'Dante Mercado', 'Low-Impact Conditioning & HIIT', 'Designs structured interval blocks that elevate heart rate without joint overload.', true),
   ('11111111-1111-4111-8111-111111111105', 'Linnea Cruz', 'Mobility & Fascia Release', 'Focuses on end-range joint health, thoracic rotation, and evening restorative down-regulation.', true)
 ON CONFLICT (id) DO NOTHING;
 
--- 4. Classes (8 classes across all 5 categories)
+-- 4. Classes (8 classes spotlighting Muscle Building, Yoga, Calisthenics, Pilates, HIIT & Mobility)
 INSERT INTO public.classes (id, title, category, description, level, duration_minutes)
 VALUES
   ('22222222-2222-4222-8222-222222222201', 'Morning Slow Flow', 'Yoga', 'Grounding vinyasa sequence linking breath to unhurried spinal and hip mobility.', 'beginner', 60),
   ('22222222-2222-4222-8222-222222222202', 'Sculpt & Lengthen Mat', 'Pilates', 'Precision core work using light resistance rings and controlled breathing.', 'intermediate', 50),
-  ('22222222-2222-4222-8222-222222222203', 'Tempo Strength Lab', 'Strength', 'Progressive compound patterns focusing on eccentric control and posture.', 'intermediate', 55),
+  ('22222222-2222-4222-8222-222222222203', 'Hypertrophy & Muscle Lab', 'Muscle Building', 'Progressive compound lifts and controlled eccentric tempo built for clean muscle hypertrophy.', 'intermediate', 55),
   ('22222222-2222-4222-8222-222222222204', 'Pulse 45 Intervals', 'HIIT', 'Timed conditioning circuits alternating work and active recovery blocks.', 'advanced', 45),
   ('22222222-2222-4222-8222-222222222205', 'Joint Space & Reset', 'Mobility', 'Guided articular rotations and deep tissue release for desk-bound bodies.', 'beginner', 45),
   ('22222222-2222-4222-8222-222222222206', 'Candlelit Yin Restore', 'Yoga', 'Long-held floor postures with bolsters to quiet the nervous system at dusk.', 'beginner', 60),
-  ('22222222-2222-4222-8222-222222222207', 'Power Reformer Flow', 'Pilates', 'Dynamic full-body transitions challenging balance and deep stabilizer endurance.', 'advanced', 50),
-  ('22222222-2222-4222-8222-222222222208', 'Kettlebell Foundations', 'Strength', 'Technical workshop on hinges, squats, and overhead stability.', 'beginner', 50)
+  ('22222222-2222-4222-8222-222222222207', 'Calisthenics & Rings Flow', 'Calisthenics', 'Bodyweight mastery using rings, parallettes, and strict core tension for pull-ups, dips, and levers.', 'intermediate', 50),
+  ('22222222-2222-4222-8222-222222222208', 'Bar & Bodyweight Foundations', 'Calisthenics', 'Technical calisthenics workshop covering scapular control, hollow holds, push mechanics, and pistol progressions.', 'beginner', 50)
 ON CONFLICT (id) DO NOTHING;
 
 -- 5. Class Schedules (20 schedules across the next 14 days relative to now())

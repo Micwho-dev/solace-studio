@@ -29,6 +29,7 @@ Table profiles {
   role text [not null, default: 'user', note: "CHECK (role IN ('admin','user'))"]
   membership_plan_id uuid [null, ref: > membership_plans.id, note: 'ON DELETE SET NULL']
   membership_started_on date [null]
+  preferred_category text [null, note: 'Selected primary exercise focus']
   created_at timestamptz [not null, default: `now()`]
 
   Indexes {
@@ -48,7 +49,7 @@ Table trainers {
 Table classes {
   id uuid [pk, default: `gen_random_uuid()`]
   title text [not null]
-  category text [not null, note: "CHECK (category IN ('Yoga','Pilates','Strength','HIIT','Mobility'))"]
+  category text [not null, note: "CHECK (category IN ('Muscle Building','Yoga','Calisthenics','Strength','Pilates','HIIT','Mobility'))"]
   description text [not null, default: '']
   level text [not null, note: "CHECK (level IN ('beginner','intermediate','advanced'))"]
   duration_minutes int [not null, note: 'CHECK (duration_minutes > 0)']

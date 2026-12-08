@@ -60,6 +60,10 @@ CREATE TABLE public.profiles (
   -- ON DELETE SET NULL: retiring/deleting a plan must not delete member accounts
   membership_plan_id UUID REFERENCES public.membership_plans(id) ON DELETE SET NULL,
   membership_started_on DATE,
+  preferred_category TEXT CHECK (
+    preferred_category IS NULL
+    OR preferred_category IN ('Muscle Building', 'Yoga', 'Calisthenics', 'Strength', 'Pilates', 'HIIT', 'Mobility')
+  ),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -77,7 +81,7 @@ CREATE TABLE public.trainers (
 CREATE TABLE public.classes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title TEXT NOT NULL CHECK (char_length(trim(title)) > 0),
-  category TEXT NOT NULL CHECK (category IN ('Yoga', 'Pilates', 'Strength', 'HIIT', 'Mobility')),
+  category TEXT NOT NULL CHECK (category IN ('Muscle Building', 'Yoga', 'Calisthenics', 'Strength', 'Pilates', 'HIIT', 'Mobility')),
   description TEXT NOT NULL DEFAULT '',
   level TEXT NOT NULL CHECK (level IN ('beginner', 'intermediate', 'advanced')),
   duration_minutes INT NOT NULL CHECK (duration_minutes > 0)

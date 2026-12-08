@@ -32,6 +32,7 @@ Application profile extending `auth.users` (1:1). Automatically populated on sig
 | `role` | `TEXT` | `NOT NULL`, `DEFAULT 'user'`, `CHECK (role IN ('admin', 'user'))` | Authorization role (`admin` or `user`) |
 | `membership_plan_id` | `UUID` | `NULLABLE`, `FK -> membership_plans(id) ON DELETE SET NULL`, Indexed | Currently selected membership plan |
 | `membership_started_on` | `DATE` | `NULLABLE` | Start date used to compute plan expiry dynamically |
+| `preferred_category` | `TEXT` | `NULLABLE`, `CHECK` | Member's selected primary exercise track (`Muscle Building`, `Yoga`, `Calisthenics`, etc.) |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT now()` | Profile creation timestamp |
 
 ---
@@ -57,7 +58,7 @@ Reusable class definitions (what the class is, independent of when it runs).
 |---|---|---|---|
 | `id` | `UUID` | `PRIMARY KEY`, `DEFAULT gen_random_uuid()` | Unique identifier for the class template |
 | `title` | `TEXT` | `NOT NULL`, `CHECK (char_length(trim(title)) > 0)` | Class title (e.g., `Morning Slow Flow`) |
-| `category` | `TEXT` | `NOT NULL`, `CHECK (category IN ('Yoga', 'Pilates', 'Strength', 'HIIT', 'Mobility'))` | Movement discipline category |
+| `category` | `TEXT` | `NOT NULL`, `CHECK (category IN ('Muscle Building', 'Yoga', 'Calisthenics', 'Strength', 'Pilates', 'HIIT', 'Mobility'))` | Movement discipline category |
 | `description` | `TEXT` | `NOT NULL`, `DEFAULT ''` | Class overview shown on catalog and landing page |
 | `level` | `TEXT` | `NOT NULL`, `CHECK (level IN ('beginner', 'intermediate', 'advanced'))` | Recommended experience level |
 | `duration_minutes` | `INT` | `NOT NULL`, `CHECK (duration_minutes > 0)` | Session length in minutes |
