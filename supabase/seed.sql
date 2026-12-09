@@ -21,11 +21,11 @@ WHERE email = 'admin@solace.studio';
 -- 2. Membership Plans (5 plans)
 INSERT INTO public.membership_plans (name, price_php, duration_days, monthly_class_limit, description, is_active)
 VALUES
-  ('Drop-In Pass', 750.00, 14, 1, 'A single guided studio session valid for 14 days. Ideal for first-time guests.', true),
-  ('Starter 4', 2400.00, 30, 4, 'Four classes per month across any discipline. A gentle weekly ritual.', true),
-  ('Studio 8', 4200.00, 30, 8, 'Eight classes per month with priority access to morning and sunset slots.', true),
-  ('Solace Unlimited', 6500.00, 30, NULL, 'Unlimited monthly classes across Yoga, Pilates, Strength, HIIT, and Mobility.', true),
-  ('Legacy Founding 6', 3200.00, 30, 6, 'Retired founding tier kept for historical records.', false)
+  ('Drop-In Pass', 299.00, 14, 1, 'A single guided studio session valid for 14 days. Ideal for first-time guests.', true),
+  ('Starter 4', 899.00, 30, 4, 'Four classes per month across any discipline. A gentle weekly ritual.', true),
+  ('Studio 8', 1499.00, 30, 8, 'Eight classes per month with priority access to morning and sunset slots.', true),
+  ('Solace Unlimited', 2199.00, 30, NULL, 'Unlimited monthly classes across Yoga, Pilates, Strength, HIIT, and Mobility.', true),
+  ('Legacy Founding 6', 1199.00, 30, 6, 'Retired founding tier kept for historical records.', false)
 ON CONFLICT (name) DO UPDATE
 SET price_php = EXCLUDED.price_php,
     duration_days = EXCLUDED.duration_days,

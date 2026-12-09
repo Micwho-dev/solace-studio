@@ -19,7 +19,7 @@ interface PlanFormState {
 
 const INITIAL_FORM: PlanFormState = {
   name: '',
-  price_php: '2400',
+  price_php: '899',
   duration_days: '30',
   monthly_class_limit: '8',
   description: '',
