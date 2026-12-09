@@ -8,9 +8,13 @@ import { getRedirectAfterLogin, setRedirectAfterLogin } from '../lib/bodyTypeMat
 import { STUDIO_IMAGES } from '../lib/images';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+import {
+  AuthDivider,
+  GoogleAuthButton,
+} from '../components/auth/GoogleAuthButton';
 
 export function SignupPage() {
-  const { signUp } = useAuth();
+  const { signUp, signInWithGoogle } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -31,6 +35,22 @@ export function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [confirmMessage, setConfirmMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  async function handleGoogleSignIn() {
+    setError(null);
+    setConfirmMessage(null);
+    if (redirectTarget && redirectTarget !== '/login' && redirectTarget !== '/signup') {
+      setRedirectAfterLogin(redirectTarget);
+    }
+    setGoogleLoading(true);
+    const result = await signInWithGoogle();
+    if (result.error) {
+      setGoogleLoading(false);
+      setError(result.error);
+      showToast(result.error, 'error');
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -171,6 +191,15 @@ export function SignupPage() {
               {confirmMessage}
             </div>
           )}
+
+          <GoogleAuthButton
+            label="Continue with Google"
+            loading={googleLoading}
+            disabled={submitting}
+            onClick={handleGoogleSignIn}
+          />
+
+          <AuthDivider />
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>

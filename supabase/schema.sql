@@ -333,7 +333,12 @@ BEGIN
   INSERT INTO public.profiles (id, full_name, email, role)
   VALUES (
     NEW.id,
-    COALESCE(NULLIF(trim(NEW.raw_user_meta_data->>'full_name'), ''), 'New Member'),
+    COALESCE(
+      NULLIF(trim(NEW.raw_user_meta_data->>'full_name'), ''),
+      NULLIF(trim(NEW.raw_user_meta_data->>'name'), ''),
+      NULLIF(split_part(COALESCE(NEW.email, ''), '@', 1), ''),
+      'New Member'
+    ),
     NEW.email,
     'user'
   )

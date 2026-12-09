@@ -8,9 +8,13 @@ import { getRedirectAfterLogin, setRedirectAfterLogin } from '../lib/bodyTypeMat
 import { STUDIO_IMAGES } from '../lib/images';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+import {
+  AuthDivider,
+  GoogleAuthButton,
+} from '../components/auth/GoogleAuthButton';
 
 export function LoginPage() {
-  const { signIn, isLoggedIn, profile, loading } = useAuth();
+  const { signIn, signInWithGoogle, isLoggedIn, profile, loading } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,6 +29,15 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  useEffect(() => {
+    const oauthErr =
+      searchParams.get('error_description') || searchParams.get('error');
+    if (oauthErr) {
+      setError(oauthErr.replace(/\+/g, ' '));
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (redirectQuery && redirectQuery.startsWith('/')) {
@@ -73,6 +86,20 @@ export function LoginPage() {
     setEmail(demoEmail);
     setPassword(demoPassword);
     setError(null);
+  }
+
+  async function handleGoogleSignIn() {
+    setError(null);
+    if (from && from !== '/login' && from !== '/signup') {
+      setRedirectAfterLogin(from);
+    }
+    setGoogleLoading(true);
+    const result = await signInWithGoogle();
+    if (result.error) {
+      setGoogleLoading(false);
+      setError(result.error);
+      showToast(result.error, 'error');
+    }
   }
 
   return (
@@ -161,6 +188,15 @@ export function LoginPage() {
               {error}
             </div>
           )}
+
+          <GoogleAuthButton
+            label="Continue with Google"
+            loading={googleLoading}
+            disabled={submitting}
+            onClick={handleGoogleSignIn}
+          />
+
+          <AuthDivider />
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>

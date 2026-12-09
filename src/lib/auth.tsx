@@ -27,6 +27,7 @@ interface AuthContextValue {
     email: string,
     password: string
   ) => Promise<{ error: string | null; role?: UserRole }>;
+  signInWithGoogle: () => Promise<{ error: string | null }>;
   signUp: (fullName: string, email: string, password: string) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -152,6 +153,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [loadProfileWithRetry]
   );
 
+  const signInWithGoogle = useCallback(async () => {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/login`,
+        queryParams: {
+          prompt: 'select_account',
+        },
+      },
+    });
+    if (error) {
+      const friendly = error.message.toLowerCase().includes('not enabled')
+        ? 'Google sign-in is not enabled yet in Supabase (Authentication → Providers → Google).'
+        : error.message;
+      return { error: friendly };
+    }
+    return { error: null };
+  }, []);
+
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setSession(null);
@@ -173,11 +193,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       isAdmin: profile?.role === 'admin',
       signIn,
+      signInWithGoogle,
       signUp,
       signOut,
       refreshProfile,
     }),
-    [session, profile, loading, signIn, signUp, signOut, refreshProfile]
+    [session, profile, loading, signIn, signInWithGoogle, signUp, signOut, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
