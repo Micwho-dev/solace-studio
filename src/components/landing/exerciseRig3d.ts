@@ -115,6 +115,11 @@ export const sub3 = (a: V3, b: V3): V3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z 
 export const mul3 = (a: V3, s: number): V3 => ({ x: a.x * s, y: a.y * s, z: a.z * s });
 export const dot3 = (a: V3, b: V3): number => a.x * b.x + a.y * b.y + a.z * b.z;
 export const len3 = (a: V3): number => Math.hypot(a.x, a.y, a.z);
+export const cross3 = (a: V3, b: V3): V3 => ({
+  x: a.y * b.z - a.z * b.y,
+  y: a.z * b.x - a.x * b.z,
+  z: a.x * b.y - a.y * b.x,
+});
 export const norm3 = (a: V3): V3 => {
   const l = len3(a);
   return l > 1e-6 ? { x: a.x / l, y: a.y / l, z: a.z / l } : { x: 0, y: 1, z: 0 };
@@ -325,18 +330,27 @@ export function evaluateClock(
 function buildSpineFromPelvis(
   pelvis: V3,
   torsoDir: V3,
-  headTiltDir?: V3
+  headTiltDir?: V3,
+  twistRad = 0
 ): { chest: V3; neck: V3; head: V3; lookAt: V3; lShoulder: V3; rShoulder: V3; lHip: V3; rHip: V3 } {
   const up = norm3(torsoDir);
   const chest = add3(pelvis, mul3(up, BONE.torso));
   const neck = add3(chest, mul3(up, BONE.neck));
   const head = add3(neck, mul3(up, BONE.headOffset));
-  // Side vector perpendicular to up & global Z (+X right? Note: athlete faces +Z, right arm -X, left arm +X)
-  const rightVec = v3(1, 0, 0);
-  const lShoulder = add3(chest, mul3(rightVec, -BONE.shHalf));
-  const rShoulder = add3(chest, mul3(rightVec, BONE.shHalf));
-  const lHip = add3(pelvis, mul3(rightVec, -BONE.hipHalf));
-  const rHip = add3(pelvis, mul3(rightVec, BONE.hipHalf));
+  const hipRight = v3(1, 0, 0);
+  // Rodrigues axial twist around spine `up` for thoracic rotations / CARs / Criss-Cross
+  const cosA = Math.cos(twistRad);
+  const sinA = Math.sin(twistRad);
+  const kCross = cross3(up, hipRight);
+  const shRight =
+    Math.abs(twistRad) > 1e-4
+      ? norm3(add3(mul3(hipRight, cosA), mul3(kCross, sinA)))
+      : hipRight;
+
+  const lShoulder = add3(chest, mul3(shRight, -BONE.shHalf));
+  const rShoulder = add3(chest, mul3(shRight, BONE.shHalf));
+  const lHip = add3(pelvis, mul3(hipRight, -BONE.hipHalf));
+  const rHip = add3(pelvis, mul3(hipRight, BONE.hipHalf));
   const lookVec = headTiltDir ?? v3(0, 0, 1);
   const lookAt = add3(head, norm3(lookVec));
 
@@ -417,16 +431,27 @@ export function computePose3D(
     });
   }
 
+  const cleanCalloutLabel = (raw: string) =>
+    raw.replace(/\s*\([^)]*\)/g, '').trim() || raw;
+
   const callouts: MuscleCallout[] = [];
   const pLabel = ex.primaryMuscles[0];
   if (pLabel) {
     const pId = parseMuscleToken(pLabel)[0] ?? pose.activeMuscles[0] ?? 'quads';
-    callouts.push({ label: pLabel, anchor: getMuscleAnchor3D(pId, pose), role: 'primary' });
+    callouts.push({
+      label: cleanCalloutLabel(pLabel),
+      anchor: getMuscleAnchor3D(pId, pose),
+      role: 'primary',
+    });
   }
   const sLabel = ex.secondaryMuscles[0];
   if (sLabel) {
     const sId = parseMuscleToken(sLabel)[0] ?? pose.activeMuscles[1] ?? 'abs';
-    callouts.push({ label: sLabel, anchor: getMuscleAnchor3D(sId, pose), role: 'secondary' });
+    callouts.push({
+      label: cleanCalloutLabel(sLabel),
+      anchor: getMuscleAnchor3D(sId, pose),
+      role: 'secondary',
+    });
   }
 
   return {
@@ -946,18 +971,19 @@ function computeRawPose3D(
     }
 
     case 'dip': {
-      const ringY = 1.08;
+      const ringY = 1.24;
       const gripHalf = 0.27;
-      const drop = lerp(0, 0.32, t);
-      const pelvis = v3(0, 1.04 - drop, -0.02);
-      const torsoLean = lerp(0.12, 0.24, t);
+      const drop = lerp(0, 0.30, t);
+      const pelvis = v3(0, 1.18 - drop, -0.02);
+      const torsoLean = lerp(0.12, 0.26, t);
       const torsoDir = v3(0, Math.cos(torsoLean), Math.sin(torsoLean));
       const sp = buildSpineFromPelvis(pelvis, torsoDir, v3(0, -0.1, 1));
 
-      const lAnkle = v3(-0.11, 0.36 - drop * 0.5, -0.22);
-      const rAnkle = v3(0.11, 0.36 - drop * 0.5, -0.22);
-      const lLeg = solveTwoBoneIK(sp.lHip, lAnkle, BONE.thigh, BONE.shin, v3(0, 0.2, 1));
-      const rLeg = solveTwoBoneIK(sp.rHip, rAnkle, BONE.thigh, BONE.shin, v3(0, 0.2, 1));
+      // Clean athletic hang: knees gently flexed backward with ankles crossed behind hips
+      const lAnkle = v3(-0.08, 0.46 - drop * 0.65, -0.26);
+      const rAnkle = v3(0.08, 0.46 - drop * 0.65, -0.26);
+      const lLeg = solveTwoBoneIK(sp.lHip, lAnkle, BONE.thigh, BONE.shin, v3(0, 0.15, 1));
+      const rLeg = solveTwoBoneIK(sp.rHip, rAnkle, BONE.thigh, BONE.shin, v3(0, 0.15, 1));
 
       const lHand = v3(-gripHalf, ringY, 0.04);
       const rHand = v3(gripHalf, ringY, 0.04);
@@ -971,8 +997,8 @@ function computeRawPose3D(
         rKnee: rLeg.mid,
         lAnkle: lLeg.end,
         rAnkle: rLeg.end,
-        lToe: add3(lAnkle, v3(0, -0.06, -0.10)),
-        rToe: add3(rAnkle, v3(0, -0.06, -0.10)),
+        lToe: add3(lAnkle, v3(0, -0.08, -0.08)),
+        rToe: add3(rAnkle, v3(0, -0.08, -0.08)),
         lElbow: lArm.mid,
         rElbow: rArm.mid,
         lHand: lArm.end,
@@ -985,23 +1011,24 @@ function computeRawPose3D(
         guide: [sp.chest, v3(0, ringY, 0.04)],
         mistakeLabel: 'Keep rings tucked tight',
         muscleBadgeText: 'Pectorals · Triceps · Rings',
-        focusTarget: v3(0, 1.05, 0),
+        focusTarget: v3(0, 1.12, 0),
       };
     }
 
     case 'pullup': {
-      const barY = 2.02;
+      const barY = 2.04;
       const gripHalf = 0.28;
       const pull = lerp(0, 0.44, t);
-      const pelvis = v3(0, 1.02 + pull, -0.02);
-      const chestLean = lerp(0.04, -0.18, t); // slight hollow/arch at chest-to-bar
+      const pelvis = v3(0, 1.06 + pull, -0.02);
+      const chestLean = lerp(0.04, -0.18, t);
       const torsoDir = v3(0, Math.cos(chestLean), Math.sin(chestLean));
       const sp = buildSpineFromPelvis(pelvis, torsoDir, v3(0, 0.15, 1));
 
-      const lAnkle = v3(-0.08, 0.28 + pull * 0.9, -0.12);
-      const rAnkle = v3(0.08, 0.28 + pull * 0.9, -0.12);
-      const lLeg = solveTwoBoneIK(sp.lHip, lAnkle, BONE.thigh, BONE.shin, v3(0, 0.2, 1));
-      const rLeg = solveTwoBoneIK(sp.rHip, rAnkle, BONE.thigh, BONE.shin, v3(0, 0.2, 1));
+      // Textbook hollow-body hang: straight legs extending smoothly down with toes softly forward
+      const lAnkle = v3(-0.08, pelvis.y - 0.78, 0.10);
+      const rAnkle = v3(0.08, pelvis.y - 0.78, 0.10);
+      const lLeg = solveTwoBoneIK(sp.lHip, lAnkle, BONE.thigh, BONE.shin, v3(0, 0.1, 1));
+      const rLeg = solveTwoBoneIK(sp.rHip, rAnkle, BONE.thigh, BONE.shin, v3(0, 0.1, 1));
 
       const lHand = v3(-gripHalf, barY, 0);
       const rHand = v3(gripHalf, barY, 0);
@@ -1015,8 +1042,8 @@ function computeRawPose3D(
         rKnee: rLeg.mid,
         lAnkle: lLeg.end,
         rAnkle: rLeg.end,
-        lToe: add3(lAnkle, v3(0, -0.06, -0.08)),
-        rToe: add3(rAnkle, v3(0, -0.06, -0.08)),
+        lToe: add3(lAnkle, v3(0, -0.08, 0.10)),
+        rToe: add3(rAnkle, v3(0, -0.08, 0.10)),
         lElbow: lArm.mid,
         rElbow: rArm.mid,
         lHand: lArm.end,
@@ -1029,7 +1056,7 @@ function computeRawPose3D(
         guide: [v3(0, barY, 0), v3(0, 0.9, 0)],
         mistakeLabel: 'Drive elbows down to ribs',
         muscleBadgeText: usesRings ? 'Lats · Gymnastic Rings' : 'Lats · Upper Back',
-        focusTarget: v3(0, 1.32, 0),
+        focusTarget: v3(0, 1.30, 0),
       };
     }
 
@@ -1258,13 +1285,13 @@ function computeRawPose3D(
       const lHand = v3(-0.22, handY, 0);
       const rHand = v3(0.22, handY, 0);
 
-      // Kick from tucked entry -> vertical stacked line
+      // Kick from tucked entry -> vertical stacked line (explicit chest-forward basis matches arms!)
       const torsoPitch = lerp(0.28, 0.0, t);
       const chest = v3(0, handY + 0.51, 0);
       const torsoDir = norm3(v3(0, Math.cos(torsoPitch), -Math.sin(torsoPitch)));
       const pelvis = add3(chest, mul3(torsoDir, BONE.torso));
       const neck = add3(chest, v3(0, -BONE.neck, 0));
-      const head = add3(neck, v3(0, -BONE.headOffset, 0.02));
+      const head = add3(neck, v3(0, -BONE.headOffset, -0.02));
       const lShoulder = v3(-BONE.shHalf, chest.y, chest.z);
       const rShoulder = v3(BONE.shHalf, chest.y, chest.z);
       const lHip = v3(-BONE.hipHalf, pelvis.y, pelvis.z);
@@ -1284,7 +1311,7 @@ function computeRawPose3D(
         chest,
         neck,
         head,
-        lookAt: v3(0, 0, 0.3),
+        lookAt: v3(0, handY, -0.35),
         lShoulder,
         rShoulder,
         lHip,
@@ -1554,19 +1581,20 @@ function computeRawPose3D(
     }
 
     default: {
-      // Mobility: Thoracic Windmill / 90-90 / Shoulder CARs circular arc
+      // Mobility: Thoracic Windmill / Spine Rotation / Shoulder CARs circular sweep
       const pelvis = v3(0, 0.85, 0);
       const lAnkle = v3(-0.15, 0.06, 0);
       const rAnkle = v3(0.15, 0.06, 0);
-      const sp = buildSpineFromPelvis(pelvis, v3(0, 1, 0.06), v3(0, 0.05, 1));
+      const twist = Math.sin(cycle01 * Math.PI * 2) * 0.52;
+      const sp = buildSpineFromPelvis(pelvis, v3(0, 1, 0.06), v3(Math.sin(twist) * 0.4, 0.05, 1), twist);
       const lLeg = solveTwoBoneIK(sp.lHip, lAnkle, BONE.thigh, BONE.shin, v3(-0.1, 0, 1));
       const rLeg = solveTwoBoneIK(sp.rHip, rAnkle, BONE.thigh, BONE.shin, v3(0.1, 0, 1));
 
-      // Smooth 3D Shoulder CARs full circular sweep
+      // Smooth 3D Shoulder CARs / Windmill arc sweeping cleanly around rotating ribcage
       const angle = cycle01 * Math.PI * 2;
       const rHand = add3(
         sp.rShoulder,
-        v3(0.10 + 0.14 * Math.sin(angle), 0.42 * Math.sin(angle - Math.PI / 2), 0.42 * Math.cos(angle - Math.PI / 2))
+        v3(0.12 + 0.16 * Math.sin(angle), 0.42 * Math.sin(angle - Math.PI / 2), 0.42 * Math.cos(angle - Math.PI / 2))
       );
       const lHand = add3(sp.lShoulder, v3(-0.08, -0.46, 0.04));
 

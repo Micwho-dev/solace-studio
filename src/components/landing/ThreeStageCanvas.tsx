@@ -62,6 +62,9 @@ const UP_VEC = new THREE.Vector3(0, 1, 0);
 const TMP_A = new THREE.Vector3();
 const TMP_B = new THREE.Vector3();
 const TMP_DIR = new THREE.Vector3();
+const TMP_R = new THREE.Vector3();
+const TMP_F = new THREE.Vector3();
+const TMP_MAT = new THREE.Matrix4();
 const TMP_PROJ = new THREE.Vector3();
 
 function setLimbTransform(
@@ -84,6 +87,42 @@ function setLimbTransform(
   TMP_DIR.normalize();
   mesh.quaternion.setFromUnitVectors(UP_VEC, TMP_DIR);
   mesh.scale.set(rxScale, length, rzScale);
+}
+
+/**
+ * Gimbal-free orthonormal basis transform (`right`, `up`, `forward`) so
+ * inverted poses (Handstand) and axial spine twists (Mobility/Yoga/Criss-Cross)
+ * keep exact anatomical front/back alignment without 180-degree flipping.
+ */
+function setOrientedLimbTransform(
+  mesh: THREE.Object3D,
+  a: V3,
+  b: V3,
+  rightVec: V3
+) {
+  TMP_A.set(a.x, a.y, a.z);
+  TMP_B.set(b.x, b.y, b.z);
+  TMP_DIR.subVectors(TMP_B, TMP_A);
+  const length = TMP_DIR.length();
+  if (length < 1e-4) {
+    mesh.visible = false;
+    return;
+  }
+  mesh.visible = true;
+  mesh.position.copy(TMP_A).addScaledVector(TMP_DIR, 0.5);
+  TMP_DIR.normalize();
+
+  TMP_R.set(rightVec.x, rightVec.y, rightVec.z);
+  TMP_R.addScaledVector(TMP_DIR, -TMP_R.dot(TMP_DIR));
+  if (TMP_R.lengthSq() < 1e-5) {
+    TMP_R.set(1, 0, 0).addScaledVector(TMP_DIR, -TMP_DIR.x);
+  }
+  TMP_R.normalize();
+
+  TMP_F.crossVectors(TMP_R, TMP_DIR).normalize();
+  TMP_MAT.makeBasis(TMP_R, TMP_DIR, TMP_F);
+  mesh.quaternion.setFromRotationMatrix(TMP_MAT);
+  mesh.scale.set(1, length, 1);
 }
 
 function setGuideLine(line: THREE.Line, pts?: [V3, V3], visible = true) {
@@ -777,20 +816,29 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
         applyVertexMuscleTint(thighVwg, prim, sec, load);
         applyVertexMuscleTint(shinVwg, prim, sec, load);
 
-        // Heroic featureless head pointing along lookAt
+        // Continuous Torso (pelvis -> chest/shoulders) + Neck + Shorts with explicit basis & twist
+        const torsoAxis = norm3(sub3(pose.chest, pose.pelvis));
+        const shRight = norm3(sub3(pose.rShoulder, pose.lShoulder));
+        const hipRight = norm3(sub3(pose.rHip, pose.lHip));
+
+        // Match head `up` axis cleanly to spine so Handstand & supine poses orient head anatomically
+        headMesh.up.set(torsoAxis.x, torsoAxis.y, torsoAxis.z);
         headMesh.position.set(pose.head.x, pose.head.y, pose.head.z);
         headMesh.lookAt(pose.lookAt.x, pose.lookAt.y, pose.lookAt.z);
 
-        // Continuous Torso (pelvis -> chest/shoulders) + Neck + Shorts
-        const torsoAxis = norm3(sub3(pose.chest, pose.pelvis));
         const torsoTop = add3(pose.chest, mul3(torsoAxis, 0.08));
         const torsoBot = add3(pose.pelvis, mul3(torsoAxis, -0.05));
-        setLimbTransform(torsoMesh, torsoBot, torsoTop);
-        setLimbTransform(neckMesh, add3(pose.chest, mul3(torsoAxis, 0.02)), pose.neck);
+        setOrientedLimbTransform(torsoMesh, torsoBot, torsoTop, shRight);
+        setOrientedLimbTransform(
+          neckMesh,
+          add3(pose.chest, mul3(torsoAxis, 0.02)),
+          pose.neck,
+          shRight
+        );
 
         const shortsTop = add3(pose.pelvis, mul3(torsoAxis, 0.04));
         const shortsBot = add3(pose.pelvis, mul3(torsoAxis, -0.10));
-        setLimbTransform(shortsPelvis, shortsBot, shortsTop);
+        setOrientedLimbTransform(shortsPelvis, shortsBot, shortsTop, hipRight);
         setLimbTransform(shortsCuffL, pose.lHip, lerp3(pose.lHip, pose.lKnee, 0.44));
         setLimbTransform(shortsCuffR, pose.rHip, lerp3(pose.rHip, pose.rKnee, 0.44));
 
