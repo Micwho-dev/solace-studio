@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import type { WorkoutExercise } from '../../lib/trainingTracks';
+import type { FigureBody } from './anatomyMeshBuilder';
 import {
   classifyExercise,
   computePose3D,
@@ -27,10 +28,12 @@ import {
   type ThreeStageHandle,
 } from './ThreeStageCanvas';
 
-export type { CameraPOV };
+export type { CameraPOV, FigureBody };
 
 interface ExerciseMotionDemoProps {
   exercise: WorkoutExercise;
+  figure?: FigureBody;
+  onFigureChange?: (fig: FigureBody) => void;
 }
 
 const POV_BUTTONS: Array<{ id: CameraPOV; label: string }> = [
@@ -39,7 +42,16 @@ const POV_BUTTONS: Array<{ id: CameraPOV; label: string }> = [
   { id: 'front', label: 'Front' },
 ];
 
-export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
+const FIGURE_BUTTONS: Array<{ id: FigureBody; label: string }> = [
+  { id: 'male', label: 'Male' },
+  { id: 'female', label: 'Female' },
+];
+
+export function ExerciseMotionDemo({
+  exercise,
+  figure: controlledFigure,
+  onFigureChange,
+}: ExerciseMotionDemoProps) {
   const kind = useMemo(() => classifyExercise(exercise), [exercise]);
   const phases = useMemo(
     () => getPhasesForExercise(exercise, kind),
@@ -53,6 +65,15 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
   const [reduceMotion, setReduceMotion] = useState(false);
   const [playing, setPlaying] = useState(true);
   const [pov, setPov] = useState<CameraPOV>('side');
+  const [internalFigure, setInternalFigure] = useState<FigureBody>('male');
+  const figure = controlledFigure ?? internalFigure;
+  const setFigure = useCallback(
+    (next: FigureBody) => {
+      if (onFigureChange) onFigureChange(next);
+      else setInternalFigure(next);
+    },
+    [onFigureChange]
+  );
   const [speed, setSpeed] = useState<0.5 | 1>(1);
   const [showMistake, setShowMistake] = useState(false);
   const [autoOrbit, setAutoOrbit] = useState(false);
@@ -170,9 +191,9 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
 
   const badgeText = `${exercise.name.split('(')[0].trim()} · ${exercise.tempo}`;
   const mistakeText = useMemo(() => {
-    const sample = computePose3D(kind, 1, exercise);
+    const sample = computePose3D(kind, 1, exercise, 0, figure);
     return sample.mistakeLabel ?? null;
-  }, [kind, exercise]);
+  }, [kind, exercise, figure]);
 
   return (
     <>
@@ -194,18 +215,60 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
             borderColor: 'rgba(255, 255, 255, 0.08)',
           }}
         >
-          <span
-            className="min-w-0 max-w-full truncate rounded-full border px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.1em]"
-            style={{
-              backgroundColor: 'rgba(28, 26, 23, 0.9)',
-              borderColor: 'rgba(255, 255, 255, 0.14)',
-              color: '#f3ede6',
-            }}
-          >
-            {badgeText}
-          </span>
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+            <span
+              className="min-w-0 max-w-full truncate rounded-full border px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.1em]"
+              style={{
+                backgroundColor: 'rgba(28, 26, 23, 0.9)',
+                borderColor: 'rgba(255, 255, 255, 0.14)',
+                color: '#f3ede6',
+              }}
+            >
+              {badgeText}
+            </span>
+            {exercise.womenVariation === null && (
+              <span
+                className="rounded-full border px-2 py-0.5 text-[10px]"
+                style={{
+                  backgroundColor: 'rgba(28, 26, 23, 0.72)',
+                  borderColor: 'rgba(224, 123, 90, 0.3)',
+                  color: '#cfc5ba',
+                }}
+              >
+                Same technique for all athletes
+              </span>
+            )}
+          </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {/* Male / Female Figure Switcher */}
+            <div
+              role="group"
+              aria-label="Anatomy figure"
+              className="inline-flex rounded-full border p-0.5 text-[10px] font-medium"
+              style={{
+                backgroundColor: 'rgba(28, 26, 23, 0.9)',
+                borderColor: 'rgba(255, 255, 255, 0.16)',
+              }}
+            >
+              {FIGURE_BUTTONS.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => setFigure(b.id)}
+                  aria-pressed={figure === b.id}
+                  className="rounded-full px-2 py-1 transition-colors"
+                  style={
+                    figure === b.id
+                      ? { backgroundColor: '#e07b5a', color: '#1c1a17' }
+                      : { color: '#d9cfc5' }
+                  }
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+
             {/* Side / 3/4 / Front POV Switcher */}
             <div
               role="group"
@@ -268,6 +331,7 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
           exercise={exercise}
           kind={kind}
           pov={pov}
+          figure={figure}
           phases={phases}
           showMistake={showMistake}
           autoOrbit={autoOrbit && !reduceMotion}
@@ -409,6 +473,28 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <div
+                  role="group"
+                  aria-label="Full-screen anatomy figure"
+                  className="inline-flex min-h-[38px] items-center rounded-full border border-white/20 p-1 text-xs font-medium"
+                >
+                  {FIGURE_BUTTONS.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => setFigure(b.id)}
+                      aria-pressed={figure === b.id}
+                      className="rounded-full px-3 py-1 transition-colors"
+                      style={
+                        figure === b.id
+                          ? { backgroundColor: '#e07b5a', color: '#1c1a17' }
+                          : { color: '#d9cfc5' }
+                      }
+                    >
+                      {b.label}
+                    </button>
+                  ))}
+                </div>
                 {mistakeText && (
                   <button
                     type="button"
@@ -466,6 +552,7 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
                   exercise={exercise}
                   kind={kind}
                   pov="side"
+                  figure={figure}
                   phases={phases}
                   showMistake={showMistake}
                 />
@@ -482,6 +569,7 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
                   exercise={exercise}
                   kind={kind}
                   pov="front"
+                  figure={figure}
                   phases={phases}
                   showMistake={showMistake}
                 />

@@ -36,6 +36,7 @@ import {
   createSilhouetteOutlineMesh,
   DARK_APPAREL_HEX,
   TERRACOTTA_HEX,
+  type FigureBody,
 } from './anatomyMeshBuilder';
 
 export interface ThreeStageHandle {
@@ -47,6 +48,7 @@ interface ThreeStageCanvasProps {
   exercise: WorkoutExercise;
   kind: RigKind;
   pov: CameraPOV;
+  figure?: FigureBody;
   phases: PhaseSpec[];
   showMistake: boolean;
   autoOrbit?: boolean;
@@ -140,15 +142,15 @@ function setGuideLine(line: THREE.Line, pts?: [V3, V3], visible = true) {
 
 export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasProps>(
   function ThreeStageCanvas(
-    { exercise, kind, pov, phases, showMistake, autoOrbit = false },
+    { exercise, kind, pov, figure = 'male', phases, showMistake, autoOrbit = false },
     ref
   ) {
     const containerRef = useRef<HTMLDivElement>(null);
     const calloutLayerRef = useRef<SVGGElement>(null);
     const [webglError, setWebglError] = useState(false);
 
-    const latestProps = useRef({ exercise, kind, phases, showMistake, autoOrbit });
-    latestProps.current = { exercise, kind, phases, showMistake, autoOrbit };
+    const latestProps = useRef({ exercise, kind, figure, phases, showMistake, autoOrbit });
+    latestProps.current = { exercise, kind, figure, phases, showMistake, autoOrbit };
     const povRef = useRef(pov);
     povRef.current = pov;
 
@@ -321,9 +323,25 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
         return m;
       };
 
+      // Pre-build both Male & Female anatomy mesh packs for 0ms instant toggle
+      const buildFigurePack = (body: FigureBody) => ({
+        headGeo: createHeroicHeadGeometry(body),
+        torsoVwg: buildHeroTorsoGeometry(body),
+        upperArmVwg: buildUpperArmGeometry(body),
+        forearmVwg: buildForearmGeometry(body),
+        thighVwg: buildThighGeometry(body),
+        shinVwg: buildShinGeometry(body),
+      });
+      const packs = {
+        male: buildFigurePack('male'),
+        female: buildFigurePack('female'),
+      };
+      let activeFigure: FigureBody = latestProps.current.figure;
+      const initPack = packs[activeFigure];
+
       // Heroic featureless head (subtle brow & jawline, NO black visor/eyes/mouth)
       const headMesh = withRim(
-        new THREE.Mesh(createHeroicHeadGeometry(), skinPlainMat),
+        new THREE.Mesh(initPack.headGeo, skinPlainMat),
         1.032
       );
       mannequin.add(headMesh);
@@ -332,10 +350,9 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
       const neckGeo = new THREE.CylinderGeometry(0.048, 0.072, 1, 22);
       const neckMesh = withRim(new THREE.Mesh(neckGeo, skinPlainMat), 1.028);
 
-      // Continuous V-tapered Torso (pecs, lats, serratus ribs, 6-pack abs, glutes in ONE seamless mesh!)
-      const torsoVwg = buildHeroTorsoGeometry();
+      // Continuous Torso (pecs, lats, serratus ribs, 6-pack abs, glutes in ONE seamless mesh!)
       const torsoMesh = withRim(
-        new THREE.Mesh(torsoVwg.geometry, skinVertexMat),
+        new THREE.Mesh(initPack.torsoVwg.geometry, skinVertexMat),
         1.026
       );
 
@@ -356,13 +373,12 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
       );
 
       // Muscular Rounded Deltoids + Biceps/Triceps Upper Arms + Forearms + Wrist Wraps + Fists
-      const upperArmVwg = buildUpperArmGeometry();
       const lUpperArm = withRim(
-        new THREE.Mesh(upperArmVwg.geometry, skinVertexMat),
+        new THREE.Mesh(initPack.upperArmVwg.geometry, skinVertexMat),
         1.03
       );
       const rUpperArm = withRim(
-        new THREE.Mesh(upperArmVwg.geometry, skinVertexMat),
+        new THREE.Mesh(initPack.upperArmVwg.geometry, skinVertexMat),
         1.03
       );
 
@@ -370,13 +386,12 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
       const lElbow = new THREE.Mesh(elbowGeo, skinPlainMat);
       const rElbow = new THREE.Mesh(elbowGeo, skinPlainMat);
 
-      const forearmVwg = buildForearmGeometry();
       const lForearm = withRim(
-        new THREE.Mesh(forearmVwg.geometry, skinVertexMat),
+        new THREE.Mesh(initPack.forearmVwg.geometry, skinVertexMat),
         1.032
       );
       const rForearm = withRim(
-        new THREE.Mesh(forearmVwg.geometry, skinVertexMat),
+        new THREE.Mesh(initPack.forearmVwg.geometry, skinVertexMat),
         1.032
       );
 
@@ -405,13 +420,12 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
       const rFist = makeFist();
 
       // Strong Sculpted Legs (Continuous Teardrop Quads + Hamstrings + Calves + Minimalist Dark Shoes)
-      const thighVwg = buildThighGeometry();
       const lThigh = withRim(
-        new THREE.Mesh(thighVwg.geometry, skinVertexMat),
+        new THREE.Mesh(initPack.thighVwg.geometry, skinVertexMat),
         1.028
       );
       const rThigh = withRim(
-        new THREE.Mesh(thighVwg.geometry, skinVertexMat),
+        new THREE.Mesh(initPack.thighVwg.geometry, skinVertexMat),
         1.028
       );
 
@@ -419,19 +433,56 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
       const lKnee = new THREE.Mesh(kneeGeo, skinPlainMat);
       const rKnee = new THREE.Mesh(kneeGeo, skinPlainMat);
 
-      const shinVwg = buildShinGeometry();
       const lShin = withRim(
-        new THREE.Mesh(shinVwg.geometry, skinVertexMat),
+        new THREE.Mesh(initPack.shinVwg.geometry, skinVertexMat),
         1.03
       );
       const rShin = withRim(
-        new THREE.Mesh(shinVwg.geometry, skinVertexMat),
+        new THREE.Mesh(initPack.shinVwg.geometry, skinVertexMat),
         1.03
       );
 
       const shoeGeo = new THREE.CylinderGeometry(0.044, 0.046, 1, 18);
       const lShoe = withRim(new THREE.Mesh(shoeGeo, apparelMat), 1.025);
       const rShoe = withRim(new THREE.Mesh(shoeGeo, apparelMat), 1.025);
+
+      // Optional warm-up mini-band loop around lower thighs above knees (Female squat variation cue)
+      const miniBandMat = new THREE.MeshStandardMaterial({
+        color: TERRACOTTA_HEX,
+        roughness: 0.65,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.85,
+      });
+      const miniBandMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.075, 1, 20, 1, true),
+        miniBandMat
+      );
+      miniBandMesh.visible = false;
+      mannequin.add(miniBandMesh);
+
+      const swapMeshGeometry = (mesh: THREE.Mesh, nextGeo: THREE.BufferGeometry) => {
+        mesh.geometry = nextGeo;
+        const rim = mesh.children[0];
+        if (rim instanceof THREE.Mesh) rim.geometry = nextGeo;
+      };
+
+      const ensureFigureGeometry = (fig: FigureBody) => {
+        if (fig === activeFigure) return packs[activeFigure];
+        activeFigure = fig;
+        const next = packs[fig];
+        swapMeshGeometry(headMesh, next.headGeo);
+        swapMeshGeometry(torsoMesh, next.torsoVwg.geometry);
+        swapMeshGeometry(lUpperArm, next.upperArmVwg.geometry);
+        swapMeshGeometry(rUpperArm, next.upperArmVwg.geometry);
+        swapMeshGeometry(lForearm, next.forearmVwg.geometry);
+        swapMeshGeometry(rForearm, next.forearmVwg.geometry);
+        swapMeshGeometry(lThigh, next.thighVwg.geometry);
+        swapMeshGeometry(rThigh, next.thighVwg.geometry);
+        swapMeshGeometry(lShin, next.shinVwg.geometry);
+        swapMeshGeometry(rShin, next.shinVwg.geometry);
+        return next;
+      };
 
       mannequin.add(
         neckMesh,
@@ -818,19 +869,20 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
 
       let lastPose: Pose3D | null = null;
 
-      const applyPoseToScene = (pose: Pose3D, showErr: boolean) => {
+      const applyPoseToScene = (pose: Pose3D, showErr: boolean, fig: FigureBody) => {
         lastPose = pose;
+        const pack = ensureFigureGeometry(fig);
 
         const prim = pose.primaryMuscles ?? pose.activeMuscles;
         const sec = pose.secondaryMuscles ?? [];
         const load = pose.muscleLoad ?? 0.5;
 
         // Per-vertex anatomical color fade (#cfc5ba -> #e07b5a) directly inside skin surface!
-        applyVertexMuscleTint(torsoVwg, prim, sec, load);
-        applyVertexMuscleTint(upperArmVwg, prim, sec, load);
-        applyVertexMuscleTint(forearmVwg, prim, sec, load);
-        applyVertexMuscleTint(thighVwg, prim, sec, load);
-        applyVertexMuscleTint(shinVwg, prim, sec, load);
+        applyVertexMuscleTint(pack.torsoVwg, prim, sec, load);
+        applyVertexMuscleTint(pack.upperArmVwg, prim, sec, load);
+        applyVertexMuscleTint(pack.forearmVwg, prim, sec, load);
+        applyVertexMuscleTint(pack.thighVwg, prim, sec, load);
+        applyVertexMuscleTint(pack.shinVwg, prim, sec, load);
 
         // Continuous Torso (pelvis -> chest/shoulders) + Neck + Shorts with explicit basis & twist
         const torsoAxis = norm3(sub3(pose.chest, pose.pelvis));
@@ -855,8 +907,16 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
         const shortsTop = add3(pose.pelvis, mul3(torsoAxis, 0.04));
         const shortsBot = add3(pose.pelvis, mul3(torsoAxis, -0.10));
         setOrientedLimbTransform(shortsPelvis, shortsBot, shortsTop, hipRight);
-        setLimbTransform(shortsCuffL, pose.lHip, lerp3(pose.lHip, pose.lKnee, 0.44));
-        setLimbTransform(shortsCuffR, pose.rHip, lerp3(pose.rHip, pose.rKnee, 0.44));
+        setLimbTransform(shortsCuffL, pose.lHip, lerp3(pose.lHip, pose.lKnee, 0.44), fig === 'female' ? 1.08 : 1);
+        setLimbTransform(shortsCuffR, pose.rHip, lerp3(pose.rHip, pose.rKnee, 0.44), fig === 'female' ? 1.08 : 1);
+
+        if (pose.hasKneeBand) {
+          const lBand = lerp3(pose.lKnee, pose.lHip, 0.24);
+          const rBand = lerp3(pose.rKnee, pose.rHip, 0.24);
+          setLimbTransform(miniBandMesh, lBand, rBand);
+        } else {
+          miniBandMesh.visible = false;
+        }
 
         // Continuous Sculpted Upper Arms (Elbow -> Shoulder+delt cap), Forearms, Wrist Wraps & Closed Fists
         const lDeltTip = add3(pose.lShoulder, mul3(norm3(sub3(pose.lShoulder, pose.lElbow)), 0.045));
@@ -994,11 +1054,11 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
       let lastClock = 0;
       const applyClock = (clock: number) => {
         lastClock = clock;
-        const { exercise: curEx, kind: curKind, phases: curPhases, showMistake: curErr } =
+        const { exercise: curEx, kind: curKind, figure: curFig, phases: curPhases, showMistake: curErr } =
           latestProps.current;
         const evalState = evaluateClock(clock, curPhases);
-        const pose = computePose3D(curKind, evalState.t, curEx, evalState.cycle01);
-        applyPoseToScene(pose, curErr);
+        const pose = computePose3D(curKind, evalState.t, curEx, evalState.cycle01, curFig);
+        applyPoseToScene(pose, curErr, curFig);
         renderScene();
       };
 
@@ -1078,13 +1138,21 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
             else m?.dispose();
           }
         });
+        Object.values(packs).forEach((p) => {
+          p.headGeo.dispose();
+          p.torsoVwg.geometry.dispose();
+          p.upperArmVwg.geometry.dispose();
+          p.forearmVwg.geometry.dispose();
+          p.thighVwg.geometry.dispose();
+          p.shinVwg.geometry.dispose();
+        });
         renderer.dispose();
       };
     }, []);
 
     useEffect(() => {
       sceneControllerRef.current?.renderNow();
-    }, [showMistake, exercise.id, kind, autoOrbit]);
+    }, [showMistake, exercise.id, kind, autoOrbit, figure]);
 
     if (webglError) {
       return (

@@ -9,14 +9,23 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import type { WorkoutExercise } from '../../lib/trainingTracks';
-import { ExerciseMotionDemo } from './ExerciseMotionDemo';
+import {
+  WOMEN_VARIATION_DISCLAIMER,
+  type WorkoutExercise,
+} from '../../lib/trainingTracks';
+import { ExerciseMotionDemo, type FigureBody } from './ExerciseMotionDemo';
 
 interface ExerciseMediaPlayerProps {
   exercise: WorkoutExercise;
+  figure: FigureBody;
+  onFigureChange: (fig: FigureBody) => void;
 }
 
-function ExerciseMediaPlayer({ exercise }: ExerciseMediaPlayerProps) {
+function ExerciseMediaPlayer({
+  exercise,
+  figure,
+  onFigureChange,
+}: ExerciseMediaPlayerProps) {
   const reduced = useReducedMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
   // Respect prefers-reduced-motion: never autoplay moving video; start paused on static poster
@@ -159,8 +168,14 @@ function ExerciseMediaPlayer({ exercise }: ExerciseMediaPlayerProps) {
     );
   }
 
-  // Default: live side-view biomechanical SVG animation matching rdl-demo.html
-  return <ExerciseMotionDemo exercise={exercise} />;
+  // Default: live 3D biomechanical anatomy studio
+  return (
+    <ExerciseMotionDemo
+      exercise={exercise}
+      figure={figure}
+      onFigureChange={onFigureChange}
+    />
+  );
 }
 
 interface ExerciseAccordionItemProps {
@@ -182,8 +197,19 @@ export function ExerciseAccordionItem({
   nextExerciseName,
 }: ExerciseAccordionItemProps) {
   const reduced = useReducedMotion();
+  const [figure, setFigure] = useState<FigureBody>('male');
+  const [execTab, setExecTab] = useState<'standard' | 'women'>('standard');
   const panelId = `exercise-panel-${exercise.id}`;
   const buttonId = `exercise-btn-${exercise.id}`;
+
+  const handleFigureChange = (next: FigureBody) => {
+    setFigure(next);
+    if (next === 'female' && exercise.womenVariation) {
+      setExecTab('women');
+    } else if (next === 'male') {
+      setExecTab('standard');
+    }
+  };
 
   return (
     <div>
@@ -264,7 +290,11 @@ export function ExerciseAccordionItem({
             <div className="grid min-w-0 gap-6 p-3.5 sm:p-6 lg:grid-cols-12">
               {/* Left (desktop) / Top (mobile): Demo media + Prescription recap */}
               <div className="min-w-0 space-y-4 lg:col-span-5">
-                <ExerciseMediaPlayer exercise={exercise} />
+                <ExerciseMediaPlayer
+                  exercise={exercise}
+                  figure={figure}
+                  onFigureChange={handleFigureChange}
+                />
 
                 <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-3 sm:text-xs">
                   <div
@@ -324,25 +354,150 @@ export function ExerciseAccordionItem({
               {/* Right (desktop) / Below (mobile): How to perform */}
               <div className="min-w-0 space-y-4 lg:col-span-7">
                 <div>
-                  <h5 className="text-xs font-medium uppercase tracking-[0.14em]" style={{ color: 'var(--accent-ink)' }}>
-                    How to perform
-                  </h5>
-                  <ol className="mt-2.5 space-y-2 text-xs leading-relaxed sm:text-sm">
-                    {exercise.steps.map((step, sIdx) => (
-                      <li key={sIdx} className="flex gap-2.5">
-                        <span
-                          className="tabular-nums mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
-                          style={{
-                            backgroundColor: 'var(--accent-soft)',
-                            color: 'var(--accent-ink)',
-                          }}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h5
+                      className="text-xs font-medium uppercase tracking-[0.14em]"
+                      style={{ color: 'var(--accent-ink)' }}
+                    >
+                      How to perform
+                    </h5>
+
+                    {exercise.womenVariation ? (
+                      <div
+                        role="tablist"
+                        aria-label="Execution notes"
+                        className="inline-flex rounded-full border p-0.5 text-[11px] font-medium"
+                        style={{
+                          backgroundColor: 'var(--surface)',
+                          borderColor: 'var(--hairline)',
+                        }}
+                      >
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={execTab === 'standard'}
+                          onClick={() => setExecTab('standard')}
+                          className="rounded-full px-3 py-1 transition-colors"
+                          style={
+                            execTab === 'standard'
+                              ? {
+                                  backgroundColor: 'var(--accent-strong)',
+                                  color: 'var(--accent-on-strong)',
+                                }
+                              : { color: 'var(--muted)' }
+                          }
                         >
-                          {sIdx + 1}
-                        </span>
-                        <span style={{ color: 'var(--ink)' }}>{step}</span>
-                      </li>
-                    ))}
-                  </ol>
+                          Standard
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={execTab === 'women'}
+                          onClick={() => setExecTab('women')}
+                          className="rounded-full px-3 py-1 transition-colors"
+                          style={
+                            execTab === 'women'
+                              ? {
+                                  backgroundColor: 'var(--accent-strong)',
+                                  color: 'var(--accent-on-strong)',
+                                }
+                              : { color: 'var(--muted)' }
+                          }
+                        >
+                          Women&apos;s execution
+                        </button>
+                      </div>
+                    ) : (
+                      <span
+                        className="rounded-full border px-2.5 py-0.5 text-[11px]"
+                        style={{
+                          borderColor: 'var(--hairline)',
+                          color: 'var(--muted)',
+                        }}
+                      >
+                        Same technique for all athletes
+                      </span>
+                    )}
+                  </div>
+
+                  {execTab === 'women' && exercise.womenVariation ? (
+                    <div
+                      role="tabpanel"
+                      className="mt-3 space-y-3 rounded-2xl border p-4 text-xs sm:text-sm"
+                      style={{
+                        backgroundColor: 'var(--surface)',
+                        borderColor: 'var(--accent)',
+                      }}
+                    >
+                      <p className="leading-relaxed" style={{ color: 'var(--ink)' }}>
+                        {exercise.womenVariation.summary}
+                      </p>
+
+                      <ol className="space-y-2 text-xs leading-relaxed sm:text-sm">
+                        {exercise.womenVariation.steps.map((step, sIdx) => (
+                          <li key={sIdx} className="flex gap-2.5">
+                            <span
+                              className="tabular-nums mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+                              style={{
+                                backgroundColor: 'var(--accent-soft)',
+                                color: 'var(--accent-ink)',
+                              }}
+                            >
+                              {sIdx + 1}
+                            </span>
+                            <span style={{ color: 'var(--ink)' }}>{step}</span>
+                          </li>
+                        ))}
+                      </ol>
+
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {exercise.womenVariation.cues.map((cue) => (
+                          <span
+                            key={cue}
+                            className="rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                            style={{
+                              backgroundColor: 'var(--accent-soft)',
+                              color: 'var(--accent-ink)',
+                            }}
+                          >
+                            {cue}
+                          </span>
+                        ))}
+                      </div>
+
+                      <p className="text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+                        <strong style={{ color: 'var(--ink)' }}>Note:</strong>{' '}
+                        {exercise.womenVariation.notes}
+                      </p>
+
+                      <p
+                        className="border-t pt-2.5 text-[11px] leading-relaxed"
+                        style={{
+                          borderColor: 'var(--hairline)',
+                          color: 'var(--muted)',
+                        }}
+                      >
+                        {WOMEN_VARIATION_DISCLAIMER}
+                      </p>
+                    </div>
+                  ) : (
+                    <ol className="mt-2.5 space-y-2 text-xs leading-relaxed sm:text-sm">
+                      {exercise.steps.map((step, sIdx) => (
+                        <li key={sIdx} className="flex gap-2.5">
+                          <span
+                            className="tabular-nums mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+                            style={{
+                              backgroundColor: 'var(--accent-soft)',
+                              color: 'var(--accent-ink)',
+                            }}
+                          >
+                            {sIdx + 1}
+                          </span>
+                          <span style={{ color: 'var(--ink)' }}>{step}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </div>
 
                 {/* Muscles worked */}
@@ -391,7 +546,10 @@ export function ExerciseAccordionItem({
                     <AlertCircle size={13} /> Common mistakes
                   </p>
                   <ul className="mt-1.5 list-disc space-y-1 pl-4" style={{ color: 'var(--muted)' }}>
-                    {exercise.mistakes.map((err) => (
+                    {(execTab === 'women' && exercise.womenVariation
+                      ? exercise.womenVariation.mistakes
+                      : exercise.mistakes
+                    ).map((err) => (
                       <li key={err}>{err}</li>
                     ))}
                   </ul>
@@ -410,7 +568,9 @@ export function ExerciseAccordionItem({
                       <TrendingDown size={13} /> Regression (Easier)
                     </p>
                     <p className="mt-1" style={{ color: 'var(--ink)' }}>
-                      {exercise.regression}
+                      {execTab === 'women' && exercise.womenVariation
+                        ? exercise.womenVariation.regression
+                        : exercise.regression}
                     </p>
                   </div>
                   <div
@@ -424,7 +584,9 @@ export function ExerciseAccordionItem({
                       <TrendingUp size={13} /> Progression (Harder)
                     </p>
                     <p className="mt-1" style={{ color: 'var(--ink)' }}>
-                      {exercise.progression}
+                      {execTab === 'women' && exercise.womenVariation
+                        ? exercise.womenVariation.progression
+                        : exercise.progression}
                     </p>
                   </div>
                 </div>

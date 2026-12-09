@@ -1,5 +1,7 @@
 import type { WorkoutExercise } from '../../lib/trainingTracks';
-import type { AnatomicalMuscleId } from './anatomyMeshBuilder';
+import type { AnatomicalMuscleId, FigureBody } from './anatomyMeshBuilder';
+
+export type { FigureBody };
 
 export interface V3 {
   x: number;
@@ -108,6 +110,7 @@ export interface Pose3D {
   muscleBadgeText: string;
   focusTarget: V3;
   focusDist?: number;
+  hasKneeBand?: boolean;
 }
 
 // ---------- Vector & IK helpers ----------
@@ -413,9 +416,10 @@ export function computePose3D(
   kind: RigKind,
   t: number,
   ex: WorkoutExercise,
-  cycle01 = 0
+  cycle01 = 0,
+  figure: FigureBody = 'male'
 ): Pose3D {
-  const pose = computeRawPose3D(kind, t, ex, cycle01);
+  const pose = computeRawPose3D(kind, t, ex, cycle01, figure);
 
   const primarySet = new Set<AnatomicalMuscleId>();
   ex.primaryMuscles.forEach((m) => parseMuscleToken(m).forEach((id) => primarySet.add(id)));
@@ -471,8 +475,10 @@ function computeRawPose3D(
   kind: RigKind,
   t: number,
   ex: WorkoutExercise,
-  cycle01 = 0
+  cycle01 = 0,
+  figure: FigureBody = 'male'
 ): Pose3D {
+  const isFemVar = figure === 'female' && ex.womenVariation !== null;
   const mOpacity = 0.3 + 0.7 * t;
   const nLower = ex.name.toLowerCase();
   const label1 = ex.primaryMuscles[0] ?? 'Primary';
@@ -495,7 +501,7 @@ function computeRawPose3D(
 
   switch (kind) {
     case 'rdl': {
-      const stance = 0.14;
+      const stance = isFemVar ? 0.17 : 0.14;
       const lAnkle = v3(-stance, 0.06, 0);
       const rAnkle = v3(stance, 0.06, 0);
       const lToe = v3(-stance - 0.01, 0.03, BONE.footLen);
@@ -551,8 +557,8 @@ function computeRawPose3D(
     }
 
     case 'squat': {
-      const stance = nLower.includes('chair') ? 0.11 : 0.18;
-      const footOut = 0.035;
+      const stance = nLower.includes('chair') ? 0.11 : isFemVar ? 0.215 : 0.18;
+      const footOut = isFemVar ? 0.068 : 0.035;
       const lAnkle = v3(-stance, 0.06, 0);
       const rAnkle = v3(stance, 0.06, 0);
       const lToe = v3(-stance - footOut, 0.03, BONE.footLen);
@@ -560,15 +566,16 @@ function computeRawPose3D(
 
       const isAnkleRock = nLower.includes('ankle rock');
       const shinAngle = lerp(0.08, isAnkleRock ? 0.58 : 0.44, t);
-      const thighAngle = lerp(0.08, isAnkleRock ? 1.1 : 1.48, t);
+      const thighAngle = lerp(0.08, isAnkleRock ? 1.1 : isFemVar ? 1.56 : 1.48, t);
+      const kneeOut = isFemVar ? 0.064 : 0.04;
 
       const lKnee = v3(
-        -stance - lerp(0, 0.04, t),
+        -stance - lerp(0, kneeOut, t),
         lAnkle.y + BONE.shin * Math.cos(shinAngle),
         BONE.shin * Math.sin(shinAngle)
       );
       const rKnee = v3(
-        stance + lerp(0, 0.04, t),
+        stance + lerp(0, kneeOut, t),
         rAnkle.y + BONE.shin * Math.cos(shinAngle),
         BONE.shin * Math.sin(shinAngle)
       );
@@ -640,6 +647,7 @@ function computeRawPose3D(
         mistakeLabel: 'Heels flat · no knee cave',
         muscleBadgeText: `${label1} · Control`,
         focusTarget: v3(0, 0.72, 0.08),
+        hasKneeBand: isFemVar && !nLower.includes('chair') && !isAnkleRock,
       };
     }
 
@@ -854,11 +862,12 @@ function computeRawPose3D(
     }
 
     case 'pushup': {
-      const isIncline = nLower.includes('incline');
-      const isDecline = nLower.includes('decline');
+      const femLadder = isFemVar && ex.id.includes('cal-') && ex.id.includes('pushup');
+      const isIncline = femLadder ? ex.id.includes('-beg-') : nLower.includes('incline');
+      const isDecline = femLadder ? false : nLower.includes('decline');
       const isWeighted = nLower.includes('weighted');
-      const isDiamond = nLower.includes('diamond');
-      const isArcher = nLower.includes('archer');
+      const isDiamond = femLadder ? false : nLower.includes('diamond');
+      const isArcher = femLadder ? ex.id.includes('-adv-') : nLower.includes('archer');
       const handHalf = isDiamond ? 0.09 : isArcher ? 0.34 : 0.23;
 
       const footY = isDecline ? 0.40 : 0.05;

@@ -10,6 +10,16 @@ export interface ExerciseMedia {
   label?: string;
 }
 
+export interface WomenExecutionVariation {
+  summary: string;
+  steps: string[];
+  cues: string[];
+  mistakes: string[];
+  regression: string;
+  progression: string;
+  notes: string;
+}
+
 export interface WorkoutExercise {
   id: string;
   name: string;
@@ -25,7 +35,12 @@ export interface WorkoutExercise {
   mistakes: string[];
   regression: string;
   progression: string;
+  womenVariation: WomenExecutionVariation | null;
 }
+
+export type RawWorkoutExercise = Omit<WorkoutExercise, 'womenVariation'> & {
+  womenVariation?: WomenExecutionVariation | null;
+};
 
 export interface TrackLevelProgram {
   summary: string;
@@ -33,6 +48,10 @@ export interface TrackLevelProgram {
   cooldown?: string;
   exercises: WorkoutExercise[];
 }
+
+type RawTrackLevelProgram = Omit<TrackLevelProgram, 'exercises'> & {
+  exercises: RawWorkoutExercise[];
+};
 
 export interface TrainingTrack {
   id: string;
@@ -54,6 +73,10 @@ export interface TrainingTrack {
   levels: Record<TrackLevel, TrackLevelProgram>;
 }
 
+type RawTrainingTrack = Omit<TrainingTrack, 'levels'> & {
+  levels: Record<TrackLevel, RawTrackLevelProgram>;
+};
+
 const ph = (
   trackKey: keyof typeof images,
   label: string
@@ -70,7 +93,7 @@ const ph = (
  * To swap placeholder media for a real clip, set `media: { type: 'video', url: '/videos/your-clip.mp4', poster: '...' }`
  * or `media: { type: 'youtube', url: 'https://www.youtube-nocookie.com/embed/VIDEO_ID' }`.
  */
-export const TRAINING_TRACKS: TrainingTrack[] = [
+const RAW_TRAINING_TRACKS: RawTrainingTrack[] = [
   {
     id: 'muscle-building',
     category: 'Muscle Building',
@@ -2353,3 +2376,251 @@ export const TRAINING_TRACKS: TrainingTrack[] = [
     },
   },
 ];
+
+export const WOMEN_VARIATION_DISCLAIMER =
+  'Everyone is different. Adjust stance, range, and load to your body, and ask a qualified coach about injuries, pregnancy, or pelvic-floor concerns.';
+
+function buildWomenVariation(
+  ex: RawWorkoutExercise,
+  trackId: string,
+  level: TrackLevel
+): WomenExecutionVariation | null {
+  if (ex.womenVariation !== undefined) return ex.womenVariation;
+
+  const id = ex.id.toLowerCase();
+  const n = ex.name.toLowerCase();
+
+  // Exercises with identical biomechanics across all athletes (no separate variation)
+  if (
+    id.includes('-bench') ||
+    id.includes('-ohp') ||
+    id === 'mb-beg-row' ||
+    n.includes('cat-cow') ||
+    n.includes('thoracic windmill') ||
+    n.includes('90/90') ||
+    n.includes('hollow rock') ||
+    n.includes('hollow body') ||
+    id === 'pil-int-pike' ||
+    id === 'pil-adv-pike'
+  ) {
+    return null;
+  }
+
+  // 1) Goblet / Back Squat
+  if (trackId === 'muscle-building' && id.includes('squat')) {
+    return {
+      summary:
+        'A wider pelvis and Q-angle can increase inward knee-cave (valgus) tendency. Set stance slightly wider with a 15–30° toe-out to align hips cleanly.',
+      steps: [
+        'Take a shoulder-width or slightly wider stance and turn toes out 15–30 degrees.',
+        'Screw your feet into the floor ("spread the floor") and push knees forward over your 2nd–3rd toe on descent.',
+        'Lower until the hip crease clears cleanly below knee level, then drive upward strongly through the glutes.',
+      ],
+      cues: [
+        'Toes out 15–30°',
+        'Spread the floor',
+        'Knees over 2nd–3rd toe',
+        'Optional warm-up: light mini-band above knees',
+      ],
+      mistakes: [
+        'Letting knees drift inward when initiating the ascent.',
+        'Cutting depth high before the hip crease reaches below the knee.',
+      ],
+      regression: 'Light mini-band above knees + Box Squat to benchmark depth',
+      progression: 'Add paused tempo at depth keeping knees aligned',
+      notes:
+        'Common tendency due to pelvic geometry, not a fixed rule — use the stance width and toe angle where your hips open smoothly.',
+    };
+  }
+
+  // 2) Romanian Deadlift
+  if (trackId === 'muscle-building' && id.includes('rdl')) {
+    return {
+      summary:
+        'Same hip-hinge pattern with stronger focus on glute and hamstring tension and a hip-friendly stance width.',
+      steps: [
+        'Take a slightly wider hip-width stance if hips are wide so knees and torso travel cleanly.',
+        'Hold a soft knee bend fixed while pushing hips backward until hamstrings and glutes hit peak tension at mid-shin.',
+        'Drive hips forward to stand tall, finishing with a clean glute squeeze without leaning back.',
+      ],
+      cues: [
+        'Slightly wider hip stance if needed',
+        'Soft knees locked in angle',
+        'Glute squeeze at lockout without hyperextending',
+      ],
+      mistakes: [
+        'Over-arching the lower back or leaning backward past vertical at top.',
+      ],
+      regression: 'Reduced-ROM hip hinge to knee height',
+      progression: 'Add 1–2s paused stretch near mid-shin',
+      notes:
+        'Expect strongest muscle loading in the hamstrings and glutes at the bottom stretch.',
+    };
+  }
+
+  // 3) Push-Up Ladder & Weighted Push-Up
+  if (n.includes('push-up') || id.includes('pushup') || id === 'mb-adv-wpush') {
+    const levelRec =
+      level === 'Beginner'
+        ? 'Begin on an elevated incline box or controlled knee push-up rather than forcing slumped floor reps.'
+        : level === 'Intermediate'
+          ? 'Perform full floor push-ups once 3 x 12 crisp incline reps are mastered.'
+          : 'Progress to wide/archer push-ups or plate/band loading with zero hip sag.';
+    return {
+      summary:
+        'The plank and pressing mechanics are identical; starting on incline or knee progressions builds cleaner upper-body pushing strength.',
+      steps: [
+        levelRec,
+        'Stack hands directly under shoulders and keep elbows angled ~45 degrees from your ribcage.',
+        'Brace ribs down and maintain one rigid plank line through full range of motion.',
+      ],
+      cues: [
+        'Hands directly under shoulders',
+        'Elbows ~45 degrees',
+        'Ribs tucked, zero hip sag',
+      ],
+      mistakes: [
+        'Allowing elbows to flare out 90 degrees or hips to dip before the chest rises.',
+      ],
+      regression: 'Sturdy box incline push-up (30–45° torso angle)',
+      progression: 'Standard floor push-up -> Archer or Band-resisted',
+      notes:
+        'Relative upper-body starting strength varies widely; prioritize full range and a strict torso line over rep count.',
+    };
+  }
+
+  // 4) Assisted Dips, Pull-Ups, Ring Dips & Muscle-Up
+  if (
+    n.includes('dip') ||
+    n.includes('pull-up') ||
+    n.includes('muscle-up') ||
+    id === 'mb-int-pull' ||
+    id === 'mb-adv-pullrow'
+  ) {
+    return {
+      summary:
+        'Identical pulling and dipping mechanics; starting with band assistance, scapular pulls, inverted rows, and 3–5s slow negatives builds strength safely.',
+      steps: [
+        'Default Beginner start: loop a heavy resistance band under one knee/foot (Assisted Pull-Up or Dip) or start with Inverted Rows.',
+        'Initiate every rep by depressing shoulder blades downward away from ears before bending elbows.',
+        'Use slow 3–5 second eccentrics (negatives) with zero kipping early on.',
+      ],
+      cues: [
+        'Assisted regression as default Beginner path',
+        'Depress scapulae before pulling',
+        'No early kipping · 3–5s negatives',
+      ],
+      mistakes: [
+        'Swinging hips to clear the bar or shrugging shoulders up into the neck.',
+      ],
+      regression: 'Scapular Pulls + Inclined Inverted Row or Band-Assisted Dip',
+      progression: 'Slow unassisted eccentrics -> strict full ROM reps',
+      notes:
+        'Assisted bands let you train clean shoulder mechanics through the exact full range of motion from day one.',
+    };
+  }
+
+  // 5) Calisthenics Skills (Frog Stand, Planche, L-Sit, Handstand)
+  if (trackId === 'calisthenics') {
+    return {
+      summary:
+        'Same skill technique, paired with a thorough wrist warm-up and joint-control cue against passive end-range lockout.',
+      steps: [
+        'Complete 2–3 minutes of wrist circles, palm pulses, and knuckle rocks before loading straight arms.',
+        'Avoid hyperextending elbows or knees at lockout; keep arms long through active muscular protraction.',
+        'Push hands firmly into floor or parallettes so shoulder blades wrap forward rather than sinking into joints.',
+      ],
+      cues: [
+        'Wrist-prep warm-up first',
+        'No elbow/knee hyperextension',
+        'Keep shoulders actively protracted',
+      ],
+      mistakes: [
+        'Locking backward past neutral elbow straightness ("banana elbows") instead of active triceps tension.',
+      ],
+      regression: 'Shorter 5–8s holds on parallettes (easier wrist angle)',
+      progression: 'Hold full protraction with micro-controlled joint alignment',
+      notes:
+        'Greater natural joint mobility is common — build strength at neutral straight alignment, not passive hyperextension.',
+    };
+  }
+
+  // 6) Yoga, Pilates, Mobility
+  if (trackId === 'yoga' || trackId === 'pilates' || trackId === 'mobility') {
+    return {
+      summary:
+        'Same alignment technique with muscular joint-control cues for mobility and optional prenatal modifications.',
+      steps: [
+        'Move into stretches using muscular engagement rather than dropping passively into loose ligaments.',
+        'Keep a gentle micro-bend in elbows and knees during loaded postures if your joints tend toward hyperextension.',
+        'Use bolsters, blocks, or elevated inclines during pregnancy or postpartum recovery rather than deep supine or twisted positions.',
+      ],
+      cues: [
+        'If you are hypermobile, work to muscular control, not the end range.',
+        'Keep a micro-bend in the elbows and knees.',
+        'Pregnancy / postpartum: avoid deep twists & flat supine late in pregnancy.',
+      ],
+      mistakes: [
+        'Locking knees backward in standing flows or forcing spinal twist depth past comfortable breathing.',
+      ],
+      regression: 'Elevate torso on bolster/incline wedge or place blocks under hands',
+      progression: 'Control full-breath holds inside active end-range stability',
+      notes:
+        'Optional prenatal & postpartum modifications available. Consult your coach or doctor before resuming intense twists or supine core work.',
+    };
+  }
+
+  // 7) HIIT
+  if (trackId === 'hiit') {
+    return {
+      summary:
+        'Same conditioning work-to-rest intervals with low-impact, pelvic-floor-friendly breath and "no jumping" step-out options.',
+      steps: [
+        'Swap any ballistic jump or fast rebound for crisp step-outs or march strides to keep impact controlled.',
+        'Exhale smoothly through effort rather than holding breath (Avoid Valsalva bearing down).',
+        'Maintain tall ribcage-over-pelvis posture and scale work pace cleanly ("no jumping" option available throughout).',
+      ],
+      cues: [
+        'Low-impact "no jumping" alternative',
+        'Swap jumps for brisk step-outs',
+        'Exhale smoothly on effort for pelvic-floor support',
+      ],
+      mistakes: [
+        'Holding breath during rapid squats or lunges, creating downward abdominal pressure.',
+      ],
+      regression: 'Strict "no jumping" marching + incline box step-out option',
+      progression: 'Faster rhythmic step-out cadence while keeping nasal/exhale control',
+      notes:
+        'Pelvic-floor-friendly scaling keeps conditioning challenging with zero unnecessary high-impact joint spike.',
+    };
+  }
+
+  return null;
+}
+
+export const TRAINING_TRACKS: TrainingTrack[] = RAW_TRAINING_TRACKS.map((track) => ({
+  ...track,
+  levels: {
+    Beginner: {
+      ...track.levels.Beginner,
+      exercises: track.levels.Beginner.exercises.map((ex) => ({
+        ...ex,
+        womenVariation: buildWomenVariation(ex, track.id, 'Beginner'),
+      })),
+    },
+    Intermediate: {
+      ...track.levels.Intermediate,
+      exercises: track.levels.Intermediate.exercises.map((ex) => ({
+        ...ex,
+        womenVariation: buildWomenVariation(ex, track.id, 'Intermediate'),
+      })),
+    },
+    Advanced: {
+      ...track.levels.Advanced,
+      exercises: track.levels.Advanced.exercises.map((ex) => ({
+        ...ex,
+        womenVariation: buildWomenVariation(ex, track.id, 'Advanced'),
+      })),
+    },
+  },
+}));

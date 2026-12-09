@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+export type FigureBody = 'male' | 'female';
+
 export const BASE_SKIN_HEX = '#cfc5ba';
 export const TERRACOTTA_HEX = '#e07b5a';
 export const DARK_APPAREL_HEX = '#2a2622';
@@ -222,30 +224,31 @@ export function applyVertexMuscleTint(
 /**
  * Heroic athletic featureless head (brow ridge + jaw/cheek planes, NO black visor/eyes/mouth).
  */
-export function createHeroicHeadGeometry(): THREE.BufferGeometry {
+export function createHeroicHeadGeometry(figure: FigureBody = 'male'): THREE.BufferGeometry {
   const geo = new THREE.SphereGeometry(1, 36, 28);
   const pos = geo.attributes.position as THREE.BufferAttribute;
+  const f = figure === 'female';
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i);
     let y = pos.getY(i);
     let z = pos.getZ(i);
 
-    x *= 0.086;
-    y *= 0.114;
-    z *= 0.104;
+    x *= f ? 0.079 : 0.086;
+    y *= f ? 0.108 : 0.114;
+    z *= f ? 0.097 : 0.104;
 
     // Stylized jaw angle + defined chin facing +Z
     if (y < 0.0) {
       const jf = Math.min(1, -y / 0.11);
-      x *= 1 - 0.34 * jf;
+      x *= 1 - (f ? 0.38 : 0.34) * jf;
       if (z > 0) {
-        z *= 1 - 0.14 * jf;
-        z += 0.015 * (1 - 0.45 * jf);
+        z *= 1 - (f ? 0.16 : 0.14) * jf;
+        z += 0.014 * (1 - 0.45 * jf);
       }
     }
     // Gentle flat facial brow/temple plane so light Sculpt reads clearly
-    if (z > 0.072 && y > -0.045 && y < 0.065) {
-      z = 0.072 + (z - 0.072) * 0.42;
+    if (z > 0.07 && y > -0.045 && y < 0.065) {
+      z = 0.07 + (z - 0.07) * 0.42;
     }
 
     pos.setXYZ(i, x, y, z);
@@ -272,120 +275,122 @@ export function createSilhouetteOutlineMesh(
 }
 
 /**
- * Pre-built anatomical body definitions tuned for a lean heroic calisthenics physique
- * (2:1 shoulder-to-waist V-taper, wide lats, pecs, 6-pack abs, 3D delts, big forearms, strong legs).
+ * Pre-built anatomical body definitions: lean heroic male V-taper OR athletic female silhouette
+ * (defined shoulders, tapered waist, wider hips, strong glutes & legs).
  */
-export function buildHeroTorsoGeometry(): VertexWeightGeometry {
-  // Runs from pelvis hip bottom (t=0) through waist (t=0.28) to ribcage/chest (t=0.78) and traps/neck base (t=1)
-  const rings: ProfileRing[] = [
-    { t: 0.0, rx: 0.125, rz: 0.095 },
-    { t: 0.16, rx: 0.118, rz: 0.092 },
-    { t: 0.30, rx: 0.112, rz: 0.086 }, // narrow waist!
-    { t: 0.52, rx: 0.148, rz: 0.102 }, // serratus / lower ribs flare
-    { t: 0.74, rx: 0.194, rz: 0.114, zOff: 0.006 }, // wide V-taper lats & deep chest!
-    { t: 0.88, rx: 0.184, rz: 0.098 },
-    { t: 0.96, rx: 0.112, rz: 0.072 }, // trapezius slope
-    { t: 1.0, rx: 0.062, rz: 0.056 },  // collar
-  ];
+export function buildHeroTorsoGeometry(figure: FigureBody = 'male'): VertexWeightGeometry {
+  const f = figure === 'female';
+  const rings: ProfileRing[] = f
+    ? [
+        { t: 0.0, rx: 0.146, rz: 0.106 }, // wider hips / pelvic curve
+        { t: 0.16, rx: 0.132, rz: 0.098 },
+        { t: 0.32, rx: 0.094, rz: 0.078 }, // narrow tapered athletic waist
+        { t: 0.54, rx: 0.132, rz: 0.094 },
+        { t: 0.74, rx: 0.164, rz: 0.102, zOff: 0.008 }, // defined shoulders & athletic upper torso
+        { t: 0.88, rx: 0.156, rz: 0.090 },
+        { t: 0.96, rx: 0.096, rz: 0.064 },
+        { t: 1.0, rx: 0.056, rz: 0.050 },
+      ]
+    : [
+        { t: 0.0, rx: 0.125, rz: 0.095 },
+        { t: 0.16, rx: 0.118, rz: 0.092 },
+        { t: 0.30, rx: 0.112, rz: 0.086 },
+        { t: 0.52, rx: 0.148, rz: 0.102 },
+        { t: 0.74, rx: 0.194, rz: 0.114, zOff: 0.006 },
+        { t: 0.88, rx: 0.184, rz: 0.098 },
+        { t: 0.96, rx: 0.112, rz: 0.072 },
+        { t: 1.0, rx: 0.062, rz: 0.056 },
+      ];
 
   const lobes: MuscleLobe[] = [
-    // Paired sculpted pectorals (front +Z, slightly upper chest t=0.74)
-    { muscle: 'chest', tCenter: 0.74, tSigma: 0.085, thetaCenter: Math.PI / 2 - 0.38, thetaSigma: 0.34, amp: 0.024 },
-    { muscle: 'chest', tCenter: 0.74, tSigma: 0.085, thetaCenter: Math.PI / 2 + 0.38, thetaSigma: 0.34, amp: 0.024 },
-    // Crisp sternal cleft groove between pecs (negative amp!)
-    { muscle: 'chest', tCenter: 0.74, tSigma: 0.08, thetaCenter: Math.PI / 2, thetaSigma: 0.09, amp: -0.008, tintWeight: 0.7 },
-    // Wide V-tapered Lats flaring laterally & posteriorly
-    { muscle: 'lats', tCenter: 0.66, tSigma: 0.13, thetaCenter: 0.18, thetaSigma: 0.42, amp: 0.022 },
-    { muscle: 'lats', tCenter: 0.66, tSigma: 0.13, thetaCenter: Math.PI - 0.18, thetaSigma: 0.42, amp: 0.022 },
-    { muscle: 'lats', tCenter: 0.70, tSigma: 0.14, thetaCenter: -Math.PI / 2 - 0.35, thetaSigma: 0.38, amp: 0.018 },
-    { muscle: 'lats', tCenter: 0.70, tSigma: 0.14, thetaCenter: -Math.PI / 2 + 0.35, thetaSigma: 0.38, amp: 0.018 },
-    // Defined 6-pack Rectus Abdominis (3 paired rows along front t=0.22..0.52)
+    { muscle: 'chest', tCenter: 0.74, tSigma: 0.085, thetaCenter: Math.PI / 2 - 0.38, thetaSigma: 0.34, amp: f ? 0.022 : 0.024 },
+    { muscle: 'chest', tCenter: 0.74, tSigma: 0.085, thetaCenter: Math.PI / 2 + 0.38, thetaSigma: 0.34, amp: f ? 0.022 : 0.024 },
+    { muscle: 'chest', tCenter: 0.74, tSigma: 0.08, thetaCenter: Math.PI / 2, thetaSigma: 0.09, amp: -0.007, tintWeight: 0.7 },
+    { muscle: 'lats', tCenter: 0.66, tSigma: 0.13, thetaCenter: 0.18, thetaSigma: 0.42, amp: f ? 0.014 : 0.022 },
+    { muscle: 'lats', tCenter: 0.66, tSigma: 0.13, thetaCenter: Math.PI - 0.18, thetaSigma: 0.42, amp: f ? 0.014 : 0.022 },
+    { muscle: 'lats', tCenter: 0.70, tSigma: 0.14, thetaCenter: -Math.PI / 2 - 0.35, thetaSigma: 0.38, amp: f ? 0.014 : 0.018 },
+    { muscle: 'lats', tCenter: 0.70, tSigma: 0.14, thetaCenter: -Math.PI / 2 + 0.35, thetaSigma: 0.38, amp: f ? 0.014 : 0.018 },
     ...[0.24, 0.36, 0.48].flatMap((ty) => [
-      { muscle: 'abs' as const, tCenter: ty, tSigma: 0.045, thetaCenter: Math.PI / 2 - 0.22, thetaSigma: 0.16, amp: 0.014 },
-      { muscle: 'abs' as const, tCenter: ty, tSigma: 0.045, thetaCenter: Math.PI / 2 + 0.22, thetaSigma: 0.16, amp: 0.014 },
+      { muscle: 'abs' as const, tCenter: ty, tSigma: 0.045, thetaCenter: Math.PI / 2 - 0.22, thetaSigma: 0.16, amp: f ? 0.011 : 0.014 },
+      { muscle: 'abs' as const, tCenter: ty, tSigma: 0.045, thetaCenter: Math.PI / 2 + 0.22, thetaSigma: 0.16, amp: f ? 0.011 : 0.014 },
     ]),
-    // Sculpted Glutes (posterior pelvis t=0.08)
-    { muscle: 'glutes', tCenter: 0.10, tSigma: 0.08, thetaCenter: -Math.PI / 2 - 0.34, thetaSigma: 0.35, amp: 0.026 },
-    { muscle: 'glutes', tCenter: 0.10, tSigma: 0.08, thetaCenter: -Math.PI / 2 + 0.34, thetaSigma: 0.35, amp: 0.026 },
+    // Strong glutes
+    { muscle: 'glutes', tCenter: 0.10, tSigma: 0.085, thetaCenter: -Math.PI / 2 - 0.34, thetaSigma: 0.36, amp: f ? 0.036 : 0.026 },
+    { muscle: 'glutes', tCenter: 0.10, tSigma: 0.085, thetaCenter: -Math.PI / 2 + 0.34, thetaSigma: 0.36, amp: f ? 0.036 : 0.026 },
   ];
 
   return createHarmonicAnatomicalMesh(rings, lobes, 40, 32);
 }
 
-export function buildUpperArmGeometry(): VertexWeightGeometry {
-  // Elbow (t=0) -> Shoulder/Delt (t=1)
+export function buildUpperArmGeometry(figure: FigureBody = 'male'): VertexWeightGeometry {
+  const f = figure === 'female';
   const rings: ProfileRing[] = [
-    { t: 0.0, rx: 0.041, rz: 0.041 },
-    { t: 0.25, rx: 0.047, rz: 0.05 },
-    { t: 0.55, rx: 0.053, rz: 0.056 },
-    { t: 0.85, rx: 0.064, rz: 0.068 }, // rounded 3D deltoid base!
-    { t: 1.0, rx: 0.058, rz: 0.06 },
+    { t: 0.0, rx: f ? 0.035 : 0.041, rz: f ? 0.035 : 0.041 },
+    { t: 0.25, rx: f ? 0.040 : 0.047, rz: f ? 0.042 : 0.05 },
+    { t: 0.55, rx: f ? 0.045 : 0.053, rz: f ? 0.048 : 0.056 },
+    { t: 0.85, rx: f ? 0.055 : 0.064, rz: f ? 0.058 : 0.068 },
+    { t: 1.0, rx: f ? 0.050 : 0.058, rz: f ? 0.052 : 0.06 },
   ];
 
   const lobes: MuscleLobe[] = [
-    // 3D Capped Deltoid dome around upper arm top (t=0.88)
-    { muscle: 'delts', tCenter: 0.86, tSigma: 0.14, thetaCenter: 0, thetaSigma: 1.2, amp: 0.018 },
-    { muscle: 'delts', tCenter: 0.86, tSigma: 0.14, thetaCenter: Math.PI, thetaSigma: 1.2, amp: 0.018 },
-    // Beast Biceps peak (anterior +Z at t=0.52)
-    { muscle: 'biceps', tCenter: 0.5, tSigma: 0.18, thetaCenter: Math.PI / 2, thetaSigma: 0.72, amp: 0.016 },
-    // Horseshoe Triceps sweep (posterior -Z at t=0.58)
-    { muscle: 'triceps', tCenter: 0.56, tSigma: 0.18, thetaCenter: -Math.PI / 2, thetaSigma: 0.78, amp: 0.015 },
+    { muscle: 'delts', tCenter: 0.86, tSigma: 0.14, thetaCenter: 0, thetaSigma: 1.2, amp: f ? 0.015 : 0.018 },
+    { muscle: 'delts', tCenter: 0.86, tSigma: 0.14, thetaCenter: Math.PI, thetaSigma: 1.2, amp: f ? 0.015 : 0.018 },
+    { muscle: 'biceps', tCenter: 0.5, tSigma: 0.18, thetaCenter: Math.PI / 2, thetaSigma: 0.72, amp: f ? 0.012 : 0.016 },
+    { muscle: 'triceps', tCenter: 0.56, tSigma: 0.18, thetaCenter: -Math.PI / 2, thetaSigma: 0.78, amp: f ? 0.012 : 0.015 },
   ];
 
   return createHarmonicAnatomicalMesh(rings, lobes, 28, 22);
 }
 
-export function buildForearmGeometry(): VertexWeightGeometry {
-  // Wrist (t=0) -> Elbow (t=1) — big calisthenics brachioradialis taper!
+export function buildForearmGeometry(figure: FigureBody = 'male'): VertexWeightGeometry {
+  const f = figure === 'female';
   const rings: ProfileRing[] = [
-    { t: 0.0, rx: 0.032, rz: 0.028 },
-    { t: 0.35, rx: 0.039, rz: 0.035 },
-    { t: 0.72, rx: 0.052, rz: 0.049 }, // thick forearm belly!
-    { t: 0.94, rx: 0.045, rz: 0.044 },
-    { t: 1.0, rx: 0.041, rz: 0.041 },
+    { t: 0.0, rx: f ? 0.028 : 0.032, rz: f ? 0.025 : 0.028 },
+    { t: 0.35, rx: f ? 0.034 : 0.039, rz: f ? 0.031 : 0.035 },
+    { t: 0.72, rx: f ? 0.044 : 0.052, rz: f ? 0.041 : 0.049 },
+    { t: 0.94, rx: f ? 0.038 : 0.045, rz: f ? 0.037 : 0.044 },
+    { t: 1.0, rx: f ? 0.035 : 0.041, rz: f ? 0.035 : 0.041 },
   ];
 
   const lobes: MuscleLobe[] = [
-    { muscle: 'forearms', tCenter: 0.68, tSigma: 0.22, thetaCenter: Math.PI / 2, thetaSigma: 1.1, amp: 0.008 },
-    { muscle: 'forearms', tCenter: 0.68, tSigma: 0.22, thetaCenter: -Math.PI / 2, thetaSigma: 1.1, amp: 0.006 },
+    { muscle: 'forearms', tCenter: 0.68, tSigma: 0.22, thetaCenter: Math.PI / 2, thetaSigma: 1.1, amp: f ? 0.006 : 0.008 },
+    { muscle: 'forearms', tCenter: 0.68, tSigma: 0.22, thetaCenter: -Math.PI / 2, thetaSigma: 1.1, amp: f ? 0.005 : 0.006 },
   ];
 
   return createHarmonicAnatomicalMesh(rings, lobes, 24, 18);
 }
 
-export function buildThighGeometry(): VertexWeightGeometry {
-  // Knee (t=0) -> Hip (t=1)
+export function buildThighGeometry(figure: FigureBody = 'male'): VertexWeightGeometry {
+  const f = figure === 'female';
   const rings: ProfileRing[] = [
-    { t: 0.0, rx: 0.054, rz: 0.056 },
-    { t: 0.22, rx: 0.072, rz: 0.076 }, // teardrop VMO zone above knee
-    { t: 0.58, rx: 0.086, rz: 0.09 },
-    { t: 0.88, rx: 0.092, rz: 0.094 },
-    { t: 1.0, rx: 0.084, rz: 0.086 },
+    { t: 0.0, rx: f ? 0.052 : 0.054, rz: f ? 0.054 : 0.056 },
+    { t: 0.22, rx: f ? 0.070 : 0.072, rz: f ? 0.074 : 0.076 },
+    { t: 0.58, rx: f ? 0.088 : 0.086, rz: f ? 0.092 : 0.09 },
+    { t: 0.88, rx: f ? 0.098 : 0.092, rz: f ? 0.100 : 0.094 },
+    { t: 1.0, rx: f ? 0.088 : 0.084, rz: f ? 0.090 : 0.086 },
   ];
 
   const lobes: MuscleLobe[] = [
-    // Quadriceps sweep + teardrop VMO (front +Z)
-    { muscle: 'quads', tCenter: 0.45, tSigma: 0.25, thetaCenter: Math.PI / 2, thetaSigma: 0.85, amp: 0.018 },
+    { muscle: 'quads', tCenter: 0.45, tSigma: 0.25, thetaCenter: Math.PI / 2, thetaSigma: 0.85, amp: f ? 0.017 : 0.018 },
     { muscle: 'quads', tCenter: 0.24, tSigma: 0.14, thetaCenter: Math.PI / 2 - 0.35, thetaSigma: 0.55, amp: 0.011 },
-    // Hamstrings posterior muscle belly (back -Z)
-    { muscle: 'hamstrings', tCenter: 0.54, tSigma: 0.24, thetaCenter: -Math.PI / 2, thetaSigma: 0.85, amp: 0.017 },
+    { muscle: 'hamstrings', tCenter: 0.54, tSigma: 0.24, thetaCenter: -Math.PI / 2, thetaSigma: 0.85, amp: f ? 0.018 : 0.017 },
   ];
 
   return createHarmonicAnatomicalMesh(rings, lobes, 30, 24);
 }
 
-export function buildShinGeometry(): VertexWeightGeometry {
-  // Ankle (t=0) -> Knee (t=1)
+export function buildShinGeometry(figure: FigureBody = 'male'): VertexWeightGeometry {
+  const f = figure === 'female';
   const rings: ProfileRing[] = [
-    { t: 0.0, rx: 0.036, rz: 0.038 },
-    { t: 0.32, rx: 0.041, rz: 0.044 },
-    { t: 0.68, rx: 0.058, rz: 0.064, zOff: -0.008 }, // sculpted calf gastrocnemius
-    { t: 0.92, rx: 0.053, rz: 0.055 },
-    { t: 1.0, rx: 0.051, rz: 0.052 },
+    { t: 0.0, rx: f ? 0.034 : 0.036, rz: f ? 0.036 : 0.038 },
+    { t: 0.32, rx: f ? 0.039 : 0.041, rz: f ? 0.042 : 0.044 },
+    { t: 0.68, rx: f ? 0.055 : 0.058, rz: f ? 0.060 : 0.064, zOff: -0.008 },
+    { t: 0.92, rx: f ? 0.050 : 0.053, rz: f ? 0.052 : 0.055 },
+    { t: 1.0, rx: f ? 0.049 : 0.051, rz: f ? 0.050 : 0.052 },
   ];
 
   const lobes: MuscleLobe[] = [
-    { muscle: 'calves', tCenter: 0.66, tSigma: 0.2, thetaCenter: -Math.PI / 2, thetaSigma: 0.88, amp: 0.015 },
+    { muscle: 'calves', tCenter: 0.66, tSigma: 0.2, thetaCenter: -Math.PI / 2, thetaSigma: 0.88, amp: f ? 0.014 : 0.015 },
   ];
 
   return createHarmonicAnatomicalMesh(rings, lobes, 26, 20);
