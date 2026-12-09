@@ -11,6 +11,7 @@ import {
   Maximize2,
   Pause,
   Play,
+  RotateCw,
   X,
 } from 'lucide-react';
 import type { WorkoutExercise } from '../../lib/trainingTracks';
@@ -54,6 +55,7 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
   const [pov, setPov] = useState<CameraPOV>('side');
   const [speed, setSpeed] = useState<0.5 | 1>(1);
   const [showMistake, setShowMistake] = useState(false);
+  const [autoOrbit, setAutoOrbit] = useState(false);
   const [theaterOpen, setTheaterOpen] = useState(false);
 
   // Single master clock & imperative 3D stage handles (zero frame desync, works while paused)
@@ -177,7 +179,7 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
       <div
         role="group"
         aria-label={`Animated 3D demonstration: ${exercise.name}, tempo ${exercise.tempo}`}
-        className="relative overflow-hidden rounded-2xl border"
+        className="relative min-w-0 max-w-full overflow-hidden rounded-2xl border"
         style={{
           backgroundColor: '#24211d',
           borderColor: 'rgba(255, 255, 255, 0.1)',
@@ -186,14 +188,14 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
       >
         {/* Dedicated Studio Control Bar (above 3D viewport so head/bar never overlap) */}
         <div
-          className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5"
+          className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5"
           style={{
             backgroundColor: '#201d19',
             borderColor: 'rgba(255, 255, 255, 0.08)',
           }}
         >
           <span
-            className="min-w-0 truncate rounded-full border px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.1em]"
+            className="min-w-0 max-w-full truncate rounded-full border px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.1em]"
             style={{
               backgroundColor: 'rgba(28, 26, 23, 0.9)',
               borderColor: 'rgba(255, 255, 255, 0.14)',
@@ -268,9 +270,10 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
           pov={pov}
           phases={phases}
           showMistake={showMistake}
+          autoOrbit={autoOrbit && !reduceMotion}
         />
 
-        {/* Secondary Controls: Slow-Mo + Form Check + Click-to-Scrub Phase Bar */}
+        {/* Secondary Controls: Slow-Mo + Auto-Orbit + Form Check + Click-to-Scrub Phase Bar */}
         <div className="px-3.5 pb-3.5 pt-2">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <strong
@@ -280,7 +283,7 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
               {phases[0]?.name}
             </strong>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
@@ -293,6 +296,23 @@ export function ExerciseMotionDemo({ exercise }: ExerciseMotionDemoProps) {
                 }}
               >
                 {speed === 0.5 ? '0.5× Slow' : '1× Speed'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setAutoOrbit((o) => !o)}
+                aria-pressed={autoOrbit}
+                title="Toggle slow 3D turntable orbit"
+                className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors"
+                style={{
+                  borderColor: autoOrbit
+                    ? '#e07b5a'
+                    : 'rgba(255,255,255,0.16)',
+                  color: autoOrbit ? '#e07b5a' : '#9a928a',
+                }}
+              >
+                <RotateCw size={9} />
+                Orbit
               </button>
 
               {mistakeText && (

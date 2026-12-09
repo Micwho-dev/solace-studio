@@ -1,4 +1,5 @@
 import type { WorkoutExercise } from '../../lib/trainingTracks';
+import type { AnatomicalMuscleId } from './anatomyMeshBuilder';
 
 export interface V3 {
   x: number;
@@ -38,14 +39,13 @@ export interface PhaseSpec {
   to: number;
 }
 
-export type MuscleGroup =
-  | 'chest'
-  | 'delts'
-  | 'lats'
-  | 'abs'
-  | 'glutes'
-  | 'quads'
-  | 'hamstrings';
+export type MuscleGroup = AnatomicalMuscleId;
+
+export interface MuscleCallout {
+  label: string;
+  anchor: V3;
+  role: 'primary' | 'secondary';
+}
 
 export type PropKind =
   | 'none'
@@ -89,7 +89,11 @@ export interface Pose3D {
   lToe: V3;
   rToe: V3;
   activeMuscles: MuscleGroup[];
+  primaryMuscles?: MuscleGroup[];
+  secondaryMuscles?: MuscleGroup[];
+  callouts?: MuscleCallout[];
   muscleOpacity: number;
+  muscleLoad?: number;
   prop: PropKind;
   propPos?: V3;
   propPos2?: V3;
@@ -332,10 +336,99 @@ function buildSpineFromPelvis(
   return { chest, neck, head, lookAt, lShoulder, rShoulder, lHip, rHip };
 }
 
+function parseMuscleToken(label: string): AnatomicalMuscleId[] {
+  const s = label.toLowerCase();
+  const out: AnatomicalMuscleId[] = [];
+  if (s.includes('pectoral') || s.includes('chest')) out.push('chest');
+  if (s.includes('delt') || s.includes('shoulder') || s.includes('rotator')) out.push('delts');
+  if (s.includes('lat') || s.includes('back') || s.includes('rhomboid') || s.includes('trap') || s.includes('erector')) out.push('lats');
+  if (s.includes('core') || s.includes('ab') || s.includes('oblique') || s.includes('pelvic') || s.includes('hip flexor')) out.push('abs');
+  if (s.includes('bicep') || s.includes('brachialis') || s.includes('forearm')) out.push('biceps');
+  if (s.includes('tricep')) out.push('triceps');
+  if (s.includes('glute')) out.push('glutes');
+  if (s.includes('quad')) out.push('quads');
+  if (s.includes('hamstring') || s.includes('posterior chain')) out.push('hamstrings');
+  if (s.includes('calv') || s.includes('calf') || s.includes('soleus')) out.push('calves');
+  return out;
+}
+
+function getMuscleAnchor3D(m: AnatomicalMuscleId, pose: Pose3D): V3 {
+  switch (m) {
+    case 'quads':
+      return lerp3(pose.rHip, pose.rKnee, 0.52);
+    case 'hamstrings':
+      return add3(lerp3(pose.rHip, pose.rKnee, 0.5), v3(0, 0, -0.04));
+    case 'glutes':
+      return add3(pose.pelvis, v3(0.04, 0, -0.06));
+    case 'abs':
+      return add3(lerp3(pose.pelvis, pose.chest, 0.38), v3(0, 0, 0.06));
+    case 'chest':
+      return add3(lerp3(pose.pelvis, pose.chest, 0.82), v3(0.06, 0, 0.07));
+    case 'lats':
+      return add3(lerp3(pose.pelvis, pose.chest, 0.72), v3(0.11, 0, -0.05));
+    case 'delts':
+      return pose.rShoulder;
+    case 'biceps':
+      return add3(lerp3(pose.rShoulder, pose.rElbow, 0.5), v3(0, 0.02, 0.02));
+    case 'triceps':
+      return add3(lerp3(pose.rShoulder, pose.rElbow, 0.5), v3(0, -0.02, -0.02));
+    case 'calves':
+      return lerp3(pose.rKnee, pose.rAnkle, 0.35);
+  }
+}
+
 /**
- * Computes exact 3D pose (in studio meters, floor y = 0, facing +Z).
+ * Computes exact 3D pose (in studio meters, floor y = 0, facing +Z),
+ * enriching muscles & callouts directly from exercise metadata.
  */
 export function computePose3D(
+  kind: RigKind,
+  t: number,
+  ex: WorkoutExercise,
+  cycle01 = 0
+): Pose3D {
+  const pose = computeRawPose3D(kind, t, ex, cycle01);
+
+  const primarySet = new Set<AnatomicalMuscleId>();
+  ex.primaryMuscles.forEach((m) => parseMuscleToken(m).forEach((id) => primarySet.add(id)));
+  if (primarySet.size === 0) {
+    pose.activeMuscles.forEach((id) => primarySet.add(id));
+  }
+
+  const secondarySet = new Set<AnatomicalMuscleId>();
+  ex.secondaryMuscles.forEach((m) =>
+    parseMuscleToken(m).forEach((id) => {
+      if (!primarySet.has(id)) secondarySet.add(id);
+    })
+  );
+  if (secondarySet.size === 0) {
+    pose.activeMuscles.forEach((id) => {
+      if (!primarySet.has(id)) secondarySet.add(id);
+    });
+  }
+
+  const callouts: MuscleCallout[] = [];
+  const pLabel = ex.primaryMuscles[0];
+  if (pLabel) {
+    const pId = parseMuscleToken(pLabel)[0] ?? pose.activeMuscles[0] ?? 'quads';
+    callouts.push({ label: pLabel, anchor: getMuscleAnchor3D(pId, pose), role: 'primary' });
+  }
+  const sLabel = ex.secondaryMuscles[0];
+  if (sLabel) {
+    const sId = parseMuscleToken(sLabel)[0] ?? pose.activeMuscles[1] ?? 'abs';
+    callouts.push({ label: sLabel, anchor: getMuscleAnchor3D(sId, pose), role: 'secondary' });
+  }
+
+  return {
+    ...pose,
+    primaryMuscles: Array.from(primarySet),
+    secondaryMuscles: Array.from(secondarySet),
+    muscleLoad: clamp(t, 0, 1),
+    callouts,
+  };
+}
+
+function computeRawPose3D(
   kind: RigKind,
   t: number,
   ex: WorkoutExercise,
@@ -410,8 +503,8 @@ export function computePose3D(
         prop: usesBarbell ? 'barbell' : 'dumbbell_pair',
         propPos: lerp3(lArm.end, rArm.end, 0.5),
         propPos2: rArm.end,
-        guide: [sub3(pelvis, mul3(torsoDir, 0.15)), add3(sp.head, mul3(torsoDir, 0.25))],
-        mistakeGuide: [pelvis, add3(sp.head, v3(0, -0.15, 0.08))],
+        guide: [sub3(pelvis, mul3(torsoDir, 0.04)), sp.neck],
+        mistakeGuide: [pelvis, add3(sp.chest, v3(0, -0.06, 0.06))],
         mistakeLabel: 'Avoid rounded lumbar',
         muscleBadgeText: 'Hamstrings · Glutes',
         focusTarget: v3(0, 0.78, 0.05),
@@ -476,11 +569,11 @@ export function computePose3D(
         rTarget = v3(0.18, lerp(1.12, 1.02, t), 0.38);
         propPos = v3(0, 0, 0.46);
       } else {
-        // Goblet Squat: hold dumbbell vertically at sternum
+        // Goblet Squat: cup top collar of vertical dumbbell tightly between both palms
         prop = 'dumbbell_single';
-        propPos = add3(sp.chest, v3(0, -0.02, 0.22));
-        lTarget = add3(propPos, v3(-0.05, 0.02, 0));
-        rTarget = add3(propPos, v3(0.05, 0.02, 0));
+        propPos = add3(sp.chest, v3(0, -0.04, 0.23));
+        lTarget = add3(propPos, v3(-0.072, 0.075, 0));
+        rTarget = add3(propPos, v3(0.072, 0.075, 0));
       }
 
       const lArm = solveTwoBoneIK(sp.lShoulder, lTarget, BONE.upperArm, BONE.forearm, lPole);
@@ -503,7 +596,7 @@ export function computePose3D(
         muscleOpacity: mOpacity,
         prop,
         propPos,
-        guide: [sub3(pelvis, mul3(torsoDir, 0.12)), add3(sp.head, mul3(torsoDir, 0.24))],
+        guide: [sub3(pelvis, mul3(torsoDir, 0.04)), sp.neck],
         mistakeGuide: [v3(-stance, pelvis.y, pelvis.z), v3(-0.04, lKnee.y, lKnee.z)],
         mistakeLabel: 'Heels flat · no knee cave',
         muscleBadgeText: `${label1} · Control`,
@@ -563,7 +656,7 @@ export function computePose3D(
         propPos2: rArm.end,
         propBoxCenter: v3(0, 0.18, -0.52),
         propBoxSize: v3(0.46, 0.36, 0.36),
-        guide: [sub3(pelvis, v3(0, 0.1, 0)), add3(sp.head, v3(0, 0.18, 0))],
+        guide: [pelvis, sp.neck],
         mistakeLabel: drop > 0.01 ? 'Vertical shin stack' : undefined,
         muscleBadgeText: `${label1} · Stability`,
         focusTarget: v3(0, 0.68, 0),
@@ -670,7 +763,7 @@ export function computePose3D(
         prop: usesBarbell ? 'barbell' : 'dumbbell_pair',
         propPos: lerp3(lArm.end, rArm.end, 0.5),
         propPos2: rArm.end,
-        guide: [v3(0, 1.35, 0.04), v3(0, 1.94, 0.01)],
+        guide: [pelvis, sp.neck],
         mistakeGuide: [v3(0, 0.85, 0), v3(0, 1.4, -0.14)],
         mistakeLabel: 'No lumbar hyperextension',
         muscleBadgeText: 'Deltoids · Triceps',
@@ -715,7 +808,7 @@ export function computePose3D(
         prop: usesBarbell ? 'barbell' : 'dumbbell_pair',
         propPos: lerp3(lArm.end, rArm.end, 0.5),
         propPos2: rArm.end,
-        guide: [sub3(pelvis, mul3(torsoDir, 0.1)), add3(sp.head, mul3(torsoDir, 0.2))],
+        guide: [sub3(pelvis, mul3(torsoDir, 0.04)), sp.neck],
         muscleBadgeText: 'Lats · Mid-Back',
         focusTarget: v3(0, 0.74, 0.05),
       };
@@ -791,7 +884,7 @@ export function computePose3D(
         propPos2: rHand,
         propBoxCenter: isIncline ? v3(0, 0.19, handZ + 0.06) : v3(0, 0.19, footZ - 0.06),
         propBoxSize: v3(0.60, 0.38, 0.38),
-        guide: [anchorPt, add3(sp.head, mul3(plankVec, 0.12))],
+        guide: [anchorPt, sp.neck],
         mistakeGuide: [anchorPt, add3(pelvis, v3(0, -0.16, 0))],
         mistakeLabel: 'No hip sag · 45° elbows',
         muscleBadgeText: 'Chest · Anterior Delts',

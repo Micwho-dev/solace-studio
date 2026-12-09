@@ -261,12 +261,12 @@ export function ExerciseAccordionItem({
               backgroundColor: 'var(--surface-elevated)',
             }}
           >
-            <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-12">
+            <div className="grid min-w-0 gap-6 p-3.5 sm:p-6 lg:grid-cols-12">
               {/* Left (desktop) / Top (mobile): Demo media + Prescription recap */}
-              <div className="space-y-4 lg:col-span-5">
+              <div className="min-w-0 space-y-4 lg:col-span-5">
                 <ExerciseMediaPlayer exercise={exercise} />
 
-                <div className="grid grid-cols-3 gap-2 text-[11px] sm:text-xs">
+                <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-3 sm:text-xs">
                   <div
                     className="rounded-xl border px-2.5 py-2 sm:px-3"
                     style={{
@@ -302,7 +302,7 @@ export function ExerciseAccordionItem({
                     </p>
                   </div>
                   <div
-                    className="rounded-xl border px-2.5 py-2 sm:px-3"
+                    className="col-span-2 rounded-xl border px-2.5 py-2 sm:col-span-1 sm:px-3"
                     style={{
                       backgroundColor: 'var(--surface)',
                       borderColor: 'var(--hairline)',
@@ -322,7 +322,7 @@ export function ExerciseAccordionItem({
               </div>
 
               {/* Right (desktop) / Below (mobile): How to perform */}
-              <div className="space-y-4 lg:col-span-7">
+              <div className="min-w-0 space-y-4 lg:col-span-7">
                 <div>
                   <h5 className="text-xs font-medium uppercase tracking-[0.14em]" style={{ color: 'var(--accent-ink)' }}>
                     How to perform
