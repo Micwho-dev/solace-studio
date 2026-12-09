@@ -149,6 +149,8 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
 
     const latestProps = useRef({ exercise, kind, phases, showMistake, autoOrbit });
     latestProps.current = { exercise, kind, phases, showMistake, autoOrbit };
+    const povRef = useRef(pov);
+    povRef.current = pov;
 
     const camState = useRef({
       curTheta: POV_ANGLES[pov].theta,
@@ -665,16 +667,30 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
       bolsterMesh.rotation.z = Math.PI / 2;
       bolsterMesh.position.set(0, 0.11, 0.1);
 
-      const wallMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(1.3, 2.0, 0.05),
+      // Architectural Wall Panel (opaque matte stone-charcoal with crisp edge trim for Wall Handstand / Couch / Ankle)
+      const wallGroup = new THREE.Group();
+      const wallSlab = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 2.15, 0.06),
         new THREE.MeshStandardMaterial({
-          color: '#322d28',
+          color: '#3a342e',
           roughness: 0.85,
-          transparent: true,
-          opacity: 0.45,
-          side: THREE.DoubleSide,
+          metalness: 0.06,
         })
       );
+      wallSlab.position.set(0, 1.075, 0);
+      wallSlab.receiveShadow = true;
+      wallSlab.castShadow = true;
+      const wallTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(1.17, 0.04, 0.072),
+        accentMat
+      );
+      wallTrim.position.set(0, 0.02, 0);
+      const wallEdge = new THREE.Mesh(
+        new THREE.BoxGeometry(1.16, 2.16, 0.01),
+        new THREE.MeshBasicMaterial({ color: '#cfc5ba', transparent: true, opacity: 0.18 })
+      );
+      wallEdge.position.set(0, 1.08, 0.028);
+      wallGroup.add(wallSlab, wallTrim, wallEdge);
 
       const ergGroup = new THREE.Group();
       const ergRail = new THREE.Mesh(
@@ -704,7 +720,7 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
         matMesh,
         blocksGroup,
         bolsterMesh,
-        wallMesh,
+        wallGroup,
         ergGroup
       );
 
@@ -754,7 +770,7 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
         matMesh.visible = p === 'mat' || p === 'blocks' || p === 'bolster';
         blocksGroup.visible = p === 'blocks';
         bolsterMesh.visible = p === 'bolster';
-        wallMesh.visible = p === 'wall';
+        wallGroup.visible = p === 'wall';
         ergGroup.visible = p === 'erg';
       };
 
@@ -929,7 +945,7 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
           boxMesh.scale.set(pose.propBoxSize.x, pose.propBoxSize.y, pose.propBoxSize.z);
         }
         if (pose.prop === 'wall' && pose.propPos) {
-          wallMesh.position.set(0, 1.0, pose.propPos.z);
+          wallGroup.position.set(0, 0, pose.propPos.z);
         }
         if (pose.prop === 'erg' && pose.propPos && pose.propPos2) {
           ergSeat.position.set(0, 0.28, pose.propPos2.z);
@@ -942,8 +958,9 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
 
         camState.current.lookTarget.lerp(
           new THREE.Vector3(pose.focusTarget.x, pose.focusTarget.y, pose.focusTarget.z),
-          0.18
+          0.35
         );
+        camState.current.targetDist = pose.focusDist ?? POV_ANGLES[povRef.current].dist;
       };
 
       const renderScene = () => {

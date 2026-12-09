@@ -20,6 +20,7 @@ export type RigKind =
   | 'pullup'
   | 'front_lever'
   | 'lsit'
+  | 'frog_stand'
   | 'planche'
   | 'handstand'
   | 'plank_pike'
@@ -106,6 +107,7 @@ export interface Pose3D {
   mistakeLabel?: string;
   muscleBadgeText: string;
   focusTarget: V3;
+  focusDist?: number;
 }
 
 // ---------- Vector & IK helpers ----------
@@ -213,7 +215,8 @@ export function classifyExercise(ex: WorkoutExercise): RigKind {
   if (n.includes('pike push')) return 'pike_pushup';
   if (n.includes('dip')) return 'dip';
   if (n.includes('front lever')) return 'front_lever';
-  if (n.includes('planche') || n.includes('frog stand')) return 'planche';
+  if (n.includes('frog stand')) return 'frog_stand';
+  if (n.includes('planche')) return 'planche';
   if (n.includes('handstand')) return 'handstand';
   if (n.includes('l-sit') || n.includes('hollow') || n.includes('dragon flag'))
     return 'lsit';
@@ -266,6 +269,7 @@ export function getPhasesForExercise(ex: WorkoutExercise, kind: RigKind): PhaseS
   }
   if (
     kind === 'lsit' ||
+    kind === 'frog_stand' ||
     kind === 'planche' ||
     kind === 'front_lever' ||
     kind === 'handstand' ||
@@ -1128,6 +1132,68 @@ function computeRawPose3D(
       };
     }
 
+    case 'frog_stand': {
+      // Exact Frog Stand balance from reference: bent-elbow shelf + knees tucked onto upper arms/triceps
+      const handY = usesParallettes ? 0.18 : 0.04;
+      const handZ = 0.22;
+      const gripHalf = 0.20;
+      const lHand = v3(-gripHalf, handY, handZ);
+      const rHand = v3(gripHalf, handY, handZ);
+
+      const lean = lerp(0.06, 0.18, t);
+      const chest = v3(0, handY + lerp(0.40, 0.36, t), handZ + lean);
+      const torsoPitch = lerp(-0.32, -0.05, t); // pitches toward horizontal parallel to floor
+      const backVec = norm3(v3(0, Math.sin(torsoPitch), -Math.cos(torsoPitch)));
+      const pelvis = add3(chest, mul3(backVec, BONE.torso));
+      const neck = add3(chest, mul3(backVec, -BONE.neck));
+      const head = add3(neck, mul3(backVec, -BONE.headOffset));
+
+      const lShoulder = v3(-BONE.shHalf, chest.y, chest.z);
+      const rShoulder = v3(BONE.shHalf, chest.y, chest.z);
+      const lHip = v3(-BONE.hipHalf, pelvis.y, pelvis.z);
+      const rHip = v3(BONE.hipHalf, pelvis.y, pelvis.z);
+
+      // Elbows bend back slightly to create stable tricep shelf
+      const lArm = solveTwoBoneIK(lShoulder, lHand, BONE.upperArm, BONE.forearm, v3(-0.35, 0.25, -1));
+      const rArm = solveTwoBoneIK(rShoulder, rHand, BONE.upperArm, BONE.forearm, v3(0.35, 0.25, -1));
+
+      // Knees flare wide and perch cleanly onto the triceps/elbows as feet lift off floor
+      const lKnee = lerp3(v3(-0.22, handY + 0.14, handZ - 0.14), add3(lArm.mid, v3(-0.04, 0.06, 0.02)), t);
+      const rKnee = lerp3(v3(0.22, handY + 0.14, handZ - 0.14), add3(rArm.mid, v3(0.04, 0.06, 0.02)), t);
+      const lAnkle = lerp3(v3(-0.14, handY + 0.03, handZ - 0.56), v3(-0.12, pelvis.y - 0.04, pelvis.z - 0.28), t);
+      const rAnkle = lerp3(v3(0.14, handY + 0.03, handZ - 0.56), v3(0.12, pelvis.y - 0.04, pelvis.z - 0.28), t);
+
+      return {
+        pelvis,
+        chest,
+        neck,
+        head,
+        lookAt: add3(head, v3(0, -0.55, 0.8)),
+        lShoulder,
+        rShoulder,
+        lHip,
+        rHip,
+        lElbow: lArm.mid,
+        rElbow: rArm.mid,
+        lHand: lArm.end,
+        rHand: rArm.end,
+        lKnee,
+        rKnee,
+        lAnkle,
+        rAnkle,
+        lToe: add3(lAnkle, v3(0, -0.02, -0.10)),
+        rToe: add3(rAnkle, v3(0, -0.02, -0.10)),
+        activeMuscles: ['delts', 'abs'],
+        muscleOpacity: mOpacity,
+        prop: usesParallettes ? 'parallettes' : 'mat',
+        propPos: v3(0, handY, handZ),
+        guide: [v3(0, pelvis.y, pelvis.z - 0.15), v3(0, pelvis.y, chest.z + 0.1)],
+        mistakeLabel: 'Rest knees high on triceps shelf',
+        muscleBadgeText: 'Anterior Delts · Core Balance',
+        focusTarget: v3(0, 0.36, 0.02),
+      };
+    }
+
     case 'planche': {
       // Frog Stand / Tuck Planche / Straddle Planche on Twin Parallettes
       const handY = 0.18;
@@ -1281,13 +1347,16 @@ function computeRawPose3D(
     }
 
     case 'handstand': {
-      const handY = usesParallettes ? 0.18 : 0.04;
-      const lHand = v3(-0.22, handY, 0);
-      const rHand = v3(0.22, handY, 0);
+      const handY = !usesWall && usesParallettes ? 0.18 : 0.04;
+      const wallZ = -0.44;
+      // Chest-to-wall walk-up: t=0 is 90-deg L-Handstand (hands +0.36z, feet on wall -0.40z);
+      // t=1 walks hands close to wall (-0.18z) & feet climb smoothly up the wall to full vertical stack!
+      const handZ = usesWall ? lerp(0.36, -0.18, t) : 0;
+      const lHand = v3(-0.22, handY, handZ);
+      const rHand = v3(0.22, handY, handZ);
 
-      // Kick from tucked entry -> vertical stacked line (explicit chest-forward basis matches arms!)
-      const torsoPitch = lerp(0.28, 0.0, t);
-      const chest = v3(0, handY + 0.51, 0);
+      const torsoPitch = lerp(usesWall ? 0.05 : 0.28, 0.0, t);
+      const chest = v3(0, handY + 0.51, handZ);
       const torsoDir = norm3(v3(0, Math.cos(torsoPitch), -Math.sin(torsoPitch)));
       const pelvis = add3(chest, mul3(torsoDir, BONE.torso));
       const neck = add3(chest, v3(0, -BONE.neck, 0));
@@ -1297,21 +1366,26 @@ function computeRawPose3D(
       const lHip = v3(-BONE.hipHalf, pelvis.y, pelvis.z);
       const rHip = v3(BONE.hipHalf, pelvis.y, pelvis.z);
 
-      const legUp = norm3(v3(0, Math.cos(torsoPitch * 0.5), -Math.sin(torsoPitch * 1.4)));
+      const legTiltBack = lerp(usesWall ? 1.48 : 0.42, 0.0, t);
+      const legUp = norm3(v3(0, Math.cos(legTiltBack), -Math.sin(legTiltBack)));
       const lKnee = add3(lHip, mul3(legUp, BONE.thigh));
       const rKnee = add3(rHip, mul3(legUp, BONE.thigh));
       const lAnkle = add3(lKnee, mul3(legUp, BONE.shin));
       const rAnkle = add3(rKnee, mul3(legUp, BONE.shin));
+      const lToe = add3(lAnkle, mul3(legUp, 0.11));
+      const rToe = add3(rAnkle, mul3(legUp, 0.11));
 
       const lArm = solveTwoBoneIK(lShoulder, lHand, BONE.upperArm, BONE.forearm, v3(-0.3, 0, 1));
       const rArm = solveTwoBoneIK(rShoulder, rHand, BONE.upperArm, BONE.forearm, v3(0.3, 0, 1));
+
+      const guideTopY = Math.max(pelvis.y, lAnkle.y);
 
       return {
         pelvis,
         chest,
         neck,
         head,
-        lookAt: v3(0, handY, -0.35),
+        lookAt: v3(0, handY, handZ - 0.35),
         lShoulder,
         rShoulder,
         lHip,
@@ -1324,16 +1398,17 @@ function computeRawPose3D(
         rKnee,
         lAnkle,
         rAnkle,
-        lToe: add3(lAnkle, v3(0, 0.12, -0.03)),
-        rToe: add3(rAnkle, v3(0, 0.12, -0.03)),
+        lToe,
+        rToe,
         activeMuscles: ['delts', 'abs'],
         muscleOpacity: mOpacity,
-        prop: usesParallettes ? 'parallettes' : usesWall ? 'wall' : 'mat',
-        propPos: usesWall ? v3(0, 0, -0.34) : v3(0, handY, 0),
-        guide: [v3(0, handY, 0), v3(0, 1.92, 0)],
+        prop: usesWall ? 'wall' : usesParallettes ? 'parallettes' : 'mat',
+        propPos: usesWall ? v3(0, 0, wallZ) : v3(0, handY, handZ),
+        guide: [v3(0, handY, handZ), v3(0, guideTopY, handZ)],
         mistakeLabel: 'Tuck ribs in · stack hips',
-        muscleBadgeText: 'Shoulders · Core Line',
-        focusTarget: v3(0, 0.96, 0),
+        muscleBadgeText: usesWall ? 'Wall Handstand · Shoulders' : 'Freestanding Handstand',
+        focusTarget: v3(0, 1.04, usesWall ? -0.14 : 0),
+        focusDist: 4.15,
       };
     }
 
