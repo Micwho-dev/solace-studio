@@ -127,8 +127,15 @@ export const lerp3 = (a: V3, b: V3, t: number): V3 => ({
 });
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
-export const easeInOut = (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x, 0, 1));
-export const easeOut = (x: number) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+export const easeInOut = (x: number) => {
+  const c = clamp(x, 0, 1);
+  // Minimum-jerk fifth-order smootherstep for fluid athletic acceleration/deceleration
+  return c * c * c * (c * (c * 6 - 15) + 10);
+};
+export const easeOut = (x: number) => {
+  const c = clamp(x, 0, 1);
+  return 1 - Math.pow(1 - c, 3);
+};
 
 /**
  * Exact 2-bone analytical Inverse Kinematics solver in 3D space.
@@ -175,10 +182,10 @@ export function solveTwoBoneIK(
 // Anatomical bone dimensions in meters (~1.72m neutral athletic mannequin)
 const BONE = {
   hipHalf: 0.105,
-  shHalf: 0.205,
-  torso: 0.48,
-  neck: 0.09,
-  headOffset: 0.135,
+  shHalf: 0.225,
+  torso: 0.49,
+  neck: 0.088,
+  headOffset: 0.132,
   thigh: 0.41,
   shin: 0.40,
   upperArm: 0.28,
@@ -343,7 +350,8 @@ function parseMuscleToken(label: string): AnatomicalMuscleId[] {
   if (s.includes('delt') || s.includes('shoulder') || s.includes('rotator')) out.push('delts');
   if (s.includes('lat') || s.includes('back') || s.includes('rhomboid') || s.includes('trap') || s.includes('erector')) out.push('lats');
   if (s.includes('core') || s.includes('ab') || s.includes('oblique') || s.includes('pelvic') || s.includes('hip flexor')) out.push('abs');
-  if (s.includes('bicep') || s.includes('brachialis') || s.includes('forearm')) out.push('biceps');
+  if (s.includes('bicep') || s.includes('brachialis')) out.push('biceps');
+  if (s.includes('forearm') || s.includes('grip')) out.push('forearms');
   if (s.includes('tricep')) out.push('triceps');
   if (s.includes('glute')) out.push('glutes');
   if (s.includes('quad')) out.push('quads');
@@ -372,6 +380,8 @@ function getMuscleAnchor3D(m: AnatomicalMuscleId, pose: Pose3D): V3 {
       return add3(lerp3(pose.rShoulder, pose.rElbow, 0.5), v3(0, 0.02, 0.02));
     case 'triceps':
       return add3(lerp3(pose.rShoulder, pose.rElbow, 0.5), v3(0, -0.02, -0.02));
+    case 'forearms':
+      return lerp3(pose.rElbow, pose.rHand, 0.4);
     case 'calves':
       return lerp3(pose.rKnee, pose.rAnkle, 0.35);
   }
@@ -503,7 +513,7 @@ function computeRawPose3D(
         prop: usesBarbell ? 'barbell' : 'dumbbell_pair',
         propPos: lerp3(lArm.end, rArm.end, 0.5),
         propPos2: rArm.end,
-        guide: [sub3(pelvis, mul3(torsoDir, 0.04)), sp.neck],
+        guide: [add3(pelvis, v3(0, 0.05, -0.11)), add3(sp.neck, v3(0, 0.04, -0.10))],
         mistakeGuide: [pelvis, add3(sp.chest, v3(0, -0.06, 0.06))],
         mistakeLabel: 'Avoid rounded lumbar',
         muscleBadgeText: 'Hamstrings · Glutes',
@@ -596,7 +606,7 @@ function computeRawPose3D(
         muscleOpacity: mOpacity,
         prop,
         propPos,
-        guide: [sub3(pelvis, mul3(torsoDir, 0.04)), sp.neck],
+        guide: [add3(pelvis, v3(0, 0.05, -0.11)), add3(sp.neck, v3(0, 0.04, -0.10))],
         mistakeGuide: [v3(-stance, pelvis.y, pelvis.z), v3(-0.04, lKnee.y, lKnee.z)],
         mistakeLabel: 'Heels flat · no knee cave',
         muscleBadgeText: `${label1} · Control`,
@@ -808,7 +818,7 @@ function computeRawPose3D(
         prop: usesBarbell ? 'barbell' : 'dumbbell_pair',
         propPos: lerp3(lArm.end, rArm.end, 0.5),
         propPos2: rArm.end,
-        guide: [sub3(pelvis, mul3(torsoDir, 0.04)), sp.neck],
+        guide: [add3(pelvis, v3(0, 0.05, -0.11)), add3(sp.neck, v3(0, 0.04, -0.10))],
         muscleBadgeText: 'Lats · Mid-Back',
         focusTarget: v3(0, 0.74, 0.05),
       };
