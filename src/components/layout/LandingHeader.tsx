@@ -1,28 +1,133 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useAuth } from '../../lib/auth';
+import { setRedirectAfterLogin } from '../../lib/bodyTypeMatching';
 import { BrandLogo } from '../ui/BrandLogo';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import './LandingHeader.css';
+
+const NAV_ITEMS = [
+  { id: 'classes', label: 'Classes', href: '#classes' },
+  { id: 'trainers', label: 'Trainers', href: '#trainers' },
+  { id: 'plans', label: 'Plans', href: '#plans' },
+] as const;
+
+type NavSectionId = (typeof NAV_ITEMS)[number]['id'];
 
 export function LandingHeader() {
   const { user, isAdmin, signOut } = useAuth();
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const reduced = useReducedMotion();
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 220,
-    damping: 32,
-    restDelta: 0.001,
-  });
 
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const lastScrollYRef = useRef(0);
+
+  // Ensure <main> exposes #main-content for the skip-to-content link
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 18);
-    onScroll();
+    const main = document.querySelector('main');
+    if (main) {
+      if (!main.id) main.id = 'main-content';
+      if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+    }
+  }, []);
+
+  // Toggle `.is-scrolled` cleanly via IntersectionObserver on the 20px top sentinel
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+
+    setScrolled(window.scrollY >= 20);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setScrolled(!entry.isIntersecting);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, []);
+
+  // Hide on scroll down, show on scroll up (>8px delta), always show for scrollY < 80
+  useEffect(() => {
+    let rafId = 0;
+    lastScrollYRef.current = window.scrollY;
+
+    const handleFrame = () => {
+      rafId = 0;
+      const y = Math.max(window.scrollY, 0);
+      const delta = y - lastScrollYRef.current;
+
+      if (y < 80) {
+        setHidden(false);
+        lastScrollYRef.current = y;
+      } else if (delta > 8) {
+        setHidden(true);
+        lastScrollYRef.current = y;
+      } else if (delta < -8) {
+        setHidden(false);
+        lastScrollYRef.current = y;
+      }
+
+      const doc = document.documentElement;
+      const maxScroll = Math.max(doc.scrollHeight - window.innerHeight, 1);
+      const ratio = Math.min(Math.max(y / maxScroll, 0), 1);
+      progressRef.current?.style.setProperty('--scroll-progress', ratio.toFixed(4));
+
+      if (y < 240) {
+        setActiveSection(null);
+      }
+    };
+
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(handleFrame);
+    };
+
+    handleFrame();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  // IntersectionObserver scroll-spy across landing sections
+  useEffect(() => {
+    const ids = ['timetable', 'classes', 'trainers', 'plans'] as const;
+    const elements = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (elements.length === 0) return;
+
+    const visibleIds = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visibleIds.add(entry.target.id);
+          else visibleIds.delete(entry.target.id);
+        }
+
+        const matchedNav = [...NAV_ITEMS]
+          .reverse()
+          .find((item) => visibleIds.has(item.id));
+        if (matchedNav) {
+          setActiveSection(matchedNav.id);
+        } else if (visibleIds.has('timetable')) {
+          setActiveSection(null);
+        }
+      },
+      { rootMargin: '-22% 0px -60% 0px', threshold: 0 }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -36,222 +141,244 @@ export function LandingHeader() {
 
   const dashboardHref = isAdmin ? '/admin' : '/app';
 
+  const handleSkipToContent = () => {
+    const main = document.querySelector('main');
+    if (main) {
+      main.focus({ preventScroll: false });
+    }
+  };
+
+  const headerClasses = [
+    'solace-header',
+    scrolled ? 'is-scrolled' : '',
+    hidden && !menuOpen ? 'is-hidden' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <header
-      className="sticky top-0 z-40 transition-all duration-300"
-      style={{
-        backgroundColor: scrolled
-          ? 'color-mix(in srgb, var(--bg) 86%, transparent)'
-          : 'transparent',
-        backdropFilter: scrolled ? 'blur(14px)' : 'none',
-        borderBottom: scrolled
-          ? '1px solid var(--hairline)'
-          : '1px solid transparent',
-      }}
-    >
-      {!reduced && (
-        <motion.div
-          aria-hidden="true"
-          style={{ scaleX, backgroundColor: 'var(--accent)' }}
-          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] origin-left"
-        />
-      )}
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-        <Link
-          to="/"
-          aria-label="SOLACE home"
-          className="inline-flex shrink-0 items-center"
-        >
-          <BrandLogo size="sm" className="sm:h-9" />
-        </Link>
+    <div className="solace-header-flow">
+      <div ref={sentinelRef} className="solace-header-sentinel" aria-hidden="true" />
+      <a
+        href="#main-content"
+        onClick={handleSkipToContent}
+        className="solace-skip-link"
+      >
+        Skip to content
+      </a>
+      <div className="solace-header-spacer" aria-hidden="true" />
 
-        {/* Desktop navigation */}
-        <nav
-          aria-label="Primary navigation"
-          className="hidden items-center gap-7 md:flex"
-        >
-          <a
-            href="#classes"
-            className="editorial-link py-2 text-sm font-medium"
-            style={{ color: 'var(--ink)' }}
+      <header className={headerClasses}>
+        <div className="solace-header-inner">
+          <Link
+            to="/"
+            aria-label="SOLACE home"
+            className="solace-header-logo rounded-full focus-visible:outline-2"
           >
-            Classes
-          </a>
-          <a
-            href="#trainers"
-            className="editorial-link py-2 text-sm font-medium"
-            style={{ color: 'var(--ink)' }}
-          >
-            Trainers
-          </a>
-          <a
-            href="#plans"
-            className="editorial-link py-2 text-sm font-medium"
-            style={{ color: 'var(--ink)' }}
-          >
-            Plans
-          </a>
-        </nav>
+            <BrandLogo size="sm" className="h-7 sm:h-9" />
+          </Link>
 
-        <div className="hidden items-center gap-3 md:flex">
-          <ThemeToggle />
-          {user ? (
-            <>
-              <button
-                type="button"
-                onClick={() => void signOut()}
-                className="min-h-[44px] rounded-full px-4 text-sm font-medium transition-colors hover:opacity-80"
-                style={{ color: 'var(--muted)' }}
-              >
-                Log out
-              </button>
-              <Link
-                to={dashboardHref}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-medium transition-transform hover:scale-[1.02] active:scale-[0.98]"
-                style={{
-                  backgroundColor: 'var(--accent-strong)',
-                  color: 'var(--accent-on-strong)',
-                }}
-              >
-                Go to my dashboard
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link
-                to="/login"
-                className="inline-flex min-h-[44px] items-center px-4 text-sm font-medium transition-opacity hover:opacity-75"
-                style={{ color: 'var(--ink)' }}
-              >
-                Log in
-              </Link>
-              <Link
-                to="/signup"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-medium transition-transform hover:scale-[1.02] active:scale-[0.98]"
-                style={{
-                  backgroundColor: 'var(--accent-strong)',
-                  color: 'var(--accent-on-strong)',
-                }}
-              >
-                Reserve a class
-              </Link>
-            </>
-          )}
-        </div>
+          {/* Desktop navigation */}
+          <nav aria-label="Primary" className="hidden items-center gap-2 md:flex">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  aria-current={isActive ? 'location' : undefined}
+                  className={`solace-nav-link${isActive ? ' is-active' : ''}`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+          </nav>
 
-        {/* Mobile controls */}
-        <div className="flex items-center gap-2 md:hidden">
-          <ThemeToggle />
-          <button
-            type="button"
-            onClick={() => setMenuOpen((o) => !o)}
-            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={menuOpen}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--hairline)',
-              color: 'var(--ink)',
-            }}
-          >
-            {menuOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
-          </button>
-        </div>
-      </div>
+          {/* Desktop right actions */}
+          <div className="hidden items-center gap-2.5 md:flex">
+            <ThemeToggle />
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="min-h-[40px] rounded-full px-3.5 text-sm font-medium transition-opacity hover:opacity-80"
+                  style={{ color: 'var(--muted)' }}
+                >
+                  Log out
+                </button>
+                <Link
+                  to={dashboardHref}
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-full px-5 text-sm font-medium transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                  style={{
+                    backgroundColor: 'var(--accent-strong)',
+                    color: 'var(--accent-on-strong)',
+                  }}
+                >
+                  Go to my dashboard
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="inline-flex min-h-[40px] items-center rounded-full px-3.5 text-sm font-medium transition-opacity hover:opacity-75"
+                  style={{ color: 'var(--ink)' }}
+                >
+                  Log in
+                </Link>
+                <Link
+                  to="/signup?redirect=%2Fapp%2Ftimetable"
+                  onClick={() => setRedirectAfterLogin('/app/timetable')}
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-full px-5 text-sm font-medium transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                  style={{
+                    backgroundColor: 'var(--accent-strong)',
+                    color: 'var(--accent-on-strong)',
+                  }}
+                >
+                  Reserve a class
+                </Link>
+              </>
+            )}
+          </div>
 
-      {/* Mobile drawer */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="border-b px-5 pb-6 pt-3 md:hidden"
-            style={{
-              backgroundColor: 'var(--bg)',
-              borderColor: 'var(--hairline)',
-            }}
-          >
-            <nav className="flex flex-col gap-1">
-              <a
-                href="#classes"
-                onClick={() => setMenuOpen(false)}
-                className="flex min-h-[44px] items-center text-base font-medium"
-              >
-                Classes
-              </a>
-              <a
-                href="#trainers"
-                onClick={() => setMenuOpen(false)}
-                className="flex min-h-[44px] items-center text-base font-medium"
-              >
-                Trainers
-              </a>
-              <a
-                href="#plans"
-                onClick={() => setMenuOpen(false)}
-                className="flex min-h-[44px] items-center text-base font-medium"
-              >
-                Plans
-              </a>
-            </nav>
-            <div
-              className="mt-4 flex flex-col gap-2.5 border-t pt-4"
-              style={{ borderColor: 'var(--hairline)' }}
+          {/* Mobile controls */}
+          <div className="flex shrink-0 items-center gap-1.5 md:hidden">
+            <Link
+              to={user ? dashboardHref : '/signup?redirect=%2Fapp%2Ftimetable'}
+              onClick={() => {
+                if (!user) setRedirectAfterLogin('/app/timetable');
+              }}
+              className="inline-flex min-h-[38px] items-center justify-center rounded-full px-3.5 text-xs font-medium whitespace-nowrap transition-transform active:scale-[0.98]"
+              style={{
+                backgroundColor: 'var(--accent-strong)',
+                color: 'var(--accent-on-strong)',
+              }}
             >
-              {user ? (
-                <>
-                  <Link
-                    to={dashboardHref}
-                    onClick={() => setMenuOpen(false)}
-                    className="inline-flex min-h-[46px] items-center justify-center rounded-full px-5 text-sm font-medium"
-                    style={{
-                      backgroundColor: 'var(--accent-strong)',
-                      color: 'var(--accent-on-strong)',
-                    }}
-                  >
-                    Go to my dashboard
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      void signOut();
-                    }}
-                    className="min-h-[44px] rounded-full border text-sm font-medium"
-                    style={{ borderColor: 'var(--hairline)' }}
-                  >
-                    Log out
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link
-                    to="/signup"
-                    onClick={() => setMenuOpen(false)}
-                    className="inline-flex min-h-[46px] items-center justify-center rounded-full px-5 text-sm font-medium"
-                    style={{
-                      backgroundColor: 'var(--accent-strong)',
-                      color: 'var(--accent-on-strong)',
-                    }}
-                  >
-                    Reserve a class
-                  </Link>
-                  <Link
-                    to="/login"
-                    onClick={() => setMenuOpen(false)}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border text-sm font-medium"
-                    style={{ borderColor: 'var(--hairline)' }}
-                  >
-                    Log in
-                  </Link>
-                </>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </header>
+              {user ? 'Dashboard' : 'Reserve a class'}
+            </Link>
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-primary-nav"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--hairline)',
+                color: 'var(--ink)',
+              }}
+            >
+              {menuOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
+            </button>
+          </div>
+        </div>
+
+        <div
+          ref={progressRef}
+          aria-hidden="true"
+          className="solace-header-progress"
+        />
+
+        {/* Mobile drawer */}
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div
+              id="mobile-primary-nav"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="solace-mobile-drawer md:hidden"
+            >
+              <nav aria-label="Primary mobile" className="flex flex-col gap-1">
+                {NAV_ITEMS.map((item) => {
+                  const isActive = activeSection === item.id;
+                  return (
+                    <a
+                      key={item.id}
+                      href={item.href}
+                      onClick={() => setMenuOpen(false)}
+                      aria-current={isActive ? 'location' : undefined}
+                      className={`flex min-h-[44px] items-center justify-between rounded-xl px-3 text-base font-medium transition-colors ${
+                        isActive ? 'bg-[rgba(224,123,90,0.14)] text-[#e07b5a]' : ''
+                      }`}
+                      style={isActive ? undefined : { color: 'var(--ink)' }}
+                    >
+                      <span>{item.label}</span>
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-[#e07b5a]"
+                        />
+                      )}
+                    </a>
+                  );
+                })}
+              </nav>
+              <div
+                className="mt-3 flex flex-col gap-2 border-t pt-3"
+                style={{ borderColor: 'var(--hairline)' }}
+              >
+                {user ? (
+                  <>
+                    <Link
+                      to={dashboardHref}
+                      onClick={() => setMenuOpen(false)}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-medium"
+                      style={{
+                        backgroundColor: 'var(--accent-strong)',
+                        color: 'var(--accent-on-strong)',
+                      }}
+                    >
+                      Go to my dashboard
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        void signOut();
+                      }}
+                      className="min-h-[44px] rounded-full border text-sm font-medium"
+                      style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+                    >
+                      Log out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/signup?redirect=%2Fapp%2Ftimetable"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setRedirectAfterLogin('/app/timetable');
+                      }}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-medium"
+                      style={{
+                        backgroundColor: 'var(--accent-strong)',
+                        color: 'var(--accent-on-strong)',
+                      }}
+                    >
+                      Reserve a class
+                    </Link>
+                    <Link
+                      to="/login"
+                      onClick={() => setMenuOpen(false)}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full border text-sm font-medium"
+                      style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+                    >
+                      Log in
+                    </Link>
+                  </>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
+    </div>
   );
 }

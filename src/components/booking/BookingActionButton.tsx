@@ -6,6 +6,8 @@ interface BookingActionButtonProps {
   isFull: boolean;
   isPast: boolean;
   isCancelledSchedule: boolean;
+  outsideHoursReason?: string | null;
+  cancelCutoffLabel?: string;
   inCancelCutoff: boolean;
   planDisabledReason: string | null;
   pending: boolean;
@@ -19,6 +21,8 @@ export function BookingActionButton({
   isFull,
   isPast,
   isCancelledSchedule,
+  outsideHoursReason = null,
+  cancelCutoffLabel = '2 hours before class',
   inCancelCutoff,
   planDisabledReason,
   pending,
@@ -73,7 +77,7 @@ export function BookingActionButton({
         </div>
         {inCancelCutoff && !isPast && (
           <span className="text-[11px]" style={{ color: 'var(--warning)' }}>
-            Cancellations close 2 hours before class
+            Cancellation cutoff passed ({cancelCutoffLabel})
           </span>
         )}
       </div>
@@ -81,7 +85,7 @@ export function BookingActionButton({
   }
 
   const bookDisabledReason = isCancelledSchedule
-    ? 'Session cancelled'
+    ? outsideHoursReason || 'Session cancelled'
     : isPast
       ? 'Session has passed'
       : isFull

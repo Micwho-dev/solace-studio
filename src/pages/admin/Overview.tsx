@@ -1,307 +1,366 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Sparkles } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
-import { useToast } from '../../lib/toast';
-import { STUDIO_IMAGES } from '../../lib/images';
-import type { ClassAvailability, DashboardSummary } from '../../lib/types';
-import { AppLayout } from '../../components/layout/AppLayout';
-import { CountUpNumber } from '../../components/ui/CountUpNumber';
+import {
+  Activity,
+  AlertCircle,
+  CalendarCheck,
+  CreditCard,
+  TrendingUp,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import { AdminLayout } from '../../components/layout/AdminLayout';
+import { useAdminStore } from '../../lib/adminStoreContext';
+import { BOOKINGS_LAST_30_DAYS } from '../../lib/adminMockData';
+import type { ClassCategory } from '../../lib/types';
+
+const DISCIPLINES: ClassCategory[] = [
+  'Muscle Building',
+  'Yoga',
+  'Calisthenics',
+  'Pilates',
+  'HIIT',
+  'Mobility',
+];
 
 export function AdminOverviewPage() {
-  const { showToast } = useToast();
-  const reduced = useReducedMotion();
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [upcoming, setUpcoming] = useState<ClassAvailability[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { members, plans, classes, bookings, payments } = useAdminStore();
 
-  useEffect(() => {
-    let active = true;
+  const activeMembers = members.filter((m) => m.status === 'Active' || m.status === 'Expiring').length;
+  const newSignupsMonth = members.filter((m) => m.joinDate.startsWith('2026-12')).length;
+  const todayClasses = classes.filter((c) => c.isToday && c.status !== 'Cancelled');
+  const todayBookingsCount = todayClasses.reduce((sum, c) => sum + c.bookedCount, 0);
+  const todayCheckins = bookings.filter((b) => b.status === 'Attended').length;
+  const monthlyRevenue = payments
+    .filter((p) => p.status === 'Paid')
+    .reduce((sum, p) => sum + p.amountPhp, 0);
+  const expiringMembers = members.filter((m) => m.status === 'Expiring');
 
-    async function load() {
-      setLoading(true);
-      const [sumRes, schedRes] = await Promise.all([
-        supabase.from('dashboard_summary').select('*').maybeSingle(),
-        supabase
-          .from('class_availability')
-          .select('*')
-          .eq('status', 'scheduled')
-          .gte('starts_at', new Date().toISOString())
-          .order('starts_at', { ascending: true })
-          .limit(6),
-      ]);
+  // Revenue by plan
+  const revenueByPlan = plans
+    .filter((p) => !p.isArchived)
+    .map((plan) => {
+      const rev = payments
+        .filter((p) => p.planName === plan.name && p.status === 'Paid')
+        .reduce((s, p) => s + p.amountPhp, 0);
+      return { name: plan.name, revenue: rev };
+    });
+  const maxPlanRev = Math.max(...revenueByPlan.map((r) => r.revenue), 1);
 
-      if (!active) return;
+  // Fill rate by discipline
+  const fillByDiscipline = DISCIPLINES.map((disc) => {
+    const list = classes.filter((c) => c.discipline === disc && c.status !== 'Cancelled');
+    const booked = list.reduce((s, c) => s + c.bookedCount, 0);
+    const cap = list.reduce((s, c) => s + c.capacity, 0);
+    const pct = cap > 0 ? Math.round((booked / cap) * 100) : 0;
+    return { discipline: disc, pct, booked, cap };
+  });
 
-      if (sumRes.error) {
-        showToast(sumRes.error.message, 'error');
-      } else {
-        setSummary((sumRes.data ?? null) as DashboardSummary | null);
-      }
+  const recentBookings = bookings.slice(0, 6);
+  const lowAttendanceClasses = classes
+    .filter((c) => c.status === 'Scheduled' && c.bookedCount / c.capacity < 0.55)
+    .slice(0, 5);
+  const maxDailyBooking = Math.max(...BOOKINGS_LAST_30_DAYS.map((d) => d.count), 1);
 
-      if (schedRes.error) {
-        showToast(schedRes.error.message, 'error');
-      } else {
-        setUpcoming((schedRes.data ?? []) as ClassAvailability[]);
-      }
-
-      setLoading(false);
-    }
-
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [showToast]);
+  const kpis = [
+    { label: 'Active members', value: activeMembers, icon: Users, sub: `of ${members.length} total` },
+    { label: 'New sign-ups (Dec)', value: newSignupsMonth, icon: UserPlus, sub: '+14% vs Nov' },
+    { label: 'Bookings today', value: todayBookingsCount, icon: CalendarCheck, sub: `${todayClasses.length} classes today` },
+    { label: "Today's check-ins", value: todayCheckins, icon: Activity, sub: 'Attended verified' },
+    {
+      label: 'Monthly revenue',
+      value: `₱${monthlyRevenue.toLocaleString('en-PH')}`,
+      icon: CreditCard,
+      sub: 'Paid memberships',
+    },
+    { label: 'Renewals due (7d)', value: expiringMembers.length, icon: AlertCircle, sub: 'Needs follow-up' },
+  ];
 
   return (
-    <AppLayout
-      mode="admin"
-      title="Studio overview"
-      subtitle="Live metrics computed from the dashboard_summary SQL view."
+    <AdminLayout
+      title="Gym Dashboard"
+      subtitle="Live operations across SOLACE Movement Studio: attendance, memberships, and revenue."
       actions={
         <Link
-          to="/admin/schedules"
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs font-medium transition-transform hover:scale-[1.02]"
+          to="/admin/checkin"
+          className="inline-flex min-h-[42px] items-center rounded-full px-5 text-xs font-medium"
           style={{
             backgroundColor: 'var(--accent-strong)',
             color: 'var(--accent-on-strong)',
           }}
         >
-          Manage schedules
-          <ArrowRight size={14} strokeWidth={1.5} />
+          Open front-desk check-in
         </Link>
       }
     >
-      {/* Gradient-masked Admin Pulse Banner */}
-      <motion.div
-        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
-        animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="relative mb-6 overflow-hidden rounded-[var(--radius-card)] border p-6 sm:p-7"
-        style={{
-          background:
-            'linear-gradient(125deg, color-mix(in srgb, var(--accent-soft) 72%, var(--surface)) 0%, var(--surface) 68%)',
-          borderColor: 'var(--hairline)',
-          boxShadow: 'var(--shadow-soft)',
-        }}
-      >
-        <img
-          src={STUDIO_IMAGES.classes['Muscle Building'].src}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-1/2 object-cover opacity-20 sm:block"
-          style={{
-            maskImage: 'linear-gradient(to left, black 15%, transparent 95%)',
-            WebkitMaskImage: 'linear-gradient(to left, black 15%, transparent 95%)',
-          }}
-        />
-        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em]"
-              style={{
-                backgroundColor: 'var(--surface)',
-                borderColor: 'var(--hairline)',
-                color: 'var(--accent-ink)',
-              }}
-            >
-              <Sparkles size={12} />
-              Live Studio Operations
-            </span>
-            <h2 className="font-editorial mt-2.5 text-2xl font-normal">
-              Muscle Building · Yoga · Calisthenics
-            </h2>
-            <p className="mt-1 max-w-lg text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
-              Monitor active member cadence, real-time room capacities, and
-              weekly booking momentum across all disciplines.
-            </p>
-          </div>
-          <Link
-            to="/admin/classes"
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-2 self-start rounded-full border px-4 text-xs font-medium transition-colors hover:border-[var(--accent)] sm:self-auto"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--hairline)',
-              color: 'var(--ink)',
-            }}
-          >
-            Edit class catalog
-            <ArrowRight size={13} />
-          </Link>
-        </div>
-      </motion.div>
-
-      {/* 5 Live KPI Cards */}
-      {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="skeleton-shimmer h-28 rounded-[var(--radius-card)]" />
-          ))}
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            { label: 'Active members', content: <CountUpNumber value={summary?.active_members ?? 0} />, span: '' },
-            { label: 'Bookings today', content: <CountUpNumber value={summary?.bookings_today ?? 0} />, span: '' },
-            { label: 'Upcoming classes (7d)', content: <CountUpNumber value={summary?.upcoming_classes_week ?? 0} />, span: '' },
-            {
-              label: 'Weekly fill rate',
-              content: (
-                <CountUpNumber
-                  value={Number(summary?.fill_rate_pct ?? 0)}
-                  decimals={1}
-                  suffix="%"
-                />
-              ),
-              span: '',
-            },
-            {
-              label: 'Active plan revenue estimate',
-              content: (
-                <CountUpNumber
-                  value={Number(summary?.revenue_estimate_php ?? 0)}
-                  prefix="₱"
-                />
-              ),
-              sub: 'Derived dynamically from active, unexpired member plans',
-              span: 'sm:col-span-2 lg:col-span-2',
-            },
-          ].map((card, idx) => (
-            <motion.div
-              key={card.label}
-              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
-              animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.35,
-                delay: idx * 0.05,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className={`theme-surface rounded-[var(--radius-card)] border p-5 transition-transform duration-200 hover:-translate-y-0.5 ${card.span}`}
+      {/* KPI Strip */}
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        {kpis.map((kpi) => {
+          const Icon = kpi.icon;
+          return (
+            <div
+              key={kpi.label}
+              className="theme-surface rounded-[var(--radius-card)] border p-4"
               style={{ boxShadow: 'var(--shadow-card)' }}
             >
-              <p className="text-xs uppercase tracking-[0.14em]" style={{ color: 'var(--muted)' }}>
-                {card.label}
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium uppercase tracking-[0.1em]" style={{ color: 'var(--muted)' }}>
+                  {kpi.label}
+                </span>
+                <Icon size={15} strokeWidth={1.6} style={{ color: '#e07b5a' }} />
+              </div>
+              <p className="font-editorial tabular-nums mt-2 text-2xl font-normal">
+                {kpi.value}
               </p>
-              <p className="font-editorial mt-2 text-3xl">{card.content}</p>
-              {card.sub && (
-                <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
-                  {card.sub}
-                </p>
-              )}
-            </motion.div>
-          ))}
-        </div>
-      )}
+              <p className="mt-1 text-[11px]" style={{ color: 'var(--muted)' }}>
+                {kpi.sub}
+              </p>
+            </div>
+          );
+        })}
+      </div>
 
-      {/* Next Sessions Capacity with Animated Fill Bars */}
-      <section className="mt-8">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-editorial text-xl font-normal">
-            Upcoming session fill
-          </h2>
-          <Link
-            to="/admin/bookings"
-            className="editorial-link text-xs font-medium"
-            style={{ color: 'var(--accent-ink)' }}
-          >
-            Review all bookings
-          </Link>
-        </div>
-
-        <div
-          className="theme-surface overflow-hidden rounded-[var(--radius-card)] border"
+      {/* Charts Row */}
+      <div className="mt-6 grid gap-5 lg:grid-cols-12">
+        {/* Bookings per Day (Last 30 days) */}
+        <section
+          className="theme-surface rounded-[var(--radius-card)] border p-5 lg:col-span-5"
           style={{ boxShadow: 'var(--shadow-card)' }}
         >
-          {upcoming.length === 0 ? (
-            <p className="p-6 text-sm" style={{ color: 'var(--muted)' }}>
-              No upcoming scheduled classes.
-            </p>
-          ) : (
-            <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
-              {upcoming.map((s, idx) => {
-                const d = new Date(s.starts_at);
-                const pct = Math.min(
-                  Math.round((s.booked_count / s.capacity) * 100),
-                  100
-                );
-                return (
-                  <motion.div
-                    key={s.schedule_id}
-                    initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
-                    whileInView={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: '-20px' }}
-                    transition={{
-                      duration: 0.35,
-                      delay: idx * 0.05,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className="flex flex-col justify-between gap-3 px-5 py-4 transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02] sm:flex-row sm:items-center"
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-editorial text-lg font-normal">
-                          {s.title}
-                        </p>
-                        <span
-                          className="rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em]"
-                          style={{
-                            backgroundColor: 'var(--accent-soft)',
-                            color: 'var(--accent-ink)',
-                          }}
-                        >
-                          {s.category}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
-                        <span className="tabular-nums">
-                          {d.toLocaleDateString('en-US', {
-                            weekday: 'short',
-                            month: 'short',
-                            day: 'numeric',
-                          })}{' '}
-                          ·{' '}
-                          {d.toLocaleTimeString('en-US', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </span>{' '}
-                        · {s.trainer_name} · {s.room}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3 sm:min-w-[190px] sm:justify-end">
-                      <div
-                        className="h-2.5 w-28 overflow-hidden rounded-full"
-                        style={{ backgroundColor: 'var(--hairline)' }}
-                      >
-                        <motion.div
-                          initial={reduced ? { width: `${pct}%` } : { width: '0%' }}
-                          whileInView={{ width: `${pct}%` }}
-                          viewport={{ once: true }}
-                          transition={{
-                            duration: 0.65,
-                            delay: 0.1 + idx * 0.06,
-                            ease: [0.22, 1, 0.36, 1],
-                          }}
-                          className="h-full rounded-full"
-                          style={{
-                            background:
-                              'linear-gradient(90deg, var(--accent-strong), var(--accent))',
-                          }}
-                        />
-                      </div>
-                      <span className="tabular-nums text-xs font-medium">
-                        {s.booked_count}/{s.capacity}
-                      </span>
-                    </div>
-                  </motion.div>
-                );
-              })}
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-editorial text-lg font-normal">Bookings per day</h2>
+              <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                Last 30 days studio mat bookings
+              </p>
             </div>
-          )}
-        </div>
-      </section>
-    </AppLayout>
+            <TrendingUp size={16} style={{ color: '#e07b5a' }} />
+          </div>
+          <div className="mt-5 flex h-36 items-end gap-1" role="img" aria-label="Bar chart of daily bookings over last 30 days">
+            {BOOKINGS_LAST_30_DAYS.map((pt, idx) => {
+              const hPct = Math.round((pt.count / maxDailyBooking) * 100);
+              return (
+                <div
+                  key={pt.label}
+                  title={`${pt.label}: ${pt.count} bookings`}
+                  className="flex-1 rounded-t-sm transition-opacity hover:opacity-80"
+                  style={{
+                    height: `${hPct}%`,
+                    backgroundColor: idx >= 23 ? '#e07b5a' : 'rgba(224, 123, 90, 0.45)',
+                  }}
+                />
+              );
+            })}
+          </div>
+          <div className="mt-2 flex justify-between text-[10px]" style={{ color: 'var(--muted)' }}>
+            <span>30d ago</span>
+            <span>Last 7 days highlighted</span>
+            <span>Today</span>
+          </div>
+        </section>
+
+        {/* Revenue by Plan */}
+        <section
+          className="theme-surface rounded-[var(--radius-card)] border p-5 lg:col-span-3"
+          style={{ boxShadow: 'var(--shadow-card)' }}
+        >
+          <h2 className="font-editorial text-lg font-normal">Revenue by plan</h2>
+          <p className="text-xs" style={{ color: 'var(--muted)' }}>
+            Monthly settled PHP volume
+          </p>
+          <div className="mt-4 space-y-3.5">
+            {revenueByPlan.map((item) => (
+              <div key={item.name}>
+                <div className="flex justify-between text-xs">
+                  <span className="font-medium">{item.name}</span>
+                  <span className="tabular-nums" style={{ color: 'var(--muted)' }}>
+                    ₱{item.revenue.toLocaleString('en-PH')}
+                  </span>
+                </div>
+                <div
+                  className="mt-1.5 h-2 w-full overflow-hidden rounded-full"
+                  style={{ backgroundColor: 'var(--surface-elevated)' }}
+                >
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.round((item.revenue / maxPlanRev) * 100)}%`,
+                      backgroundColor: '#e07b5a',
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Fill Rate by Discipline */}
+        <section
+          className="theme-surface rounded-[var(--radius-card)] border p-5 lg:col-span-4"
+          style={{ boxShadow: 'var(--shadow-card)' }}
+        >
+          <h2 className="font-editorial text-lg font-normal">Fill rate by discipline</h2>
+          <p className="text-xs" style={{ color: 'var(--muted)' }}>
+            Booked mats vs capacity across week
+          </p>
+          <div className="mt-4 space-y-2.5">
+            {fillByDiscipline.map((d) => (
+              <div key={d.discipline}>
+                <div className="flex justify-between text-xs">
+                  <span>{d.discipline}</span>
+                  <span className="tabular-nums font-medium" style={{ color: '#e07b5a' }}>
+                    {d.pct}% ({d.booked}/{d.cap})
+                  </span>
+                </div>
+                <div
+                  className="mt-1 h-1.5 w-full overflow-hidden rounded-full"
+                  style={{ backgroundColor: 'var(--surface-elevated)' }}
+                >
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${d.pct}%`,
+                      backgroundColor: '#e07b5a',
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Operational Panels */}
+      <div className="mt-6 grid gap-5 lg:grid-cols-2">
+        {/* Today's Classes with Capacity */}
+        <section
+          className="theme-surface rounded-[var(--radius-card)] border p-5"
+          style={{ boxShadow: 'var(--shadow-card)' }}
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="font-editorial text-lg font-normal">Today&apos;s classes</h2>
+            <Link to="/admin/schedules" className="text-xs font-medium" style={{ color: '#e07b5a' }}>
+              Manage schedule →
+            </Link>
+          </div>
+          <div className="mt-3 divide-y" style={{ borderColor: 'var(--hairline)' }}>
+            {todayClasses.map((cls) => (
+              <div key={cls.id} className="flex items-center justify-between py-3 text-sm">
+                <div>
+                  <p className="font-medium">{cls.title}</p>
+                  <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                    {cls.timeLabel} · {cls.coachName} · {cls.room}
+                  </p>
+                </div>
+                <span
+                  className="tabular-nums rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                  style={{
+                    borderColor: 'var(--hairline)',
+                    color: cls.bookedCount >= cls.capacity ? '#e07b5a' : 'var(--ink)',
+                  }}
+                >
+                  {cls.bookedCount}/{cls.capacity}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Expiring Memberships */}
+        <section
+          className="theme-surface rounded-[var(--radius-card)] border p-5"
+          style={{ boxShadow: 'var(--shadow-card)' }}
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="font-editorial text-lg font-normal">Expiring memberships (7d)</h2>
+            <Link to="/admin/members" className="text-xs font-medium" style={{ color: '#e07b5a' }}>
+              View members →
+            </Link>
+          </div>
+          <div className="mt-3 divide-y" style={{ borderColor: 'var(--hairline)' }}>
+            {expiringMembers.slice(0, 5).map((m) => (
+              <div key={m.id} className="flex items-center justify-between py-3 text-sm">
+                <div>
+                  <p className="font-medium">{m.name}</p>
+                  <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                    {m.planName} · {m.email}
+                  </p>
+                </div>
+                <span
+                  className="tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                  style={{
+                    backgroundColor: 'rgba(224, 123, 90, 0.14)',
+                    color: '#e07b5a',
+                  }}
+                >
+                  Ends {m.expiresOn}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Recent Bookings & Cancellations */}
+        <section
+          className="theme-surface rounded-[var(--radius-card)] border p-5"
+          style={{ boxShadow: 'var(--shadow-card)' }}
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="font-editorial text-lg font-normal">Recent bookings &amp; cancellations</h2>
+            <Link to="/admin/bookings" className="text-xs font-medium" style={{ color: '#e07b5a' }}>
+              All bookings →
+            </Link>
+          </div>
+          <div className="mt-3 divide-y" style={{ borderColor: 'var(--hairline)' }}>
+            {recentBookings.map((b) => (
+              <div key={b.id} className="flex items-center justify-between py-2.5 text-sm">
+                <div>
+                  <p className="font-medium">{b.memberName}</p>
+                  <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                    {b.classTitle} · {b.dateTimeLabel}
+                  </p>
+                </div>
+                <span
+                  className="rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                  style={{
+                    borderColor: b.status === 'Cancelled' ? 'var(--danger)' : 'var(--hairline)',
+                    color: b.status === 'Cancelled' ? 'var(--danger)' : 'var(--ink)',
+                  }}
+                >
+                  {b.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Low-Attendance Classes */}
+        <section
+          className="theme-surface rounded-[var(--radius-card)] border p-5"
+          style={{ boxShadow: 'var(--shadow-card)' }}
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="font-editorial text-lg font-normal">Low-attendance classes (&lt;55%)</h2>
+            <Link to="/admin/announcements" className="text-xs font-medium" style={{ color: '#e07b5a' }}>
+              Announce boost →
+            </Link>
+          </div>
+          <div className="mt-3 divide-y" style={{ borderColor: 'var(--hairline)' }}>
+            {lowAttendanceClasses.map((cls) => (
+              <div key={cls.id} className="flex items-center justify-between py-3 text-sm">
+                <div>
+                  <p className="font-medium">{cls.title}</p>
+                  <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                    {cls.dayLabel} {cls.timeLabel} · Coach {cls.coachName}
+                  </p>
+                </div>
+                <span className="tabular-nums text-xs" style={{ color: '#e07b5a' }}>
+                  {cls.bookedCount}/{cls.capacity} filled
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </AdminLayout>
   );
 }

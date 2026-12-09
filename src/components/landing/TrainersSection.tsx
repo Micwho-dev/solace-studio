@@ -21,10 +21,10 @@ export function TrainersSection({ trainers, loading }: TrainersSectionProps) {
   return (
     <section
       id="trainers"
-      className="border-b py-16 sm:py-24"
+      className="border-b py-24 sm:py-28"
       style={{ borderColor: 'var(--hairline)' }}
     >
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
         <p
           className="text-xs font-medium uppercase tracking-[0.18em]"
           style={{ color: 'var(--accent-ink)' }}

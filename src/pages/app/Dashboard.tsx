@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, CalendarDays, Sparkles } from 'lucide-react';
+import { ArrowRight, CalendarDays, Megaphone, Sparkles } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
+import { useAdminStore } from '../../lib/adminStoreContext';
 import { evaluateMemberPlan } from '../../lib/hooks';
 import { STUDIO_IMAGES } from '../../lib/images';
 import { AppLayout } from '../../components/layout/AppLayout';
@@ -25,9 +26,22 @@ interface DashboardBooking {
 export function MemberDashboardPage() {
   const { user, profile } = useAuth();
   const { showToast } = useToast();
+  const { announcements } = useAdminStore();
   const reduced = useReducedMotion();
   const [bookings, setBookings] = useState<DashboardBooking[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const memberAnnouncements = useMemo(
+    () =>
+      announcements.filter(
+        (a) =>
+          a.status === 'Published' &&
+          (a.audience === 'All members' ||
+            a.audience === profile?.preferred_category ||
+            a.audience === profile?.membership_plans?.name)
+      ),
+    [announcements, profile]
+  );
 
   useEffect(() => {
     if (!user) return;
@@ -105,6 +119,30 @@ export function MemberDashboardPage() {
         </Link>
       }
     >
+      {/* Published Studio Announcements from Admin Console */}
+      {memberAnnouncements.length > 0 && (
+        <div className="mb-5 space-y-2.5">
+          {memberAnnouncements.map((ann) => (
+            <div
+              key={ann.id}
+              className="flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm"
+              style={{
+                backgroundColor: 'rgba(224, 123, 90, 0.08)',
+                borderColor: 'rgba(224, 123, 90, 0.35)',
+              }}
+            >
+              <Megaphone size={16} className="mt-0.5 shrink-0" style={{ color: '#e07b5a' }} />
+              <div>
+                <p className="font-medium">{ann.title}</p>
+                <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
+                  {ann.body}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Gradient-masked Studio Welcome Banner */}
       <motion.div
         initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}

@@ -3,6 +3,9 @@ import { AnimatePresence, MotionConfig } from 'motion/react';
 import { ThemeProvider } from './lib/theme';
 import { ToastProvider } from './lib/toast';
 import { AuthProvider } from './lib/auth';
+import { TrainingProfileProvider } from './lib/trainingProfileContext';
+import { AdminStoreProvider } from './lib/adminStoreContext';
+import { PersonalizeModal } from './components/personalization/PersonalizeModal';
 import { isSupabaseConfigured } from './lib/supabase';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AdminRoute } from './components/auth/AdminRoute';
@@ -15,12 +18,16 @@ import { MyBookingsPage } from './pages/app/MyBookings';
 import { MemberPlansPage } from './pages/app/Plans';
 import { MemberProfilePage } from './pages/app/Profile';
 import { AdminOverviewPage } from './pages/admin/Overview';
-import { AdminClassesPage } from './pages/admin/Classes';
-import { AdminSchedulesPage } from './pages/admin/Schedules';
-import { AdminTrainersPage } from './pages/admin/Trainers';
-import { AdminPlansPage } from './pages/admin/Plans';
-import { AdminBookingsPage } from './pages/admin/Bookings';
 import { AdminMembersPage } from './pages/admin/Members';
+import { AdminMembershipsPage } from './pages/admin/Memberships';
+import { AdminSchedulesPage } from './pages/admin/Schedules';
+import { AdminBookingsPage } from './pages/admin/Bookings';
+import { AdminCheckInPage } from './pages/admin/CheckIn';
+import { AdminCoachesPage } from './pages/admin/Coaches';
+import { AdminPaymentsPage } from './pages/admin/Payments';
+import { AdminAnnouncementsPage } from './pages/admin/Announcements';
+import { AdminReportsPage } from './pages/admin/Reports';
+import { AdminSettingsPage } from './pages/admin/Settings';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -43,12 +50,19 @@ function AnimatedRoutes() {
 
         <Route element={<AdminRoute />}>
           <Route path="/admin" element={<AdminOverviewPage />} />
-          <Route path="/admin/classes" element={<AdminClassesPage />} />
-          <Route path="/admin/schedules" element={<AdminSchedulesPage />} />
-          <Route path="/admin/trainers" element={<AdminTrainersPage />} />
-          <Route path="/admin/plans" element={<AdminPlansPage />} />
-          <Route path="/admin/bookings" element={<AdminBookingsPage />} />
           <Route path="/admin/members" element={<AdminMembersPage />} />
+          <Route path="/admin/memberships" element={<AdminMembershipsPage />} />
+          <Route path="/admin/schedules" element={<AdminSchedulesPage />} />
+          <Route path="/admin/bookings" element={<AdminBookingsPage />} />
+          <Route path="/admin/checkin" element={<AdminCheckInPage />} />
+          <Route path="/admin/coaches" element={<AdminCoachesPage />} />
+          <Route path="/admin/payments" element={<AdminPaymentsPage />} />
+          <Route path="/admin/announcements" element={<AdminAnnouncementsPage />} />
+          <Route path="/admin/reports" element={<AdminReportsPage />} />
+          <Route path="/admin/settings" element={<AdminSettingsPage />} />
+          <Route path="/admin/classes" element={<Navigate to="/admin/schedules" replace />} />
+          <Route path="/admin/plans" element={<Navigate to="/admin/memberships" replace />} />
+          <Route path="/admin/trainers" element={<Navigate to="/admin/coaches" replace />} />
           <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
         </Route>
 
@@ -92,7 +106,12 @@ export function App() {
         <ToastProvider>
           <AuthProvider>
             <BrowserRouter>
-              <AnimatedRoutes />
+              <AdminStoreProvider>
+                <TrainingProfileProvider>
+                  <AnimatedRoutes />
+                  <PersonalizeModal />
+                </TrainingProfileProvider>
+              </AdminStoreProvider>
             </BrowserRouter>
           </AuthProvider>
         </ToastProvider>

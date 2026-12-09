@@ -1,19 +1,25 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useToast } from '../lib/toast';
+import { getRedirectAfterLogin, setRedirectAfterLogin } from '../lib/bodyTypeMatching';
 import { STUDIO_IMAGES } from '../lib/images';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 
 export function LoginPage() {
-  const { signIn, user, profile, loading } = useAuth();
+  const { signIn, isLoggedIn, profile, loading } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from;
+  const [searchParams] = useSearchParams();
+  const redirectQuery = searchParams.get('redirect');
+  const from =
+    (redirectQuery && redirectQuery.startsWith('/') ? redirectQuery : null) ??
+    (location.state as { from?: string } | null)?.from ??
+    getRedirectAfterLogin();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,14 +27,20 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!loading && user && profile) {
+    if (redirectQuery && redirectQuery.startsWith('/')) {
+      setRedirectAfterLogin(redirectQuery);
+    }
+  }, [redirectQuery]);
+
+  useEffect(() => {
+    if (!loading && isLoggedIn && profile) {
       if (from && from !== '/login' && from !== '/signup') {
         navigate(from, { replace: true });
       } else {
         navigate(profile.role === 'admin' ? '/admin' : '/app', { replace: true });
       }
     }
-  }, [loading, user, profile, from, navigate]);
+  }, [loading, isLoggedIn, profile, from, navigate]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -262,7 +274,7 @@ export function LoginPage() {
           <p className="mt-6 text-center text-sm" style={{ color: 'var(--muted)' }}>
             New to the studio?{' '}
             <Link
-              to="/signup"
+              to={from ? `/signup?redirect=${encodeURIComponent(from)}` : '/signup'}
               className="editorial-link font-medium"
               style={{ color: 'var(--accent-ink)' }}
             >

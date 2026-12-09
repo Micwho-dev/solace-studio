@@ -900,7 +900,7 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
         setOrientedLimbTransform(
           neckMesh,
           add3(pose.chest, mul3(torsoAxis, 0.02)),
-          pose.neck,
+          add3(pose.neck, mul3(torsoAxis, 0.055)),
           shRight
         );
 
@@ -959,6 +959,7 @@ export const ThreeStageCanvas = forwardRef<ThreeStageHandle, ThreeStageCanvasPro
         setPropVisibility(pose.prop);
         if (pose.prop === 'parallettes' && pose.propPos) {
           parallettesGroup.position.set(0, pose.propPos.y, pose.propPos.z);
+          parallettesGroup.scale.set(1, Math.max(0.75, pose.propPos.y / 0.18), 1);
         }
         if (pose.prop === 'rings_high' || pose.prop === 'rings_low') {
           const lh = pose.lHand;

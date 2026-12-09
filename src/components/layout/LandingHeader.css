@@ -1,0 +1,229 @@
+/* ============================================================================
+   SOLACE — Full-Width Hide-on-Scroll Header & Navigation Tokens
+   ============================================================================ */
+
+:root {
+  --header-bar-bg: rgba(246, 242, 236, 0.88);
+  --header-bar-border: rgba(28, 27, 25, 0.08);
+  --header-bar-shadow: 0 8px 24px -12px rgba(28, 27, 25, 0.12);
+  --header-drawer-bg: rgba(246, 242, 236, 0.96);
+  --header-progress-color: #c4623f;
+}
+
+[data-theme='dark'] {
+  --header-bar-bg: rgba(20, 18, 16, 0.85);
+  --header-bar-border: rgba(255, 255, 255, 0.08);
+  --header-bar-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.45);
+  --header-drawer-bg: rgba(20, 18, 16, 0.96);
+  --header-progress-color: #e07b5a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --header-bar-bg: rgba(20, 18, 16, 0.85);
+    --header-bar-border: rgba(255, 255, 255, 0.08);
+    --header-bar-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.45);
+    --header-drawer-bg: rgba(20, 18, 16, 0.96);
+    --header-progress-color: #e07b5a;
+  }
+}
+
+/* Account for fixed header height on section anchor jumps */
+main > section[id],
+#timetable,
+#classes,
+#trainers,
+#plans {
+  scroll-margin-top: 96px;
+}
+
+.solace-header-flow {
+  position: relative;
+}
+
+/* 20px top sentinel watched by IntersectionObserver to toggle .is-scrolled */
+.solace-header-sentinel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 20px;
+  pointer-events: none;
+}
+
+/* Reserves header height in document flow so fixed positioning doesn't cover the hero */
+.solace-header-spacer {
+  height: 66px;
+}
+
+@media (min-width: 640px) {
+  .solace-header-spacer {
+    height: 70px;
+  }
+}
+
+/* Skip-to-content accessibility link */
+.solace-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 60;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background-color: var(--accent-strong);
+  color: var(--accent-on-strong);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  transition: top 160ms var(--ease-editorial);
+}
+
+.solace-skip-link:focus {
+  top: 12px;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Fixed full-width header with smooth hide-on-scroll-down / show-on-scroll-up */
+.solace-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  width: 100%;
+  background-color: transparent;
+  border-bottom: 1px solid transparent;
+  transform: translateY(0);
+  will-change: transform;
+  transition:
+    transform 300ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 260ms var(--ease-editorial),
+    border-color 260ms var(--ease-editorial),
+    box-shadow 260ms var(--ease-editorial),
+    backdrop-filter 260ms var(--ease-editorial);
+}
+
+.solace-header.is-scrolled {
+  background-color: var(--header-bar-bg);
+  border-bottom-color: var(--header-bar-border);
+  box-shadow: var(--header-bar-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.solace-header.is-hidden {
+  transform: translateY(-100%);
+}
+
+/* Keep visible whenever a child inside the header has keyboard focus */
+.solace-header.is-hidden:focus-within {
+  transform: translateY(0);
+}
+
+.solace-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 13px 16px;
+}
+
+@media (min-width: 640px) {
+  .solace-header-inner {
+    gap: 16px;
+    padding: 13px 32px;
+  }
+}
+
+.solace-header-logo {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+/* Scroll progress line along the bottom edge */
+.solace-header-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: var(--header-progress-color);
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-progress, 0));
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Navigation links & scroll-spy indicator */
+.solace-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    color 200ms var(--ease-editorial),
+    background-color 200ms var(--ease-editorial);
+}
+
+.solace-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 999px;
+  background-color: var(--header-progress-color);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 220ms var(--ease-editorial);
+}
+
+.solace-nav-link:hover,
+.solace-nav-link:focus-visible {
+  background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.solace-nav-link.is-active {
+  color: var(--accent-ink);
+  background-color: color-mix(in srgb, var(--header-progress-color) 14%, transparent);
+}
+
+[data-theme='dark'] .solace-nav-link.is-active {
+  color: #f3a186;
+  background-color: rgba(224, 123, 90, 0.14);
+}
+
+.solace-nav-link.is-active::after,
+.solace-nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+/* Full-width frosted mobile drawer */
+.solace-mobile-drawer {
+  border-top: 1px solid var(--header-bar-border);
+  border-bottom: 1px solid var(--header-bar-border);
+  background-color: var(--header-drawer-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 12px 16px 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solace-header,
+  .solace-nav-link,
+  .solace-nav-link::after,
+  .solace-skip-link {
+    transition: none !important;
+  }
+}

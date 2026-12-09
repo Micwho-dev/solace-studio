@@ -164,7 +164,8 @@ export function evaluateMemberPlan(
   };
 }
 
+import { getCancellationCutoffInfo } from './siteConfig';
+
 export function isWithinCancelCutoff(startsAtIso: string, cutoffHours = 2): boolean {
-  const diffMs = new Date(startsAtIso).getTime() - Date.now();
-  return diffMs < cutoffHours * 60 * 60 * 1000;
+  return getCancellationCutoffInfo(startsAtIso, cutoffHours).isPastCutoff;
 }

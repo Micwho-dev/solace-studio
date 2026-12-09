@@ -3,11 +3,14 @@ import { Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
+import { useTrainingProfile } from '../../lib/trainingProfileContext';
+import { BODY_TYPES, TRAINING_GOALS } from '../../lib/bodyTypeMatching';
 import { AppLayout } from '../../components/layout/AppLayout';
 
 export function MemberProfilePage() {
   const { user, profile, refreshProfile } = useAuth();
   const { showToast } = useToast();
+  const { trainingProfile, openPersonalizeModal } = useTrainingProfile();
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -153,6 +156,71 @@ export function MemberProfilePage() {
           {saving ? 'Saving…' : 'Save changes'}
         </button>
       </form>
+
+      {/* Personalized Training Profile Section */}
+      <section
+        className="theme-surface mt-6 max-w-xl rounded-[var(--radius-card)] border p-6 sm:p-8"
+        style={{ boxShadow: 'var(--shadow-card)' }}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p
+              className="text-xs font-medium uppercase tracking-[0.14em]"
+              style={{ color: 'var(--accent-ink)' }}
+            >
+              Training Personalization
+            </p>
+            <h2 className="font-editorial mt-1 text-xl font-normal">
+              {trainingProfile
+                ? BODY_TYPES.find((b) => b.id === trainingProfile.bodyType)?.label ??
+                  'Your build profile'
+                : 'No build matched yet'}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => openPersonalizeModal({ intent: 'edit', step: 1 })}
+            className="inline-flex min-h-[40px] items-center rounded-full border px-4 text-xs font-medium transition-colors hover:border-[var(--accent)]"
+            style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+          >
+            Edit my training profile
+          </button>
+        </div>
+
+        {trainingProfile ? (
+          <div className="mt-4 space-y-2 text-sm" style={{ color: 'var(--muted)' }}>
+            <p>
+              Level: <strong style={{ color: 'var(--ink)' }}>{trainingProfile.level}</strong>{' '}
+              · {trainingProfile.preferredDuration} min · {trainingProfile.daysPerWeek}x/week ·
+              Demo figure:{' '}
+              <strong className="capitalize" style={{ color: 'var(--ink)' }}>
+                {trainingProfile.figure}
+              </strong>
+            </p>
+            {trainingProfile.goals.length > 0 && (
+              <p>
+                Goals:{' '}
+                <strong style={{ color: 'var(--ink)' }}>
+                  {trainingProfile.goals
+                    .map(
+                      (id) => TRAINING_GOALS.find((g) => g.id === id)?.label ?? id
+                    )
+                    .join(', ')}
+                </strong>
+              </p>
+            )}
+            <p className="pt-1 text-xs">
+              Body types are a starting point, not a label. Everyone is different, and you can
+              choose any class.
+            </p>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>
+            Match your build, goals, and experience level to highlight recommended studio tracks
+            and classes.
+          </p>
+        )}
+      </section>
     </AppLayout>
   );
 }

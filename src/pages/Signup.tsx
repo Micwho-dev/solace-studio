@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useToast } from '../lib/toast';
+import { getRedirectAfterLogin, setRedirectAfterLogin } from '../lib/bodyTypeMatching';
 import { STUDIO_IMAGES } from '../lib/images';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
@@ -12,6 +13,17 @@ export function SignupPage() {
   const { signUp } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectQuery = searchParams.get('redirect');
+  const redirectTarget =
+    (redirectQuery && redirectQuery.startsWith('/') ? redirectQuery : null) ??
+    getRedirectAfterLogin();
+
+  useEffect(() => {
+    if (redirectQuery && redirectQuery.startsWith('/')) {
+      setRedirectAfterLogin(redirectQuery);
+    }
+  }, [redirectQuery]);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -56,8 +68,8 @@ export function SignupPage() {
       return;
     }
 
-    showToast('Welcome to SOLACE. Choose a plan and exercise track to book.', 'success');
-    navigate('/app/plans', { replace: true });
+    showToast('Welcome to SOLACE. Personalize your training or pick a plan.', 'success');
+    navigate(redirectTarget ?? '/app/plans', { replace: true });
   }
 
   return (
@@ -253,7 +265,11 @@ export function SignupPage() {
           <p className="mt-6 text-center text-sm" style={{ color: 'var(--muted)' }}>
             Already a member?{' '}
             <Link
-              to="/login"
+              to={
+                redirectTarget
+                  ? `/login?redirect=${encodeURIComponent(redirectTarget)}`
+                  : '/login'
+              }
               className="editorial-link font-medium"
               style={{ color: 'var(--accent-ink)' }}
             >

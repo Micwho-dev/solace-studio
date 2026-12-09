@@ -1,11 +1,14 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Activity,
   AlertTriangle,
   ArrowRight,
+  ArrowUpRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Compass,
   Dumbbell,
@@ -16,6 +19,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
+import { useTrainingProfile } from '../../lib/trainingProfileContext';
+import { BODY_TYPES, setRedirectAfterLogin } from '../../lib/bodyTypeMatching';
 import { STUDIO_IMAGES } from '../../lib/images';
 import {
   TRAINING_TRACKS,
@@ -48,10 +53,58 @@ export function ClassesIndexSection({
   loading,
 }: ClassesIndexSectionProps) {
   const { user, isAdmin } = useAuth();
-  const [selectedId, setSelectedId] = useState<string>('muscle-building');
-  const [activeLevel, setActiveLevel] = useState<TrackLevel>('Beginner');
+  const {
+    trainingProfile,
+    recommendedTrackId,
+    recommendedLevel,
+    preferredFigure,
+    openPersonalizeModal,
+  } = useTrainingProfile();
+  const [selectedId, setSelectedId] = useState<string>(
+    recommendedTrackId ?? 'muscle-building'
+  );
+  const [activeLevel, setActiveLevel] = useState<TrackLevel>(
+    recommendedLevel ?? 'Beginner'
+  );
   const [openExerciseIdx, setOpenExerciseIdx] = useState<number | null>(0);
   const reduced = useReducedMotion();
+  const trackStripRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onSelectTrack = (ev: Event) => {
+      const custom = ev as CustomEvent<{ trackId?: string }>;
+      const tid = custom.detail?.trackId;
+      if (!tid) return;
+      if (TRAINING_TRACKS.some((t) => t.id === tid)) {
+        setSelectedId(tid);
+        setOpenExerciseIdx(null);
+      }
+    };
+    window.addEventListener('solace:select-track', onSelectTrack);
+    return () => window.removeEventListener('solace:select-track', onSelectTrack);
+  }, []);
+
+  const scrollTracksBy = (dir: -1 | 1) => {
+    const el = trackStripRef.current;
+    if (!el) return;
+    el.scrollBy({
+      left: dir * 320,
+      behavior: reduced ? 'auto' : 'smooth',
+    });
+  };
+
+  useEffect(() => {
+    if (recommendedTrackId) {
+      setSelectedId(recommendedTrackId);
+    }
+    if (recommendedLevel) {
+      setActiveLevel(recommendedLevel);
+    }
+  }, [recommendedTrackId, recommendedLevel]);
+
+  const matchedBuild = trainingProfile
+    ? BODY_TYPES.find((b) => b.id === trainingProfile.bodyType)
+    : null;
 
   const selectedTrack =
     TRAINING_TRACKS.find((t) => t.id === selectedId) ?? TRAINING_TRACKS[0];
@@ -70,11 +123,12 @@ export function ClassesIndexSection({
     (c) => c.category === selectedTrack.category
   );
 
+  const trackReserveTarget = `/app/timetable?category=${encodeURIComponent(selectedTrack.category)}`;
   const targetHref = user
     ? isAdmin
       ? '/admin/classes'
-      : `/app/timetable?category=${encodeURIComponent(selectedTrack.category)}`
-    : '/signup';
+      : trackReserveTarget
+    : `/signup?redirect=${encodeURIComponent(trackReserveTarget)}`;
 
   const renderDetailPanel = (track: TrainingTrack, suffix: string): ReactNode => {
     const levelData = track.levels[activeLevel];
@@ -322,6 +376,7 @@ export function ClassesIndexSection({
                     ? levelData.exercises[idx + 1].name
                     : null
                 }
+                defaultFigure={preferredFigure}
                 onNext={() =>
                   setOpenExerciseIdx(
                     idx + 1 < levelData.exercises.length ? idx + 1 : null
@@ -380,6 +435,63 @@ export function ClassesIndexSection({
           </div>
         )}
 
+        {/* Long-term skill goals (elite movements kept outside standard track levels) */}
+        {track.longTermGoals && track.longTermGoals.length > 0 && (
+          <div
+            className="mt-5 rounded-2xl border p-4 sm:p-5"
+            style={{
+              backgroundColor: 'var(--surface-elevated)',
+              borderColor: 'var(--hairline)',
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p
+                className="text-xs font-medium uppercase tracking-[0.14em]"
+                style={{ color: 'var(--accent-ink)' }}
+              >
+                Long-term skill goals (beyond standard classes)
+              </p>
+              <span className="text-[11px]" style={{ color: 'var(--muted)' }}>
+                Progress at your own pace under a coach&apos;s guidance
+              </span>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {track.longTermGoals.map((goal) => (
+                <div
+                  key={goal.name}
+                  className="rounded-xl border px-3.5 py-3 text-xs"
+                  style={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: 'var(--hairline)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-medium" style={{ color: 'var(--ink)' }}>
+                      {goal.name}
+                    </p>
+                    <span
+                      className="rounded-full px-2 py-0.5 text-[10px] font-medium"
+                      style={{
+                        backgroundColor: 'var(--accent-soft)',
+                        color: 'var(--accent-ink)',
+                      }}
+                    >
+                      {goal.timeline}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 leading-relaxed" style={{ color: 'var(--muted)' }}>
+                    <strong style={{ color: 'var(--ink)' }}>Prerequisites:</strong>{' '}
+                    {goal.prerequisites}
+                  </p>
+                  <p className="mt-1 text-[11px]" style={{ color: 'var(--muted)' }}>
+                    {goal.note}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Live Studio Classes + CTA */}
         <div
           className="mt-6 flex flex-col justify-between gap-4 border-t pt-5 sm:flex-row sm:items-center"
@@ -407,6 +519,9 @@ export function ClassesIndexSection({
 
           <Link
             to={targetHref}
+            onClick={() => {
+              if (!user) setRedirectAfterLogin(trackReserveTarget);
+            }}
             className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full px-6 text-xs font-medium transition-transform hover:scale-[1.02]"
             style={{
               backgroundColor: 'var(--accent-strong)',
@@ -426,10 +541,10 @@ export function ClassesIndexSection({
   return (
     <section
       id="classes"
-      className="border-b py-16 sm:py-24"
+      className="border-b py-24 sm:py-28"
       style={{ borderColor: 'var(--hairline)' }}
     >
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p
@@ -445,147 +560,240 @@ export function ClassesIndexSection({
               Choose your training discipline.
             </h2>
           </div>
-          <p className="max-w-sm text-sm" style={{ color: 'var(--muted)' }}>
-            Select any track card, then tap any exercise row to open step-by-step
-            form cues, muscles worked, and demo controls.
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="max-w-sm text-sm" style={{ color: 'var(--muted)' }}>
+              Select any track card, then tap any exercise row to open step-by-step
+              form cues, muscles worked, and demo controls.
+            </p>
+            <div className="hidden items-center gap-2 lg:flex">
+              <button
+                type="button"
+                onClick={() => scrollTracksBy(-1)}
+                aria-label="Scroll tracks left"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a]"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--hairline)',
+                  color: 'var(--ink)',
+                }}
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollTracksBy(1)}
+                aria-label="Scroll tracks right"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a]"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--hairline)',
+                  color: 'var(--ink)',
+                }}
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* 6 Interactive Track Cards (3 cols desktop, 2 cols tablet, 1 col mobile) */}
-        <div className="mt-8 grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+        {/* Personalized build banner (logged-in accounts only) */}
+        {user && (
+          <div
+            className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs"
+            style={{
+              backgroundColor: matchedBuild
+                ? 'rgba(224, 123, 90, 0.08)'
+                : 'var(--surface)',
+              borderColor: matchedBuild
+                ? 'rgba(224, 123, 90, 0.4)'
+                : 'var(--hairline)',
+            }}
+          >
+            {matchedBuild ? (
+              <>
+                <span style={{ color: 'var(--ink)' }}>
+                  Matched to your{' '}
+                  <strong style={{ color: '#e07b5a' }}>
+                    {matchedBuild.label} ({matchedBuild.technicalName})
+                  </strong>{' '}
+                  · Pre-selected{' '}
+                  <strong>
+                    {TRAINING_TRACKS.find((t) => t.id === recommendedTrackId)?.category ??
+                      selectedTrack.category}
+                  </strong>{' '}
+                  ({activeLevel})
+                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => openPersonalizeModal({ intent: 'edit', step: 'result' })}
+                    className="font-medium underline underline-offset-4"
+                    style={{ color: '#e07b5a' }}
+                  >
+                    View my plan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openPersonalizeModal({ intent: 'edit', step: 1 })}
+                    className="font-medium underline underline-offset-4"
+                    style={{ color: 'var(--muted)' }}
+                  >
+                    Change build
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <span style={{ color: 'var(--muted)' }}>
+                  Not sure which discipline to start with? Match a track and timetable
+                  slots to your build and goals in 30 seconds.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => openPersonalizeModal({ intent: 'edit', step: 1 })}
+                  className="inline-flex min-h-[34px] items-center rounded-full border px-3.5 font-medium transition-colors hover:border-[#e07b5a]"
+                  style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+                >
+                  Personalize my track
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* 6 Interactive Photo Track Cards: Horizontal Scrollable Row with Snap + Mobile Swipe */}
+        <div
+          ref={trackStripRef}
+          className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3"
+          role="list"
+          aria-label="Training tracks"
+        >
           {TRAINING_TRACKS.map((track, idx) => {
             const Icon = TRACK_ICONS[track.category];
             const isSelected = selectedTrack.id === track.id;
+            const photo = STUDIO_IMAGES.classes[track.category] ?? STUDIO_IMAGES.studio;
 
             return (
-              <div key={track.id} className="contents md:block">
-                <motion.button
-                  id={`track-card-${track.id}-grid`}
-                  type="button"
-                  onClick={() => handleSelectTrack(track)}
-                  aria-expanded={isSelected}
-                  aria-controls={`track-panel-${track.id}-desktop`}
-                  initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
-                  whileInView={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-20px' }}
-                  whileHover={reduced ? undefined : { y: -3 }}
-                  whileTap={reduced ? undefined : { scale: 0.99 }}
-                  transition={{
-                    duration: 0.3,
-                    delay: idx * 0.04,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  className="group relative flex h-full min-h-[172px] w-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-5 text-left transition-colors"
+              <motion.button
+                key={track.id}
+                id={`track-card-${track.id}-grid`}
+                type="button"
+                role="listitem"
+                onClick={() => handleSelectTrack(track)}
+                aria-expanded={isSelected}
+                aria-controls={`track-panel-${track.id}-main`}
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                whileInView={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-20px' }}
+                whileHover={reduced ? undefined : { y: -4 }}
+                whileTap={reduced ? undefined : { scale: 0.99 }}
+                transition={{
+                  duration: 0.28,
+                  delay: idx * 0.04,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="group relative flex min-h-[250px] w-[268px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-5 text-left transition-all sm:w-[290px] lg:w-[300px]"
+                style={{
+                  borderColor: isSelected ? '#e07b5a' : 'var(--hairline)',
+                  boxShadow: isSelected
+                    ? '0 14px 36px rgba(224, 123, 90, 0.24)'
+                    : 'var(--shadow-card)',
+                }}
+              >
+                {/* Background Discipline Photo */}
+                <img
+                  src={photo.src}
+                  alt={photo.alt}
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  style={{ filter: 'saturate(0.82) contrast(1.04)' }}
+                />
+
+                {/* Dark Gradient Scrim + Selected Terracotta Tint */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0"
                   style={{
-                    backgroundColor: isSelected
-                      ? 'transparent'
-                      : 'var(--surface)',
-                    borderColor: isSelected
-                      ? 'var(--accent-strong)'
-                      : 'var(--hairline)',
-                    color: isSelected
-                      ? 'var(--accent-on-strong)'
-                      : 'var(--ink)',
-                    boxShadow: isSelected
-                      ? 'var(--shadow-soft)'
-                      : 'var(--shadow-card)',
+                    background: isSelected
+                      ? 'linear-gradient(180deg, rgba(20,18,16,0.28) 0%, rgba(20,18,16,0.88) 72%, rgba(224,123,90,0.34) 100%)'
+                      : 'linear-gradient(180deg, rgba(20,18,16,0.25) 0%, rgba(20,18,16,0.86) 75%, rgba(20,18,16,0.95) 100%)',
                   }}
-                >
-                  {isSelected && (
-                    <motion.div
-                      layoutId="landing-track-card-bg"
-                      transition={
-                        reduced
-                          ? { duration: 0.15 }
-                          : { type: 'spring', stiffness: 360, damping: 32 }
-                      }
+                />
+
+                {/* Top Badge Row */}
+                <div className="relative z-10 flex items-center justify-between gap-2">
+                  <span
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl backdrop-blur-md"
+                    style={{
+                      backgroundColor: isSelected
+                        ? '#e07b5a'
+                        : 'rgba(20, 18, 16, 0.65)',
+                      color: isSelected ? '#141311' : '#f5efe8',
+                    }}
+                  >
+                    <Icon size={17} strokeWidth={1.7} />
+                  </span>
+                  <span
+                    className="rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-md"
+                    style={{
+                      backgroundColor: 'rgba(20, 18, 16, 0.65)',
+                      color: isSelected ? '#e07b5a' : '#d6cfc7',
+                    }}
+                  >
+                    {track.tagline}
+                  </span>
+                </div>
+
+                {/* Bottom Title + Summary + Circular Arrow Button */}
+                <div className="relative z-10 mt-auto pt-10">
+                  <h3 className="font-editorial text-xl font-normal text-[#f7f3ee]">
+                    {track.category}
+                  </h3>
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#d6cfc7]">
+                    {track.cardSummary}
+                  </p>
+
+                  <div className="mt-4 flex items-center justify-between gap-2">
+                    <span
+                      className="inline-flex items-center gap-1.5 text-xs font-medium"
+                      style={{ color: isSelected ? '#e07b5a' : '#f7f3ee' }}
+                    >
+                      {isSelected ? (
+                        <>
+                          <Check size={14} strokeWidth={2.2} />
+                          Selected track
+                        </>
+                      ) : (
+                        'Choose track'
+                      )}
+                    </span>
+
+                    <span
                       aria-hidden="true"
-                      className="absolute inset-0 -z-0"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors group-hover:border-[#e07b5a] group-hover:bg-[#e07b5a] group-hover:text-[#141311]"
                       style={{
-                        background:
-                          'linear-gradient(135deg, var(--accent-strong) 0%, var(--accent) 100%)',
-                      }}
-                    />
-                  )}
-
-                  <div className="relative z-10">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors"
-                        style={{
-                          backgroundColor: isSelected
-                            ? 'rgba(255, 255, 255, 0.18)'
-                            : 'var(--accent-soft)',
-                          color: isSelected
-                            ? 'var(--accent-on-strong)'
-                            : 'var(--accent-ink)',
-                        }}
-                      >
-                        <Icon size={19} strokeWidth={1.6} />
-                      </span>
-                      <span
-                        className="text-[11px] font-medium uppercase tracking-[0.14em]"
-                        style={{
-                          color: isSelected
-                            ? 'var(--accent-on-strong)'
-                            : 'var(--muted)',
-                          opacity: isSelected ? 0.92 : 1,
-                        }}
-                      >
-                        {track.tagline}
-                      </span>
-                    </div>
-
-                    <h3 className="font-editorial mt-4 text-xl font-normal">
-                      {track.category}
-                    </h3>
-                    <p
-                      className="mt-1.5 text-xs leading-relaxed"
-                      style={{
-                        color: isSelected
-                          ? 'var(--accent-on-strong)'
-                          : 'var(--muted)',
-                        opacity: isSelected ? 0.92 : 1,
+                        borderColor: isSelected
+                          ? '#e07b5a'
+                          : 'rgba(255,255,255,0.22)',
+                        backgroundColor: isSelected
+                          ? '#e07b5a'
+                          : 'rgba(20, 18, 16, 0.55)',
+                        color: isSelected ? '#141311' : '#f7f3ee',
                       }}
                     >
-                      {track.cardSummary}
-                    </p>
+                      <ArrowUpRight size={15} strokeWidth={1.8} />
+                    </span>
                   </div>
-
-                  <div className="relative z-10 mt-4 flex items-center gap-1.5 text-xs font-medium">
-                    {isSelected ? (
-                      <>
-                        <Check size={14} strokeWidth={2} />
-                        <span>Selected track</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Choose track</span>
-                        <ArrowRight
-                          size={13}
-                          strokeWidth={1.6}
-                          className="transition-transform group-hover:translate-x-1"
-                        />
-                      </>
-                    )}
-                  </div>
-                </motion.button>
-
-                {/* Mobile (< 768px): detail panel opens directly beneath the selected card */}
-                <div className="md:hidden">
-                  <AnimatePresence mode="wait">
-                    {isSelected && renderDetailPanel(track, 'mobile')}
-                  </AnimatePresence>
                 </div>
-              </div>
+              </motion.button>
             );
           })}
         </div>
 
-        {/* Tablet & Desktop (>= 768px): detail panel renders smoothly below the 2/3-col grid */}
-        <div className="hidden md:block">
+        {/* Interactive Detail + Exercise Demo Panel below track cards */}
+        <div>
           <AnimatePresence mode="wait">
-            {renderDetailPanel(selectedTrack, 'desktop')}
+            {renderDetailPanel(selectedTrack, 'main')}
           </AnimatePresence>
         </div>
       </div>

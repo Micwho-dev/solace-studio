@@ -1,13 +1,18 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Star } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
+import { setRedirectAfterLogin } from '../../lib/bodyTypeMatching';
 import { STUDIO_IMAGES } from '../../lib/images';
+import { TRAINING_TRACKS } from '../../lib/trainingTracks';
 import { EditorialImage } from '../ui/EditorialImage';
 import { BrandLogo } from '../ui/BrandLogo';
+import { CountUpNumber } from '../ui/CountUpNumber';
 
 const HERO_LINES = ['Move at', 'your own pace.'];
+
+const COACH_AVATAR_INITIALS = ['ST', 'EN', 'MV', 'CR', 'LC'];
 
 export function HeroSection() {
   const { user, isAdmin } = useAuth();
@@ -18,28 +23,34 @@ export function HeroSection() {
     target: containerRef,
     offset: ['start start', 'end start'],
   });
-  const imageY = useTransform(scrollYProgress, [0, 1], reduced ? [0, 0] : [0, 36]);
+  const imageY = useTransform(scrollYProgress, [0, 1], reduced ? [0, 0] : [0, 28]);
 
-  const primaryHref = user ? (isAdmin ? '/admin' : '/app') : '/signup';
+  const primaryHref = user ? (isAdmin ? '/admin' : '/app') : '/signup?redirect=%2Fapp%2Ftimetable';
   const primaryLabel = user ? 'Go to my dashboard' : 'Reserve a class';
+
+  const handleTrackChipClick = (trackId: string) => {
+    window.dispatchEvent(new CustomEvent('solace:select-track', { detail: { trackId } }));
+    const target = document.getElementById('classes');
+    target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  };
 
   return (
     <section
       ref={containerRef}
-      className="editorial-grain relative overflow-hidden border-b py-14 sm:py-20 lg:py-24"
+      className="editorial-grain relative border-b py-16 sm:py-24 lg:py-28"
       style={{ borderColor: 'var(--hairline)' }}
     >
-      {/* Slow-drifting organic warm gradient blob (disabled under reduced motion) */}
+      {/* Subtle organic terracotta aura */}
       <div
         aria-hidden="true"
-        className="hero-blob-drift pointer-events-none absolute -top-28 right-[-8%] h-[420px] w-[420px] rounded-full opacity-60 blur-3xl sm:h-[540px] sm:w-[540px]"
+        className="hero-blob-drift pointer-events-none absolute -top-24 right-[2%] h-[420px] w-[420px] rounded-full opacity-60 blur-3xl sm:h-[540px] sm:w-[540px]"
         style={{
           background:
-            'radial-gradient(circle, var(--accent-soft) 0%, transparent 70%)',
+            'radial-gradient(circle, rgba(224, 123, 90, 0.22) 0%, transparent 68%)',
         }}
       />
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
+      <div className="relative mx-auto grid max-w-[1200px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-7">
           <motion.div
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
@@ -57,7 +68,7 @@ export function HeroSection() {
               className="text-xs font-medium uppercase tracking-[0.18em]"
               style={{ color: 'var(--accent-ink)' }}
             >
-              Movement Studio · Manila
+              Movement Studio · City of Mati
             </span>
           </motion.div>
 
@@ -96,6 +107,7 @@ export function HeroSection() {
             to turn effort into lasting strength.
           </motion.p>
 
+          {/* CTA Buttons */}
           <motion.div
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14 }}
             animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
@@ -104,6 +116,9 @@ export function HeroSection() {
           >
             <Link
               to={primaryHref}
+              onClick={() => {
+                if (!user) setRedirectAfterLogin('/app/timetable');
+              }}
               className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-7 text-sm font-medium transition-transform hover:scale-[1.02] active:scale-[0.98]"
               style={{
                 backgroundColor: 'var(--accent-strong)',
@@ -126,42 +141,132 @@ export function HeroSection() {
             </a>
           </motion.div>
 
-          {/* Inspo-inspired studio stats strip */}
+          {/* Social-proof pill + Track jump chips */}
           <motion.div
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
             animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t pt-6"
-            style={{ borderColor: 'var(--hairline)' }}
+            transition={{ duration: 0.5, delay: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-6 space-y-4"
           >
-            <div>
-              <p className="font-editorial tabular-nums text-2xl font-normal">5+</p>
-              <p className="text-xs" style={{ color: 'var(--muted)' }}>
+            <div
+              className="inline-flex flex-wrap items-center gap-3 rounded-full border px-3.5 py-1.5"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--hairline)',
+              }}
+            >
+              <div className="flex -space-x-2" aria-hidden="true">
+                {COACH_AVATAR_INITIALS.map((init) => (
+                  <span
+                    key={init}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border text-[10px] font-semibold"
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'var(--bg)',
+                      color: 'var(--accent-ink)',
+                    }}
+                  >
+                    {init}
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-center gap-0.5" aria-hidden="true">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star
+                    key={i}
+                    size={12}
+                    fill="#e07b5a"
+                    strokeWidth={0}
+                    style={{ color: '#e07b5a' }}
+                  />
+                ))}
+              </div>
+              <span className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
+                5+ expert coaches
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2" aria-label="Jump to training track">
+              {TRAINING_TRACKS.map((track) => (
+                <button
+                  key={track.id}
+                  type="button"
+                  onClick={() => handleTrackChipClick(track.id)}
+                  className="inline-flex min-h-[34px] items-center rounded-full border px-3.5 text-xs font-medium transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a]"
+                  style={{
+                    backgroundColor: 'transparent',
+                    borderColor: 'var(--hairline)',
+                    color: 'var(--muted)',
+                  }}
+                >
+                  {track.category}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* Clean horizontal stats strip with count-up animation */}
+          <div
+            className="mt-10 grid max-w-lg grid-cols-3 divide-x rounded-2xl border py-4"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--hairline)',
+            }}
+          >
+            <div className="px-4 sm:px-5">
+              <p className="font-editorial tabular-nums text-2xl font-normal sm:text-3xl">
+                <CountUpNumber value={5} suffix="+" />
+              </p>
+              <p className="mt-0.5 text-[11px] uppercase tracking-[0.08em]" style={{ color: 'var(--muted)' }}>
                 Expert coaches
               </p>
             </div>
-            <div>
-              <p className="font-editorial tabular-nums text-2xl font-normal">6</p>
-              <p className="text-xs" style={{ color: 'var(--muted)' }}>
+            <div className="px-4 sm:px-5" style={{ borderColor: 'var(--hairline)' }}>
+              <p className="font-editorial tabular-nums text-2xl font-normal sm:text-3xl">
+                <CountUpNumber value={6} />
+              </p>
+              <p className="mt-0.5 text-[11px] uppercase tracking-[0.08em]" style={{ color: 'var(--muted)' }}>
                 Exercise tracks
               </p>
             </div>
-            <div>
-              <p className="font-editorial tabular-nums text-2xl font-normal">8–16</p>
-              <p className="text-xs" style={{ color: 'var(--muted)' }}>
+            <div className="px-4 sm:px-5" style={{ borderColor: 'var(--hairline)' }}>
+              <p className="font-editorial tabular-nums text-2xl font-normal sm:text-3xl">
+                <CountUpNumber value={8} />–<CountUpNumber value={16} />
+              </p>
+              <p className="mt-0.5 text-[11px] uppercase tracking-[0.08em]" style={{ color: 'var(--muted)' }}>
                 Small studio caps
               </p>
             </div>
-          </motion.div>
+          </div>
         </div>
 
-        <motion.div style={{ y: imageY }} className="lg:col-span-5">
-          <EditorialImage
-            image={STUDIO_IMAGES.hero}
-            priority
-            aspectClassName="aspect-[4/4.6]"
-            fallbackLabel="Move at your own pace."
+        {/* Hero photo with soft terracotta glow and subtle section-edge overlap */}
+        <motion.div
+          style={{ y: imageY }}
+          className="relative z-10 lg:col-span-5 lg:translate-y-10"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-4 -z-10 rounded-[2rem] opacity-70 blur-2xl"
+            style={{
+              background:
+                'radial-gradient(circle at 55% 45%, rgba(224, 123, 90, 0.28) 0%, transparent 72%)',
+            }}
           />
+          <div
+            className="overflow-hidden rounded-[1.75rem] border shadow-2xl"
+            style={{
+              borderColor: 'rgba(224, 123, 90, 0.28)',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.35)',
+            }}
+          >
+            <EditorialImage
+              image={STUDIO_IMAGES.hero}
+              priority
+              aspectClassName="aspect-[4/4.6]"
+              fallbackLabel="Move at your own pace."
+            />
+          </div>
         </motion.div>
       </div>
     </section>

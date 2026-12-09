@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Calendar } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
+import { setRedirectAfterLogin } from '../../lib/bodyTypeMatching';
 import type { ClassAvailability } from '../../lib/types';
 
 interface TimetablePreviewSectionProps {
@@ -25,15 +26,19 @@ export function TimetablePreviewSection({
 }: TimetablePreviewSectionProps) {
   const { user, isAdmin } = useAuth();
   const reduced = useReducedMotion();
-  const targetHref = user ? (isAdmin ? '/admin' : '/app/timetable') : '/signup';
+  const targetHref = user
+    ? isAdmin
+      ? '/admin'
+      : '/app/timetable'
+    : '/signup?redirect=%2Fapp%2Ftimetable';
 
   return (
     <section
       id="timetable"
-      className="border-b py-16 sm:py-24"
+      className="border-b py-24 sm:py-28"
       style={{ borderColor: 'var(--hairline)' }}
     >
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p
@@ -51,6 +56,9 @@ export function TimetablePreviewSection({
           </div>
           <Link
             to={targetHref}
+            onClick={() => {
+              if (!user) setRedirectAfterLogin('/app/timetable');
+            }}
             className="editorial-link inline-flex min-h-[44px] items-center gap-1.5 self-start text-sm font-medium sm:self-auto"
             style={{ color: 'var(--accent-ink)' }}
           >
@@ -145,16 +153,29 @@ export function TimetablePreviewSection({
                           ? 'Class full'
                           : `${item.spots_left} ${item.spots_left === 1 ? 'spot' : 'spots'} left`}
                       </span>
-                      <Link
-                        to={targetHref}
-                        className="inline-flex min-h-[40px] items-center rounded-full border px-4 text-xs font-medium transition-colors hover:border-[var(--accent)]"
-                        style={{
-                          borderColor: 'var(--hairline)',
-                          color: 'var(--ink)',
-                        }}
-                      >
-                        {user ? 'Book' : 'Join to book'}
-                      </Link>
+                      {(() => {
+                        const rowReserveTarget = `/app/timetable?category=${encodeURIComponent(item.category)}&class=${encodeURIComponent(item.class_id)}`;
+                        const rowHref = user
+                          ? isAdmin
+                            ? '/admin'
+                            : rowReserveTarget
+                          : `/signup?redirect=${encodeURIComponent(rowReserveTarget)}`;
+                        return (
+                          <Link
+                            to={rowHref}
+                            onClick={() => {
+                              if (!user) setRedirectAfterLogin(rowReserveTarget);
+                            }}
+                            className="inline-flex min-h-[40px] items-center rounded-full border px-4 text-xs font-medium transition-colors hover:border-[var(--accent)]"
+                            style={{
+                              borderColor: 'var(--hairline)',
+                              color: 'var(--ink)',
+                            }}
+                          >
+                            {user ? 'Book' : 'Join to book'}
+                          </Link>
+                        );
+                      })()}
                     </div>
                   </motion.div>
                 );

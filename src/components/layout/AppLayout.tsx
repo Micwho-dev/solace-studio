@@ -15,6 +15,9 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
+import { useTrainingProfile } from '../../lib/trainingProfileContext';
+import { BODY_TYPES } from '../../lib/bodyTypeMatching';
+import { setAdminMemberPreview } from '../auth/ProtectedRoute';
 import { BrandLogo } from '../ui/BrandLogo';
 import { ThemeToggle } from '../ui/ThemeToggle';
 
@@ -59,13 +62,23 @@ export function AppLayout({
   children,
 }: AppLayoutProps) {
   const { profile, isAdmin, signOut } = useAuth();
+  const { trainingProfile, openPersonalizeModal } = useTrainingProfile();
   const navigate = useNavigate();
   const reduced = useReducedMotion();
   const navItems = mode === 'admin' ? ADMIN_NAV : MEMBER_NAV;
+  const activeBuild = trainingProfile
+    ? BODY_TYPES.find((b) => b.id === trainingProfile.bodyType)
+    : null;
 
   async function handleSignOut() {
+    setAdminMemberPreview(false);
     navigate('/', { replace: true });
     await signOut();
+  }
+
+  function handleExitPreview() {
+    setAdminMemberPreview(false);
+    navigate('/admin');
   }
 
   return (
@@ -95,14 +108,25 @@ export function AppLayout({
           </div>
 
           <div className="flex items-center gap-2.5">
-            {isAdmin && (
-              <Link
-                to={mode === 'admin' ? '/app' : '/admin'}
-                className="inline-flex min-h-[40px] items-center rounded-full border px-3.5 text-xs font-medium transition-colors hover:border-[var(--accent)]"
+            {mode === 'member' && !isAdmin && (
+              <button
+                type="button"
+                onClick={() => openPersonalizeModal({ intent: 'edit', step: 1 })}
+                className="inline-flex min-h-[40px] items-center rounded-full border px-3 text-xs font-medium transition-colors hover:border-[var(--accent)] lg:hidden"
                 style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
               >
-                {mode === 'admin' ? 'Member view' : 'Admin console'}
-              </Link>
+                Edit my training profile
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={handleExitPreview}
+                className="inline-flex min-h-[40px] items-center rounded-full border px-3.5 text-xs font-medium transition-colors hover:border-[var(--accent)]"
+                style={{ borderColor: '#e07b5a', color: '#e07b5a' }}
+              >
+                Back to Admin Console
+              </button>
             )}
             <ThemeToggle />
             <button
@@ -136,6 +160,26 @@ export function AppLayout({
               <p className="truncate text-xs" style={{ color: 'var(--muted)' }}>
                 {profile?.email}
               </p>
+              {mode === 'member' && !isAdmin && (
+                <div
+                  className="mt-3 border-t pt-3"
+                  style={{ borderColor: 'var(--hairline)' }}
+                >
+                  {activeBuild && (
+                    <p className="text-[11px]" style={{ color: 'var(--muted)' }}>
+                      Build: <strong style={{ color: 'var(--ink)' }}>{activeBuild.label}</strong>
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openPersonalizeModal({ intent: 'edit', step: 1 })}
+                    className="mt-1 text-xs font-medium underline-offset-4 hover:underline"
+                    style={{ color: 'var(--accent-ink)' }}
+                  >
+                    Edit my training profile
+                  </button>
+                </div>
+              )}
             </div>
 
             <nav aria-label={`${mode} navigation`} className="space-y-1">
@@ -232,7 +276,34 @@ export function AppLayout({
             {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
           </div>
 
-          {children}
+          {/* Read-only Member Preview Banner when viewed by an Admin */}
+          {isAdmin && (
+            <div
+              role="status"
+              className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs"
+              style={{
+                backgroundColor: 'rgba(224, 123, 90, 0.12)',
+                borderColor: 'rgba(224, 123, 90, 0.45)',
+              }}
+            >
+              <span>
+                <strong>Member View Preview (Read-Only):</strong> Inspecting how SOLACE looks
+                for customers. Admin tools live in your console.
+              </span>
+              <button
+                type="button"
+                onClick={handleExitPreview}
+                className="font-semibold underline underline-offset-4"
+                style={{ color: '#e07b5a' }}
+              >
+                Return to Admin Console
+              </button>
+            </div>
+          )}
+
+          <div className={isAdmin ? 'pointer-events-none opacity-90' : undefined}>
+            {children}
+          </div>
         </main>
       </div>
 

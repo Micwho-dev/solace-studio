@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
@@ -186,6 +186,7 @@ interface ExerciseAccordionItemProps {
   onToggle: () => void;
   onNext: () => void;
   nextExerciseName: string | null;
+  defaultFigure?: FigureBody;
 }
 
 export function ExerciseAccordionItem({
@@ -195,9 +196,14 @@ export function ExerciseAccordionItem({
   onToggle,
   onNext,
   nextExerciseName,
+  defaultFigure = 'male',
 }: ExerciseAccordionItemProps) {
   const reduced = useReducedMotion();
-  const [figure, setFigure] = useState<FigureBody>('male');
+  const [figure, setFigure] = useState<FigureBody>(defaultFigure);
+
+  useEffect(() => {
+    setFigure(defaultFigure);
+  }, [defaultFigure]);
   const [execTab, setExecTab] = useState<'standard' | 'women'>('standard');
   const panelId = `exercise-panel-${exercise.id}`;
   const buttonId = `exercise-btn-${exercise.id}`;
@@ -296,7 +302,11 @@ export function ExerciseAccordionItem({
                   onFigureChange={handleFigureChange}
                 />
 
-                <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-3 sm:text-xs">
+                <div
+                  className={`grid gap-2 text-[11px] sm:text-xs ${
+                    exercise.tempo.trim() ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'
+                  }`}
+                >
                   <div
                     className="rounded-xl border px-2.5 py-2 sm:px-3"
                     style={{
@@ -314,25 +324,29 @@ export function ExerciseAccordionItem({
                       {exercise.sets} x {exercise.reps}
                     </p>
                   </div>
-                  <div
-                    className="rounded-xl border px-2.5 py-2 sm:px-3"
-                    style={{
-                      backgroundColor: 'var(--surface)',
-                      borderColor: 'var(--hairline)',
-                    }}
-                  >
-                    <p
-                      className="text-[10px] uppercase tracking-[0.1em]"
-                      style={{ color: 'var(--muted)' }}
+                  {exercise.tempo.trim() && (
+                    <div
+                      className="rounded-xl border px-2.5 py-2 sm:px-3"
+                      style={{
+                        backgroundColor: 'var(--surface)',
+                        borderColor: 'var(--hairline)',
+                      }}
                     >
-                      Tempo
-                    </p>
-                    <p className="tabular-nums mt-0.5 whitespace-nowrap font-medium">
-                      {exercise.tempo}
-                    </p>
-                  </div>
+                      <p
+                        className="text-[10px] uppercase tracking-[0.1em]"
+                        style={{ color: 'var(--muted)' }}
+                      >
+                        Tempo
+                      </p>
+                      <p className="tabular-nums mt-0.5 whitespace-nowrap font-medium">
+                        {exercise.tempo}
+                      </p>
+                    </div>
+                  )}
                   <div
-                    className="col-span-2 rounded-xl border px-2.5 py-2 sm:col-span-1 sm:px-3"
+                    className={`rounded-xl border px-2.5 py-2 sm:px-3 ${
+                      exercise.tempo.trim() ? 'col-span-2 sm:col-span-1' : ''
+                    }`}
                     style={{
                       backgroundColor: 'var(--surface)',
                       borderColor: 'var(--hairline)',
@@ -554,6 +568,20 @@ export function ExerciseAccordionItem({
                     ))}
                   </ul>
                 </div>
+
+                {exercise.safetyNote && (
+                  <p
+                    className="rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed"
+                    style={{
+                      backgroundColor: 'var(--surface)',
+                      borderColor: 'var(--hairline)',
+                      color: 'var(--muted)',
+                    }}
+                  >
+                    <strong style={{ color: 'var(--ink)' }}>Safety note:</strong>{' '}
+                    {exercise.safetyNote}
+                  </p>
+                )}
 
                 {/* Regression & Progression */}
                 <div className="grid gap-2.5 text-xs sm:grid-cols-2">

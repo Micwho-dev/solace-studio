@@ -212,12 +212,18 @@ export function classifyExercise(ex: WorkoutExercise): RigKind {
   if (n.includes('romanian deadlift') || id.includes('rdl')) return 'rdl';
   if (n.includes('cat-cow')) return 'cat_cow';
   if (n.includes('90/90')) return 'hip_9090';
-  if (n.includes('lunge') || n.includes('split squat') || n.includes('couch') || n.includes('greatest stretch'))
+  if (n.includes('dragon pose')) return 'yin_rest';
+  if (
+    n.includes('lunge') ||
+    n.includes('split squat') ||
+    n.includes('couch') ||
+    n.includes('greatest stretch')
+  )
     return 'lunge';
-  if (n.includes('squat') || n.includes('chair pose') || n.includes('ankle rock'))
+  if (n.includes('squat') || n.includes('chair pose') || n.includes('ankle'))
     return 'squat';
   if (n.includes('bench press')) return 'bench';
-  if (n.includes('overhead press')) return 'ohp';
+  if (n.includes('overhead press') || n.includes('shoulder press')) return 'ohp';
   if (n.includes('row') && !n.includes('rower')) return 'row';
   if (n.includes('pike push')) return 'pike_pushup';
   if (n.includes('dip')) return 'dip';
@@ -225,13 +231,17 @@ export function classifyExercise(ex: WorkoutExercise): RigKind {
   if (n.includes('frog stand')) return 'frog_stand';
   if (n.includes('planche')) return 'planche';
   if (n.includes('handstand')) return 'handstand';
-  if (n.includes('l-sit') || n.includes('hollow') || n.includes('dragon flag'))
-    return 'lsit';
-  if (n.includes('pull-up') || n.includes('pull up') || n.includes('muscle-up'))
+  if (n.includes('l-sit') || n.includes('hollow')) return 'lsit';
+  if (
+    n.includes('pull-up') ||
+    n.includes('pull up') ||
+    n.includes('dead hang')
+  )
     return 'pullup';
+  if (n.includes('plank to pike')) return 'plank_pike';
+  if (n.includes('plank') && !n.includes('plank-to-push')) return 'plank_pike';
   if (n.includes('push-up') || n.includes('push up') || n.includes('climber'))
     return 'pushup';
-  if (n.includes('plank to pike')) return 'plank_pike';
   if (
     n.includes('hundred') ||
     n.includes('roll-up') ||
@@ -338,7 +348,7 @@ export function evaluateClock(
   idx = Math.min(idx, phases.length - 1);
   const phase = phases[idx];
   const local = clamp((wrapped - acc) / phase.dur, 0, 1);
-  const eased = idx === 2 ? easeOut(local) : easeInOut(local);
+  const eased = easeInOut(local);
   const t = lerp(phase.from, phase.to, eased);
 
   return {
@@ -414,7 +424,7 @@ function getMuscleAnchor3D(m: AnatomicalMuscleId, pose: Pose3D): V3 {
     case 'chest':
       return add3(lerp3(pose.pelvis, pose.chest, 0.82), v3(0.06, 0, 0.07));
     case 'lats':
-      return add3(lerp3(pose.pelvis, pose.chest, 0.72), v3(0.11, 0, -0.05));
+      return add3(lerp3(pose.pelvis, pose.chest, 0.70), v3(0.02, 0, -0.14));
     case 'delts':
       return pose.rShoulder;
     case 'biceps':
@@ -1114,18 +1124,14 @@ function computeRawPose3D(
       const rHip = v3(BONE.hipHalf, pelvis.y, pelvis.z);
 
       const isTuck = nLower.includes('tuck');
-      const lKnee = isTuck
-        ? add3(lHip, v3(0, 0.26, -0.18))
-        : add3(lHip, mul3(torsoDir, BONE.thigh));
-      const rKnee = isTuck
-        ? add3(rHip, v3(0, 0.26, -0.18))
-        : add3(rHip, mul3(torsoDir, BONE.thigh));
-      const lAnkle = isTuck
-        ? add3(lKnee, v3(0, -0.18, -0.22))
-        : add3(lKnee, mul3(torsoDir, BONE.shin));
-      const rAnkle = isTuck
-        ? add3(rKnee, v3(0, -0.18, -0.22))
-        : add3(rKnee, mul3(torsoDir, BONE.shin));
+      const lKneeDir = isTuck ? norm3(v3(0, 0.82, -0.57)) : torsoDir;
+      const rKneeDir = lKneeDir;
+      const lShinDir = isTuck ? norm3(v3(0, -0.62, -0.78)) : torsoDir;
+      const rShinDir = lShinDir;
+      const lKnee = add3(lHip, mul3(lKneeDir, BONE.thigh));
+      const rKnee = add3(rHip, mul3(rKneeDir, BONE.thigh));
+      const lAnkle = add3(lKnee, mul3(lShinDir, BONE.shin));
+      const rAnkle = add3(rKnee, mul3(rShinDir, BONE.shin));
 
       const lArm = solveTwoBoneIK(lShoulder, lHand, BONE.upperArm, BONE.forearm, v3(-0.2, 0, -1));
       const rArm = solveTwoBoneIK(rShoulder, rHand, BONE.upperArm, BONE.forearm, v3(0.2, 0, -1));
@@ -1186,11 +1192,15 @@ function computeRawPose3D(
       const lArm = solveTwoBoneIK(lShoulder, lHand, BONE.upperArm, BONE.forearm, v3(-0.35, 0.25, -1));
       const rArm = solveTwoBoneIK(rShoulder, rHand, BONE.upperArm, BONE.forearm, v3(0.35, 0.25, -1));
 
-      // Knees flare wide and perch cleanly onto the triceps/elbows as feet lift off floor
-      const lKnee = lerp3(v3(-0.22, handY + 0.14, handZ - 0.14), add3(lArm.mid, v3(-0.04, 0.06, 0.02)), t);
-      const rKnee = lerp3(v3(0.22, handY + 0.14, handZ - 0.14), add3(rArm.mid, v3(0.04, 0.06, 0.02)), t);
-      const lAnkle = lerp3(v3(-0.14, handY + 0.03, handZ - 0.56), v3(-0.12, pelvis.y - 0.04, pelvis.z - 0.28), t);
-      const rAnkle = lerp3(v3(0.14, handY + 0.03, handZ - 0.56), v3(0.12, pelvis.y - 0.04, pelvis.z - 0.28), t);
+      // Knees flare wide and perch cleanly onto the triceps/elbows with full proportional limb lengths
+      const lKneeHint = lerp3(v3(-0.22, handY + 0.14, handZ - 0.14), add3(lArm.mid, v3(-0.04, 0.05, 0.01)), t);
+      const rKneeHint = lerp3(v3(0.22, handY + 0.14, handZ - 0.14), add3(rArm.mid, v3(0.04, 0.05, 0.01)), t);
+      const lKnee = add3(lHip, mul3(norm3(sub3(lKneeHint, lHip)), BONE.thigh));
+      const rKnee = add3(rHip, mul3(norm3(sub3(rKneeHint, rHip)), BONE.thigh));
+      const lAnkleHint = lerp3(v3(-0.14, handY + 0.03, handZ - 0.56), add3(lKnee, v3(0.02, -0.05, -0.38)), t);
+      const rAnkleHint = lerp3(v3(0.14, handY + 0.03, handZ - 0.56), add3(rKnee, v3(-0.02, -0.05, -0.38)), t);
+      const lAnkle = add3(lKnee, mul3(norm3(sub3(lAnkleHint, lKnee)), BONE.shin));
+      const rAnkle = add3(rKnee, mul3(norm3(sub3(rAnkleHint, rKnee)), BONE.shin));
 
       return {
         pelvis,
@@ -1245,18 +1255,18 @@ function computeRawPose3D(
       const rHip = v3(BONE.hipHalf, pelvis.y, pelvis.z);
 
       const isFullOrStraddle = nLower.includes('straddle') || nLower.includes('advanced');
-      const lKnee = isFullOrStraddle
-        ? add3(lHip, v3(-0.18, -0.02, -0.34))
-        : lerp3(v3(-0.18, 0.24, -0.08), v3(-0.14, 0.44, -0.10), t);
-      const rKnee = isFullOrStraddle
-        ? add3(rHip, v3(0.18, -0.02, -0.34))
-        : lerp3(v3(0.18, 0.24, -0.08), v3(0.14, 0.44, -0.10), t);
-      const lAnkle = isFullOrStraddle
-        ? add3(lKnee, v3(-0.14, -0.02, -0.34))
-        : lerp3(v3(-0.14, 0.10, -0.38), v3(-0.12, 0.36, -0.40), t);
-      const rAnkle = isFullOrStraddle
-        ? add3(rKnee, v3(0.14, -0.02, -0.34))
-        : lerp3(v3(0.14, 0.10, -0.38), v3(0.12, 0.36, -0.40), t);
+      const lThighDir = isFullOrStraddle
+        ? norm3(v3(-0.42, -0.05, -0.90))
+        : norm3(lerp3(v3(-0.2, 0.4, -0.85), v3(-0.1, 0.82, -0.56), t));
+      const rThighDir = v3(-lThighDir.x, lThighDir.y, lThighDir.z);
+      const lKnee = add3(lHip, mul3(lThighDir, BONE.thigh));
+      const rKnee = add3(rHip, mul3(rThighDir, BONE.thigh));
+      const lShinDir = isFullOrStraddle
+        ? norm3(v3(-0.36, -0.06, -0.93))
+        : norm3(lerp3(v3(0.1, -0.35, -0.93), v3(0.06, -0.58, -0.81), t));
+      const rShinDir = v3(-lShinDir.x, lShinDir.y, lShinDir.z);
+      const lAnkle = add3(lKnee, mul3(lShinDir, BONE.shin));
+      const rAnkle = add3(rKnee, mul3(rShinDir, BONE.shin));
 
       const lArm = solveTwoBoneIK(lShoulder, lHand, BONE.upperArm, BONE.forearm, v3(-0.3, 0, -1));
       const rArm = solveTwoBoneIK(rShoulder, rHand, BONE.upperArm, BONE.forearm, v3(0.3, 0, -1));
@@ -1331,35 +1341,47 @@ function computeRawPose3D(
         };
       }
 
-      const handY = 0.18;
-      const lift = lerp(0, 0.14, t);
-      const pelvis = v3(0, 0.20 + lift, 0);
-      const sp = buildSpineFromPelvis(pelvis, v3(0, 1, -0.05), v3(0, 0, 1));
-      const lHand = v3(-0.24, handY, 0.04);
-      const rHand = v3(0.24, handY, 0.04);
-      const lArm = solveTwoBoneIK(sp.lShoulder, lHand, BONE.upperArm, BONE.forearm, v3(-0.2, 0, -1));
-      const rArm = solveTwoBoneIK(sp.rShoulder, rHand, BONE.upperArm, BONE.forearm, v3(0.2, 0, -1));
+      const handY = 0.28;
+      const breath = Math.sin(cycle01 * Math.PI * 2) * 0.006 * t;
+      const lift = lerp(0, 0.08, t);
+      const pelvis = v3(0, 0.22 + lift + breath, 0);
+      const sp = buildSpineFromPelvis(pelvis, norm3(v3(0, 1, 0.02)), v3(0, -0.02, 1));
+      const lHand = v3(-0.24, handY, 0.02);
+      const rHand = v3(0.24, handY, 0.02);
+      const lArm = solveTwoBoneIK(sp.lShoulder, lHand, BONE.upperArm, BONE.forearm, v3(-0.18, 0, -1));
+      const rArm = solveTwoBoneIK(sp.rShoulder, rHand, BONE.upperArm, BONE.forearm, v3(0.18, 0, -1));
 
-      const isTuck = nLower.includes('tuck');
-      const legRaise = lerp(0.08, pelvis.y, t);
-      const lKnee = isTuck
-        ? lerp3(v3(-0.11, 0.24, 0.32), v3(-0.11, legRaise + 0.06, 0.34), t)
-        : lerp3(v3(-0.11, 0.20, 0.36), v3(-0.11, legRaise + 0.02, 0.41), t);
-      const rKnee = v3(-lKnee.x, lKnee.y, lKnee.z);
-      const lAnkle = isTuck
-        ? lerp3(v3(-0.11, 0.06, 0.42), v3(-0.11, legRaise - 0.10, 0.46), t)
-        : lerp3(v3(-0.11, 0.06, 0.68), v3(-0.11, legRaise + 0.03, 0.80), t);
-      const rAnkle = v3(-lAnkle.x, lAnkle.y, lAnkle.z);
+      // Textbook L-Sit on tall parallettes: straight locked arms, upright torso, legs extended 90-deg forward
+      const lAnkleTarget = lerp3(
+        v3(-0.10, 0.10, 0.76),
+        v3(-0.10, pelvis.y + 0.03 + breath, 0.80),
+        t
+      );
+      const rAnkleTarget = v3(-lAnkleTarget.x, lAnkleTarget.y, lAnkleTarget.z);
+      const lLeg = solveTwoBoneIK(
+        sp.lHip,
+        lAnkleTarget,
+        BONE.thigh,
+        BONE.shin,
+        v3(-0.02, 1, 0.15)
+      );
+      const rLeg = solveTwoBoneIK(
+        sp.rHip,
+        rAnkleTarget,
+        BONE.thigh,
+        BONE.shin,
+        v3(0.02, 1, 0.15)
+      );
 
       return {
         ...sp,
         pelvis,
-        lKnee,
-        rKnee,
-        lAnkle,
-        rAnkle,
-        lToe: add3(lAnkle, v3(0, 0.08, 0.08)),
-        rToe: add3(rAnkle, v3(0, 0.08, 0.08)),
+        lKnee: lLeg.mid,
+        rKnee: rLeg.mid,
+        lAnkle: lLeg.end,
+        rAnkle: rLeg.end,
+        lToe: add3(lLeg.end, v3(0, 0.10, 0.04)),
+        rToe: add3(rLeg.end, v3(0, 0.10, 0.04)),
         lElbow: lArm.mid,
         rElbow: rArm.mid,
         lHand: lArm.end,
@@ -1367,11 +1389,11 @@ function computeRawPose3D(
         activeMuscles: ['abs', 'quads'],
         muscleOpacity: mOpacity,
         prop: 'parallettes',
-        propPos: v3(0, handY, 0.04),
-        guide: [v3(0, pelvis.y, 0), v3(0, pelvis.y, 0.8)],
-        mistakeLabel: 'Depress shoulders away from ears',
-        muscleBadgeText: 'Abs · Hip Flexors · Parallettes',
-        focusTarget: v3(0, 0.44, 0.16),
+        propPos: v3(0, handY, 0.02),
+        guide: [sp.lHip, lLeg.end],
+        mistakeLabel: 'Depress shoulders · lock knees straight',
+        muscleBadgeText: 'L-Sit · Anterior Core & Quads',
+        focusTarget: v3(0, 0.44, 0.24),
       };
     }
 
@@ -1489,10 +1511,10 @@ function computeRawPose3D(
       const lExt = nLower.includes('stretch') || nLower.includes('criss') ? clamp(0.5 + 0.5 * alt, 0, 1) : t;
       const rExt = nLower.includes('stretch') || nLower.includes('criss') ? clamp(0.5 - 0.5 * alt, 0, 1) : t;
 
-      const lKnee = lerp3(v3(-0.11, 0.42, 0.18), v3(-0.11, 0.32, 0.38), lExt);
-      const rKnee = lerp3(v3(0.11, 0.42, 0.18), v3(0.11, 0.32, 0.38), rExt);
-      const lAnkle = lerp3(v3(-0.11, 0.42, 0.54), v3(-0.11, 0.44, 0.72), lExt);
-      const rAnkle = lerp3(v3(0.11, 0.42, 0.54), v3(0.11, 0.44, 0.72), rExt);
+      const lAnkleTarget = lerp3(v3(-0.11, 0.40, 0.56), v3(-0.11, 0.34, 0.77), lExt);
+      const rAnkleTarget = lerp3(v3(0.11, 0.40, 0.56), v3(0.11, 0.34, 0.77), rExt);
+      const lLeg = solveTwoBoneIK(sp.lHip, lAnkleTarget, BONE.thigh, BONE.shin, v3(0, 1, 0.3));
+      const rLeg = solveTwoBoneIK(sp.rHip, rAnkleTarget, BONE.thigh, BONE.shin, v3(0, 1, 0.3));
 
       const pump = Math.sin(cycle01 * Math.PI * 10) * 0.05;
       const lHand = add3(sp.lShoulder, v3(-0.04, -0.12 + pump, 0.42));
@@ -1501,12 +1523,12 @@ function computeRawPose3D(
       return {
         ...sp,
         pelvis,
-        lKnee,
-        rKnee,
-        lAnkle,
-        rAnkle,
-        lToe: add3(lAnkle, v3(0, 0.08, 0.09)),
-        rToe: add3(rAnkle, v3(0, 0.08, 0.09)),
+        lKnee: lLeg.mid,
+        rKnee: rLeg.mid,
+        lAnkle: lLeg.end,
+        rAnkle: rLeg.end,
+        lToe: add3(lLeg.end, v3(0, 0.06, 0.10)),
+        rToe: add3(rLeg.end, v3(0, 0.06, 0.10)),
         lElbow: lerp3(sp.lShoulder, lHand, 0.52),
         rElbow: lerp3(sp.rShoulder, rHand, 0.52),
         lHand,

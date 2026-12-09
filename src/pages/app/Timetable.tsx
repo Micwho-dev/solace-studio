@@ -6,6 +6,12 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import {
+  getCancellationCutoffInfo,
+  getManilaNowParts,
+  SITE,
+  validateClassTimeBounds,
+} from '../../lib/siteConfig';
+import {
   evaluateMemberPlan,
   isWithinCancelCutoff,
   useDebouncedValue,
@@ -267,7 +273,11 @@ export function TimetablePage() {
       );
     }
     setJustReservedIds((p) => ({ ...p, [item.schedule_id]: true }));
-    showToast(`Reserved spot for ${item.title}.`, 'success');
+    const cutoffInfo = getCancellationCutoffInfo(item.starts_at, 2, SITE.hours);
+    showToast(
+      `Reserved spot for ${item.title}. Cancel free until ${cutoffInfo.cutoffLabel}.`,
+      'success'
+    );
   }
 
   async function handleCancel(item: ClassAvailability) {
@@ -556,6 +566,14 @@ export function TimetablePage() {
                 existingBooking?.status === 'booked' ||
                 existingBooking?.status === 'attended';
               const isPast = startDate.getTime() <= Date.now();
+              const manilaStart = getManilaNowParts(startDate.getTime());
+              const hoursCheck = validateClassTimeBounds(
+                manilaStart.time12h,
+                item.duration_minutes,
+                manilaStart.dateStr,
+                SITE.hours
+              );
+              const cutoffInfo = getCancellationCutoffInfo(item.starts_at, 2, SITE.hours);
 
               return (
                 <motion.div
@@ -622,7 +640,9 @@ export function TimetablePage() {
                     isBooked={isBooked}
                     isFull={item.spots_left <= 0}
                     isPast={isPast}
-                    isCancelledSchedule={item.status !== 'scheduled'}
+                    isCancelledSchedule={item.status !== 'scheduled' || !hoursCheck.valid}
+                    outsideHoursReason={!hoursCheck.valid ? hoursCheck.reason : null}
+                    cancelCutoffLabel={cutoffInfo.cutoffLabel}
                     inCancelCutoff={
                       profile?.role !== 'admin' && isWithinCancelCutoff(item.starts_at)
                     }

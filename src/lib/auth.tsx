@@ -20,6 +20,7 @@ interface AuthContextValue {
   session: Session | null;
   user: User | null;
   profile: Profile | null;
+  isLoggedIn: boolean;
   loading: boolean;
   isAdmin: boolean;
   signIn: (
@@ -168,6 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user: session?.user ?? null,
       profile,
+      isLoggedIn: Boolean(session?.user && profile),
       loading,
       isAdmin: profile?.role === 'admin',
       signIn,

@@ -1,264 +1,729 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Loader2, Pencil, Search } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { useMemo, useState, type FormEvent } from 'react';
+import {
+  ArrowUpDown,
+  Download,
+  Eye,
+  Plus,
+  Search,
+  Snowflake,
+  X,
+} from 'lucide-react';
+import { AdminLayout } from '../../components/layout/AdminLayout';
+import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
+import { useAdminStore } from '../../lib/adminStoreContext';
+import {
+  downloadCsv,
+  type AdminMember,
+  type MemberStatus,
+} from '../../lib/adminMockData';
 import { useToast } from '../../lib/toast';
-import { useDebouncedValue } from '../../lib/hooks';
-import type { MembershipPlan, Profile } from '../../lib/types';
-import { AppLayout } from '../../components/layout/AppLayout';
-import { Modal } from '../../components/ui/Modal';
+
+const PAGE_SIZE = 10;
 
 export function AdminMembersPage() {
+  const {
+    members,
+    plans,
+    bookings,
+    payments,
+    addMember,
+    updateMember,
+    toggleFreezeMember,
+    extendMemberPlan,
+    cancelMemberPlan,
+    addMemberNote,
+  } = useAdminStore();
   const { showToast } = useToast();
-  const [members, setMembers] = useState<Profile[]>([]);
-  const [plans, setPlans] = useState<MembershipPlan[]>([]);
-  const [loading, setLoading] = useState(true);
+
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebouncedValue(search.trim(), 260);
-  const [roleFilter, setRoleFilter] = useState<'all' | 'user' | 'admin'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | MemberStatus>('all');
+  const [planFilter, setPlanFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<'name' | 'joinDate' | 'classesUsed'>('joinDate');
+  const [sortAsc, setSortAsc] = useState(false);
+  const [page, setPage] = useState(1);
 
-  const [editing, setEditing] = useState<Profile | null>(null);
-  const [planId, setPlanId] = useState('');
-  const [startedOn, setStartedOn] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [drawerMemberId, setDrawerMemberId] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
 
-  useEffect(() => {
-    supabase
-      .from('membership_plans')
-      .select('*')
-      .order('price_php')
-      .then(({ data }) => {
-        if (data) setPlans(data as MembershipPlan[]);
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [editingMember, setEditingMember] = useState<AdminMember | null>(null);
+  const [formName, setFormName] = useState('');
+  const [formEmail, setFormEmail] = useState('');
+  const [formPhone, setFormPhone] = useState('');
+  const [formPlanId, setFormPlanId] = useState(plans[1]?.id ?? 'plan-starter4');
+
+  const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return members
+      .filter((m) => {
+        if (statusFilter !== 'all' && m.status !== statusFilter) return false;
+        if (planFilter !== 'all' && m.planId !== planFilter) return false;
+        if (
+          q &&
+          !m.name.toLowerCase().includes(q) &&
+          !m.email.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const cmp =
+          sortBy === 'classesUsed'
+            ? a.classesUsed - b.classesUsed
+            : a[sortBy].localeCompare(b[sortBy]);
+        return sortAsc ? cmp : -cmp;
       });
-  }, []);
+  }, [members, search, statusFilter, planFilter, sortBy, sortAsc]);
 
-  const loadMembers = useCallback(async () => {
-    setLoading(true);
-    let query = supabase
-      .from('profiles')
-      .select('*, membership_plans(*)')
-      .order('created_at', { ascending: false });
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-    if (roleFilter !== 'all') query = query.eq('role', roleFilter);
-    if (debouncedSearch) {
-      query = query.or(
-        `full_name.ilike.%${debouncedSearch}%,email.ilike.%${debouncedSearch}%`
-      );
-    }
+  const drawerMember = members.find((m) => m.id === drawerMemberId) ?? null;
 
-    const { data, error } = await query;
-    if (error) {
-      showToast(error.message, 'error');
-    } else {
-      setMembers((data ?? []) as Profile[]);
-    }
-    setLoading(false);
-  }, [roleFilter, debouncedSearch, showToast]);
-
-  useEffect(() => {
-    void loadMembers();
-  }, [loadMembers]);
-
-  function openEdit(member: Profile) {
-    setEditing(member);
-    setPlanId(member.membership_plan_id ?? '');
-    setStartedOn(
-      member.membership_started_on ?? new Date().toISOString().slice(0, 10)
-    );
+  function openAddModal() {
+    setEditingMember(null);
+    setFormName('');
+    setFormEmail('');
+    setFormPhone('+63 917 ');
+    setFormPlanId(plans[1]?.id ?? 'plan-starter4');
+    setAddModalOpen(true);
   }
 
-  async function handleSave(e: FormEvent) {
+  function openEditModal(m: AdminMember) {
+    setEditingMember(m);
+    setFormName(m.name);
+    setFormEmail(m.email);
+    setFormPhone(m.phone);
+    setFormPlanId(m.planId);
+    setAddModalOpen(true);
+  }
+
+  function handleSaveMemberForm(e: FormEvent) {
     e.preventDefault();
-    if (!editing) return;
-
-    setSaving(true);
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        membership_plan_id: planId || null,
-        membership_started_on: planId ? startedOn || null : null,
-      })
-      .eq('id', editing.id);
-
-    setSaving(false);
-
-    if (error) {
-      showToast(error.message, 'error');
-      return;
+    const chosenPlan = plans.find((p) => p.id === formPlanId) ?? plans[1];
+    if (editingMember) {
+      updateMember(editingMember.id, {
+        name: formName.trim(),
+        email: formEmail.trim(),
+        phone: formPhone.trim(),
+        planId: chosenPlan.id,
+        planName: chosenPlan.name,
+        classesLimit: chosenPlan.classesPerPeriod,
+      });
+      showToast(`Updated member ${formName.trim()}.`, 'success');
+    } else {
+      const today = new Date().toISOString().slice(0, 10);
+      addMember({
+        name: formName.trim(),
+        email: formEmail.trim(),
+        phone: formPhone.trim(),
+        planId: chosenPlan.id,
+        planName: chosenPlan.name,
+        status: 'Active',
+        classesUsed: 0,
+        classesLimit: chosenPlan.classesPerPeriod,
+        joinDate: today,
+        lastVisit: 'Never',
+        expiresOn: new Date(Date.now() + chosenPlan.durationDays * 86400000)
+          .toISOString()
+          .slice(0, 10),
+        trainingProfile: {
+          bodyType: 'athletic',
+          goals: ['build-strength'],
+          level: 'Beginner',
+        },
+        notes: [],
+      });
+      showToast(`Added ${formName.trim()} to studio roster.`, 'success');
     }
+    setAddModalOpen(false);
+  }
 
-    setEditing(null);
-    showToast('Member plan updated.', 'success');
-    await loadMembers();
+  function handleExportCsv() {
+    downloadCsv(
+      'solace-members.csv',
+      ['Name', 'Email', 'Plan', 'Status', 'Classes Used', 'Limit', 'Join Date', 'Last Visit'],
+      filtered.map((m) => [
+        m.name,
+        m.email,
+        m.planName,
+        m.status,
+        m.classesUsed,
+        m.classesLimit ?? 'Unlimited',
+        m.joinDate,
+        m.lastVisit,
+      ])
+    );
+    showToast(`Exported ${filtered.length} members to CSV.`, 'success');
+  }
+
+  function toggleSort(col: 'name' | 'joinDate' | 'classesUsed') {
+    if (sortBy === col) setSortAsc((s) => !s);
+    else {
+      setSortBy(col);
+      setSortAsc(true);
+    }
   }
 
   return (
-    <AppLayout
-      mode="admin"
+    <AdminLayout
       title="Members"
-      subtitle="View member profiles and update assigned membership plans."
+      subtitle={`${members.length} registered studio members across SOLACE plans.`}
+      actions={
+        <>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-4 text-xs font-medium"
+            style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+          >
+            <Download size={14} />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-5 text-xs font-medium"
+            style={{
+              backgroundColor: 'var(--accent-strong)',
+              color: 'var(--accent-on-strong)',
+            }}
+          >
+            <Plus size={14} />
+            Add member
+          </button>
+        </>
+      }
     >
-      <div
-        className="theme-surface mb-5 grid gap-3 rounded-[var(--radius-card)] border p-4 sm:grid-cols-2"
-        style={{ boxShadow: 'var(--shadow-card)' }}
-      >
-        <div className="relative">
+      {/* Search + Filters */}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[220px] flex-1">
           <Search
-            size={16}
-            strokeWidth={1.5}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
+            size={15}
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2"
             style={{ color: 'var(--muted)' }}
           />
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name or email…"
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search by member name or email…"
             aria-label="Search members"
-            className="min-h-[44px] w-full rounded-xl border pl-10 pr-3 text-sm"
+            className="min-h-[42px] w-full rounded-full border pr-4 pl-9 text-sm"
             style={{
-              backgroundColor: 'var(--bg)',
+              backgroundColor: 'var(--surface)',
               borderColor: 'var(--hairline)',
               color: 'var(--ink)',
             }}
           />
         </div>
+
         <select
-          aria-label="Filter by role"
-          value={roleFilter}
-          onChange={(e) =>
-            setRoleFilter(e.target.value as 'all' | 'user' | 'admin')
-          }
-          className="min-h-[44px] rounded-xl border px-3 text-sm"
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as 'all' | MemberStatus);
+            setPage(1);
+          }}
+          aria-label="Filter by member status"
+          className="min-h-[42px] rounded-full border px-4 text-xs font-medium"
           style={{
-            backgroundColor: 'var(--bg)',
+            backgroundColor: 'var(--surface)',
             borderColor: 'var(--hairline)',
             color: 'var(--ink)',
           }}
         >
-          <option value="all">All roles</option>
-          <option value="user">Members (user)</option>
-          <option value="admin">Staff (admin)</option>
+          <option value="all">All statuses</option>
+          <option value="Active">Active</option>
+          <option value="Expiring">Expiring</option>
+          <option value="Expired">Expired</option>
+          <option value="Frozen">Frozen</option>
+          <option value="Not activated">Not activated</option>
+        </select>
+
+        <select
+          value={planFilter}
+          onChange={(e) => {
+            setPlanFilter(e.target.value);
+            setPage(1);
+          }}
+          aria-label="Filter by plan"
+          className="min-h-[42px] rounded-full border px-4 text-xs font-medium"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: 'var(--hairline)',
+            color: 'var(--ink)',
+          }}
+        >
+          <option value="all">All plans</option>
+          {plans.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
         </select>
       </div>
 
+      {/* Responsive Members Table */}
       <div
         className="theme-surface overflow-hidden rounded-[var(--radius-card)] border"
         style={{ boxShadow: 'var(--shadow-card)' }}
       >
-        {loading ? (
-          <div className="space-y-3 p-5">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="skeleton-shimmer h-14 w-full rounded-xl" />
-            ))}
-          </div>
-        ) : members.length === 0 ? (
-          <p className="p-8 text-center text-sm" style={{ color: 'var(--muted)' }}>
-            No matching profiles found.
-          </p>
-        ) : (
-          <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
-            {members.map((m) => (
-              <div
-                key={m.id}
-                className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center"
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] text-left text-sm">
+            <thead>
+              <tr
+                className="border-b text-[11px] font-medium uppercase tracking-[0.12em]"
+                style={{ borderColor: 'var(--hairline)', color: 'var(--muted)' }}
               >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-editorial text-lg font-normal">
-                      {m.full_name}
-                    </h2>
-                    <span
-                      className="rounded-full border px-2.5 py-0.5 text-[11px] uppercase"
-                      style={{ borderColor: 'var(--hairline)', color: 'var(--muted)' }}
-                    >
-                      {m.role}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
-                    {m.email} ·{' '}
-                    {m.membership_plans
-                      ? `${m.membership_plans.name} (started ${m.membership_started_on ?? '—'})`
-                      : 'No active plan'}
-                  </p>
-                </div>
+                <th className="px-4 py-3.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('name')}
+                    className="inline-flex items-center gap-1"
+                  >
+                    Name <ArrowUpDown size={12} />
+                  </button>
+                </th>
+                <th className="px-4 py-3.5">Email</th>
+                <th className="px-4 py-3.5">Plan</th>
+                <th className="px-4 py-3.5">Status</th>
+                <th className="px-4 py-3.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('classesUsed')}
+                    className="inline-flex items-center gap-1"
+                  >
+                    Classes <ArrowUpDown size={12} />
+                  </button>
+                </th>
+                <th className="px-4 py-3.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('joinDate')}
+                    className="inline-flex items-center gap-1"
+                  >
+                    Joined <ArrowUpDown size={12} />
+                  </button>
+                </th>
+                <th className="px-4 py-3.5">Last visit</th>
+                <th className="px-4 py-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
+              {pageRows.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-6 py-12 text-center text-sm" style={{ color: 'var(--muted)' }}>
+                    No members match these filters.
+                  </td>
+                </tr>
+              ) : (
+                pageRows.map((m) => (
+                  <tr key={m.id} className="hover:bg-white/[0.02]">
+                    <td className="px-4 py-3.5 font-medium">{m.name}</td>
+                    <td className="px-4 py-3.5 text-xs" style={{ color: 'var(--muted)' }}>
+                      {m.email}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs">{m.planName}</td>
+                    <td className="px-4 py-3.5">
+                      <span
+                        className="rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                        style={{
+                          borderColor:
+                            m.status === 'Expired'
+                              ? 'var(--danger)'
+                              : m.status === 'Expiring' || m.status === 'Not activated'
+                                ? '#e07b5a'
+                                : 'var(--hairline)',
+                          color:
+                            m.status === 'Expired'
+                              ? 'var(--danger)'
+                              : m.status === 'Expiring' || m.status === 'Not activated'
+                                ? '#e07b5a'
+                                : m.status === 'Frozen'
+                                  ? 'var(--muted)'
+                                  : 'var(--success)',
+                        }}
+                      >
+                        {m.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 tabular-nums text-xs">
+                      {m.classesLimit === null
+                        ? `${m.classesUsed} used · Unlim`
+                        : `${m.classesUsed}/${m.classesLimit} (${Math.max(0, m.classesLimit - m.classesUsed)} left)`}
+                    </td>
+                    <td className="px-4 py-3.5 tabular-nums text-xs" style={{ color: 'var(--muted)' }}>
+                      {m.joinDate}
+                    </td>
+                    <td className="px-4 py-3.5 tabular-nums text-xs" style={{ color: 'var(--muted)' }}>
+                      {m.lastVisit}
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setDrawerMemberId(m.id)}
+                          aria-label={`View profile for ${m.name}`}
+                          className="inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium hover:border-[#e07b5a]"
+                          style={{ borderColor: 'var(--hairline)' }}
+                        >
+                          <Eye size={12} /> View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(m)}
+                          className="inline-flex h-8 items-center rounded-full border px-2.5 text-[11px] font-medium hover:border-[#e07b5a]"
+                          style={{ borderColor: 'var(--hairline)' }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            toggleFreezeMember(m.id);
+                            showToast(
+                              m.status === 'Frozen'
+                                ? `${m.name} unfrozen.`
+                                : `${m.name} frozen.`,
+                              'info'
+                            );
+                          }}
+                          className="inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium hover:border-[#e07b5a]"
+                          style={{ borderColor: 'var(--hairline)' }}
+                        >
+                          <Snowflake size={12} />
+                          {m.status === 'Frozen' ? 'Unfreeze' : 'Freeze'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            extendMemberPlan(m.id, 30);
+                            showToast(`Extended ${m.name} by 30 days.`, 'success');
+                          }}
+                          className="inline-flex h-8 items-center rounded-full border px-2.5 text-[11px] font-medium hover:border-[#e07b5a]"
+                          style={{ borderColor: 'var(--hairline)' }}
+                        >
+                          +30d
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCancelTargetId(m.id)}
+                          className="inline-flex h-8 items-center rounded-full border px-2.5 text-[11px] font-medium"
+                          style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
 
-                <button
-                  type="button"
-                  onClick={() => openEdit(m)}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-4 text-xs font-medium transition-colors hover:border-[var(--accent)]"
-                  style={{ borderColor: 'var(--hairline)' }}
-                >
-                  <Pencil size={14} strokeWidth={1.5} />
-                  Change plan
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <Modal
-        open={Boolean(editing)}
-        title={`Update plan — ${editing?.full_name ?? ''}`}
-        onClose={() => setEditing(null)}
-      >
-        <form onSubmit={handleSave} className="space-y-4">
-          <div>
-            <label htmlFor="member-plan" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
-              Membership plan
-            </label>
-            <select
-              id="member-plan"
-              value={planId}
-              onChange={(e) => setPlanId(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border px-3 text-sm"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--hairline)', color: 'var(--ink)' }}
-            >
-              <option value="">No plan</option>
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.is_active ? 'active' : 'inactive'})
-                </option>
-              ))}
-            </select>
-          </div>
-          {planId && (
-            <div>
-              <label htmlFor="member-start" className="mb-1 block text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
-                Membership start date
-              </label>
-              <input
-                id="member-start"
-                type="date"
-                value={startedOn}
-                onChange={(e) => setStartedOn(e.target.value)}
-                required
-                className="min-h-[44px] w-full rounded-xl border px-3 text-sm"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--hairline)', color: 'var(--ink)' }}
-              />
-            </div>
-          )}
-          <div className="flex justify-end gap-2 pt-2">
+        {/* Pagination */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-xs"
+          style={{ borderColor: 'var(--hairline)', color: 'var(--muted)' }}
+        >
+          <span>
+            Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of{' '}
+            {filtered.length}
+          </span>
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setEditing(null)}
-              className="min-h-[44px] rounded-full border px-5 text-sm font-medium"
-              style={{ borderColor: 'var(--hairline)' }}
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="min-h-[34px] rounded-full border px-3 disabled:opacity-40"
+              style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
             >
-              Cancel
+              Prev
             </button>
+            <span className="tabular-nums">
+              Page {safePage} of {totalPages}
+            </span>
             <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 text-sm font-medium disabled:opacity-60"
-              style={{ backgroundColor: 'var(--accent-strong)', color: 'var(--accent-on-strong)' }}
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="min-h-[34px] rounded-full border px-3 disabled:opacity-40"
+              style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
             >
-              {saving && <Loader2 size={15} className="animate-spin" />}
-              Save plan
+              Next
             </button>
           </div>
-        </form>
-      </Modal>
-    </AppLayout>
+        </div>
+      </div>
+
+      {/* Member Detail Drawer */}
+      {drawerMember && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${drawerMember.name} detail drawer`}
+        >
+          <div
+            className="theme-surface flex h-full w-full max-w-lg flex-col overflow-y-auto border-l p-6"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--hairline)' }}
+          >
+            <div className="flex items-start justify-between border-b pb-4" style={{ borderColor: 'var(--hairline)' }}>
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.14em]" style={{ color: '#e07b5a' }}>
+                  Member Profile
+                </p>
+                <h2 className="font-editorial mt-1 text-2xl font-normal">
+                  {drawerMember.name}
+                </h2>
+                <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                  {drawerMember.email} · {drawerMember.phone}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerMemberId(null)}
+                aria-label="Close member drawer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border"
+                style={{ borderColor: 'var(--hairline)' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-5 text-sm">
+              {/* Read-only Training Profile Summary */}
+              <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--hairline)' }}>
+                <p className="text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+                  Member Training Profile
+                </p>
+                <p className="mt-2">
+                  Build: <strong className="capitalize">{drawerMember.trainingProfile.bodyType}</strong> · Level:{' '}
+                  <strong>{drawerMember.trainingProfile.level}</strong>
+                </p>
+                <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
+                  Goals: {drawerMember.trainingProfile.goals.join(', ')}
+                </p>
+              </div>
+
+              {/* Attendance History */}
+              <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--hairline)' }}>
+                <p className="text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+                  Recent Attendance
+                </p>
+                <div className="mt-2 space-y-2 text-xs">
+                  {bookings
+                    .filter((b) => b.memberId === drawerMember.id)
+                    .slice(0, 4)
+                    .map((b) => (
+                      <div key={b.id} className="flex justify-between">
+                        <span>{b.classTitle} ({b.dateTimeLabel})</span>
+                        <span style={{ color: '#e07b5a' }}>{b.status}</span>
+                      </div>
+                    ))}
+                </div>
+              </div>
+
+              {/* Payments */}
+              <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--hairline)' }}>
+                <p className="text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+                  Payments
+                </p>
+                <div className="mt-2 space-y-1.5 text-xs">
+                  {payments
+                    .filter((p) => p.memberId === drawerMember.id)
+                    .map((p) => (
+                      <div key={p.id} className="flex justify-between">
+                        <span>{p.date} · {p.planName} ({p.method})</span>
+                        <span className="tabular-nums">
+                          ₱{p.amountPhp.toLocaleString('en-PH')} · {p.status}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              </div>
+
+              {/* Staff Notes */}
+              <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--hairline)' }}>
+                <p className="text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--muted)' }}>
+                  Staff Notes
+                </p>
+                <div className="mt-2 space-y-1.5 text-xs" style={{ color: 'var(--muted)' }}>
+                  {drawerMember.notes.length === 0 ? (
+                    <p>No notes yet.</p>
+                  ) : (
+                    drawerMember.notes.map((n, i) => <p key={i}>• {n}</p>)
+                  )}
+                </div>
+                <div className="mt-3 flex gap-2">
+                  <input
+                    type="text"
+                    value={noteDraft}
+                    onChange={(e) => setNoteDraft(e.target.value)}
+                    placeholder="Add staff note…"
+                    className="min-h-[38px] flex-1 rounded-xl border px-3 text-xs"
+                    style={{
+                      backgroundColor: 'var(--surface)',
+                      borderColor: 'var(--hairline)',
+                      color: 'var(--ink)',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!noteDraft.trim()) return;
+                      addMemberNote(drawerMember.id, noteDraft);
+                      setNoteDraft('');
+                      showToast('Note added to member profile.', 'success');
+                    }}
+                    className="min-h-[38px] rounded-full px-4 text-xs font-medium"
+                    style={{
+                      backgroundColor: 'var(--accent-strong)',
+                      color: 'var(--accent-on-strong)',
+                    }}
+                  >
+                    Add note
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Member Modal */}
+      {addModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingMember ? 'Edit member' : 'Add member'}
+        >
+          <form
+            onSubmit={handleSaveMemberForm}
+            className="theme-surface w-full max-w-md space-y-4 rounded-[var(--radius-card)] border p-6"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--hairline)' }}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-editorial text-xl font-normal">
+                {editingMember ? 'Edit member' : 'Add member'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setAddModalOpen(false)}
+                aria-label="Close member form"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border"
+                style={{ borderColor: 'var(--hairline)' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium uppercase tracking-[0.1em]" style={{ color: 'var(--muted)' }}>
+                Full name
+              </label>
+              <input
+                type="text"
+                required
+                value={formName}
+                onChange={(e) => setFormName(e.target.value)}
+                className="mt-1 min-h-[42px] w-full rounded-xl border px-3 text-sm"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium uppercase tracking-[0.1em]" style={{ color: 'var(--muted)' }}>
+                Email
+              </label>
+              <input
+                type="email"
+                required
+                value={formEmail}
+                onChange={(e) => setFormEmail(e.target.value)}
+                className="mt-1 min-h-[42px] w-full rounded-xl border px-3 text-sm"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium uppercase tracking-[0.1em]" style={{ color: 'var(--muted)' }}>
+                Phone
+              </label>
+              <input
+                type="tel"
+                value={formPhone}
+                onChange={(e) => setFormPhone(e.target.value)}
+                className="mt-1 min-h-[42px] w-full rounded-xl border px-3 text-sm"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium uppercase tracking-[0.1em]" style={{ color: 'var(--muted)' }}>
+                Membership plan
+              </label>
+              <select
+                value={formPlanId}
+                onChange={(e) => setFormPlanId(e.target.value)}
+                className="mt-1 min-h-[42px] w-full rounded-xl border px-3 text-sm"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+              >
+                {plans.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} (₱{p.pricePhp.toLocaleString('en-PH')})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setAddModalOpen(false)}
+                className="min-h-[42px] rounded-full border px-4 text-xs font-medium"
+                style={{ borderColor: 'var(--hairline)' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="min-h-[42px] rounded-full px-5 text-xs font-medium"
+                style={{
+                  backgroundColor: 'var(--accent-strong)',
+                  color: 'var(--accent-on-strong)',
+                }}
+              >
+                Save member
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(cancelTargetId)}
+        title="Cancel member plan?"
+        description="This marks the member's active subscription as expired immediately. You can extend or reactivate later."
+        confirmLabel="Cancel membership"
+        onCancel={() => setCancelTargetId(null)}
+        onConfirm={() => {
+          if (cancelTargetId) {
+            cancelMemberPlan(cancelTargetId);
+            showToast('Membership marked as expired.', 'info');
+          }
+          setCancelTargetId(null);
+        }}
+      />
+    </AdminLayout>
   );
 }

@@ -56,12 +56,12 @@ INSERT INTO public.classes (id, title, category, description, level, duration_mi
 VALUES
   ('22222222-2222-4222-8222-222222222201', 'Morning Slow Flow', 'Yoga', 'Grounding vinyasa sequence linking breath to unhurried spinal and hip mobility.', 'beginner', 60),
   ('22222222-2222-4222-8222-222222222202', 'Sculpt & Lengthen Mat', 'Pilates', 'Precision core work using light resistance rings and controlled breathing.', 'intermediate', 50),
-  ('22222222-2222-4222-8222-222222222203', 'Hypertrophy & Muscle Lab', 'Muscle Building', 'Progressive compound lifts and controlled eccentric tempo built for clean muscle hypertrophy.', 'intermediate', 55),
-  ('22222222-2222-4222-8222-222222222204', 'Pulse 45 Intervals', 'HIIT', 'Timed conditioning circuits alternating work and active recovery blocks.', 'advanced', 45),
-  ('22222222-2222-4222-8222-222222222205', 'Joint Space & Reset', 'Mobility', 'Guided articular rotations and deep tissue release for desk-bound bodies.', 'beginner', 45),
-  ('22222222-2222-4222-8222-222222222206', 'Candlelit Yin Restore', 'Yoga', 'Long-held floor postures with bolsters to quiet the nervous system at dusk.', 'beginner', 60),
-  ('22222222-2222-4222-8222-222222222207', 'Calisthenics & Rings Flow', 'Calisthenics', 'Bodyweight mastery using rings, parallettes, and strict core tension for pull-ups, dips, and levers.', 'intermediate', 50),
-  ('22222222-2222-4222-8222-222222222208', 'Bar & Bodyweight Foundations', 'Calisthenics', 'Technical calisthenics workshop covering scapular control, hollow holds, push mechanics, and pistol progressions.', 'beginner', 50)
+  ('22222222-2222-4222-8222-222222222203', 'Strength & Hypertrophy Lab', 'Muscle Building', 'Progressive compound lifts and controlled tempo built to support muscle growth and joint strength over time.', 'intermediate', 55),
+  ('22222222-2222-4222-8222-222222222204', 'Low-Impact Pulse Intervals', 'HIIT', 'Low-impact conditioning blocks (30:30 & 40:20) with warm-up and cool-down to build aerobic capacity safely.', 'advanced', 50),
+  ('22222222-2222-4222-8222-222222222205', 'Joint Space & Reset', 'Mobility', 'Guided articular rotations and end-range mobility drills for stiff hips, shoulders, and spine.', 'beginner', 50),
+  ('22222222-2222-4222-8222-222222222206', 'Candlelit Yin Restore', 'Yoga', 'Long-held floor postures (3–5 min) with bolsters to quiet the nervous system at dusk.', 'beginner', 60),
+  ('22222222-2222-4222-8222-222222222207', 'Calisthenics & Rings Practice', 'Calisthenics', 'Bodyweight strength using rings, parallettes, and strict core tension for pull-ups, dips, and L-sit progressions.', 'intermediate', 55),
+  ('22222222-2222-4222-8222-222222222208', 'Beginner Calisthenics Foundations', 'Calisthenics', 'Foundational calisthenics class covering scapular control, frog stand with support, incline push-ups, and bodyweight squats.', 'beginner', 50)
 ON CONFLICT (id) DO NOTHING;
 
 -- 5. Class Schedules (20 schedules across the next 14 days relative to now())
