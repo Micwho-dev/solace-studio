@@ -31,6 +31,8 @@ export type RigKind =
   | 'yin_rest'
   | 'hiit_erg'
   | 'hiit_march'
+  | 'cat_cow'
+  | 'hip_9090'
   | 'mobility_stretch';
 
 export type CameraPOV = 'side' | 'threeQuarter' | 'front';
@@ -208,6 +210,8 @@ export function classifyExercise(ex: WorkoutExercise): RigKind {
   const n = ex.name.toLowerCase();
 
   if (n.includes('romanian deadlift') || id.includes('rdl')) return 'rdl';
+  if (n.includes('cat-cow')) return 'cat_cow';
+  if (n.includes('90/90')) return 'hip_9090';
   if (n.includes('lunge') || n.includes('split squat') || n.includes('couch') || n.includes('greatest stretch'))
     return 'lunge';
   if (n.includes('squat') || n.includes('chair pose') || n.includes('ankle rock'))
@@ -293,6 +297,22 @@ export function getPhasesForExercise(ex: WorkoutExercise, kind: RigKind): PhaseS
       { name: 'Rhythm reset', dur: 0.2, from: 0, to: 0 },
     ];
   }
+  if (kind === 'cat_cow') {
+    return [
+      { name: 'Cat flex -> Windmill reach', dur: 2.2, from: 0, to: 1 },
+      { name: 'Hold open thoracic twist', dur: 0.9, from: 1, to: 1 },
+      { name: 'Return -> Cow extension', dur: 1.8, from: 1, to: 0 },
+      { name: 'Neutral tabletop breath', dur: 0.4, from: 0, to: 0 },
+    ];
+  }
+  if (kind === 'hip_9090') {
+    return [
+      { name: 'Bear-sit -> Switch 90/90', dur: 2.0, from: 0, to: 1 },
+      { name: 'End-range hip hold', dur: 0.9, from: 1, to: 1 },
+      { name: 'Rotate to opposite 90/90', dur: 2.0, from: 1, to: 0 },
+      { name: 'Reset seated posture', dur: 0.4, from: 0, to: 0 },
+    ];
+  }
   return [
     { name: 'Lower / Lengthen', dur: 2.0, from: 0, to: 1 },
     { name: 'Pause / Control', dur: 0.8, from: 1, to: 1 },
@@ -368,13 +388,13 @@ function parseMuscleToken(label: string): AnatomicalMuscleId[] {
   const s = label.toLowerCase();
   const out: AnatomicalMuscleId[] = [];
   if (s.includes('pectoral') || s.includes('chest')) out.push('chest');
-  if (s.includes('delt') || s.includes('shoulder') || s.includes('rotator')) out.push('delts');
-  if (s.includes('lat') || s.includes('back') || s.includes('rhomboid') || s.includes('trap') || s.includes('erector')) out.push('lats');
-  if (s.includes('core') || s.includes('ab') || s.includes('oblique') || s.includes('pelvic') || s.includes('hip flexor')) out.push('abs');
+  if (s.includes('delt') || s.includes('shoulder') || (s.includes('rotator') && !s.includes('hip'))) out.push('delts');
+  if (s.includes('lat') || s.includes('back') || s.includes('rhomboid') || s.includes('trap') || s.includes('erector') || s.includes('thoracic') || s.includes('lumbar')) out.push('lats');
+  if (s.includes('core') || s.includes('ab') || s.includes('oblique') || s.includes('pelvic') || s.includes('hip flexor') || s.includes('psoas')) out.push('abs');
   if (s.includes('bicep') || s.includes('brachialis')) out.push('biceps');
   if (s.includes('forearm') || s.includes('grip')) out.push('forearms');
   if (s.includes('tricep')) out.push('triceps');
-  if (s.includes('glute')) out.push('glutes');
+  if (s.includes('glute') || s.includes('hip rotator')) out.push('glutes');
   if (s.includes('quad')) out.push('quads');
   if (s.includes('hamstring') || s.includes('posterior chain')) out.push('hamstrings');
   if (s.includes('calv') || s.includes('calf') || s.includes('soleus')) out.push('calves');
@@ -1664,21 +1684,145 @@ function computeRawPose3D(
       };
     }
 
+    case 'cat_cow': {
+      // Quadruped on mat: Cat flexion dome -> Cow arch -> Thoracic Windmill open reach
+      const catPeak = Math.sin(clamp(t * 2.1, 0, 1) * Math.PI);
+      const windmill = easeInOut(clamp((t - 0.42) / 0.58, 0, 1));
+      const cowArch = (1 - t) * 0.12;
+
+      const pelvis = v3(0, 0.49 + catPeak * 0.04, -0.32);
+      const lKnee = v3(-0.14, 0.08, -0.32);
+      const rKnee = v3(0.14, 0.08, -0.32);
+      const lAnkle = v3(-0.14, 0.06, -0.71);
+      const rAnkle = v3(0.14, 0.06, -0.71);
+      const lToe = v3(-0.14, 0.03, -0.82);
+      const rToe = v3(0.14, 0.03, -0.82);
+
+      const torsoDir = norm3(v3(0, catPeak * 0.22 - cowArch, 1));
+      const twistRad = windmill * 0.72;
+      const headLook = lerp3(
+        v3(0, -0.65 - catPeak * 0.30, 0.45 - catPeak * 0.65),
+        v3(0.75, 0.30, 0.15),
+        windmill
+      );
+      const sp = buildSpineFromPelvis(pelvis, torsoDir, headLook, twistRad);
+
+      const lHandPlant = v3(-0.20, 0.04, 0.20);
+      const rHandPlant = v3(0.20, 0.04, 0.20);
+      const rHandSky = add3(sp.rShoulder, v3(0.24, 0.42, 0.04));
+      const rHandTarget = lerp3(rHandPlant, rHandSky, windmill);
+
+      const lArm = solveTwoBoneIK(sp.lShoulder, lHandPlant, BONE.upperArm, BONE.forearm, v3(-0.25, 0.15, -1));
+      const rArm = solveTwoBoneIK(sp.rShoulder, rHandTarget, BONE.upperArm, BONE.forearm, v3(0.35, 0.2, -0.8));
+
+      return {
+        ...sp,
+        pelvis,
+        lKnee,
+        rKnee,
+        lAnkle,
+        rAnkle,
+        lToe,
+        rToe,
+        lElbow: lArm.mid,
+        rElbow: rArm.mid,
+        lHand: lArm.end,
+        rHand: rArm.end,
+        activeMuscles: ['lats', 'chest'],
+        muscleOpacity: mOpacity,
+        prop: 'mat',
+        guide: [sp.chest, rArm.end],
+        mistakeLabel: 'Keep hips stacked over knees',
+        muscleBadgeText: 'Cat-Cow · Thoracic Windmill',
+        focusTarget: v3(0, 0.42, -0.06),
+      };
+    }
+
+    case 'hip_9090': {
+      // Seated 90/90 windshield-wiper hip transitions on the mat
+      const w = lerp(-1, 1, t);
+      const midLift = 1 - Math.abs(w);
+      const uprightTilt = -0.22;
+      const pelvis = v3(0, 0.11, -0.04);
+      const sp = buildSpineFromPelvis(
+        pelvis,
+        norm3(v3(0, Math.cos(uprightTilt), Math.sin(uprightTilt))),
+        v3(w * 0.22, 0.02, 1),
+        w * 0.14
+      );
+
+      // Smoothly interpolate legs between Left-90/90 (w=-1), Bear-Sit lift (w=0), and Right-90/90 (w=1)
+      const bearAnkleL = v3(-0.22, 0.06, 0.44);
+      const bearAnkleR = v3(0.22, 0.06, 0.44);
+      const bearKneeL = v3(-0.30, 0.30, 0.24);
+      const bearKneeR = v3(0.30, 0.30, 0.24);
+
+      const leftTurnKneeL = v3(-0.18, 0.08, 0.33);
+      const leftTurnAnkleL = v3(0.18, 0.06, 0.38);
+      const leftTurnKneeR = v3(0.35, 0.08, 0.02);
+      const leftTurnAnkleR = v3(0.42, 0.06, -0.32);
+
+      const rightTurnKneeL = v3(-0.35, 0.08, 0.02);
+      const rightTurnAnkleL = v3(-0.42, 0.06, -0.32);
+      const rightTurnKneeR = v3(0.18, 0.08, 0.33);
+      const rightTurnAnkleR = v3(-0.18, 0.06, 0.38);
+
+      const sR = Math.max(0, w);
+      const sL = Math.max(0, -w);
+      const lAnkle = sR > 0 ? lerp3(bearAnkleL, rightTurnAnkleL, sR) : lerp3(bearAnkleL, leftTurnAnkleL, sL);
+      const rAnkle = sR > 0 ? lerp3(bearAnkleR, rightTurnAnkleR, sR) : lerp3(bearAnkleR, leftTurnAnkleR, sL);
+
+      const lKneeTarget = sR > 0 ? lerp3(bearKneeL, rightTurnKneeL, sR) : lerp3(bearKneeL, leftTurnKneeL, sL);
+      const rKneeTarget = sR > 0 ? lerp3(bearKneeR, rightTurnKneeR, sR) : lerp3(bearKneeR, leftTurnKneeR, sL);
+
+      const lLeg = solveTwoBoneIK(sp.lHip, lAnkle, BONE.thigh, BONE.shin, sub3(lKneeTarget, pelvis));
+      const rLeg = solveTwoBoneIK(sp.rHip, rAnkle, BONE.thigh, BONE.shin, sub3(rKneeTarget, pelvis));
+
+      const handsFree = nLower.includes('hands-free') || nLower.includes('pails');
+      const lHandTarget = handsFree ? add3(sp.chest, v3(-0.16, -0.10, 0.30)) : v3(-0.24, 0.05, -0.26);
+      const rHandTarget = handsFree ? add3(sp.chest, v3(0.16, -0.10, 0.30)) : v3(0.24, 0.05, -0.26);
+      const lArm = solveTwoBoneIK(sp.lShoulder, lHandTarget, BONE.upperArm, BONE.forearm, v3(-0.4, -0.2, -0.8));
+      const rArm = solveTwoBoneIK(sp.rShoulder, rHandTarget, BONE.upperArm, BONE.forearm, v3(0.4, -0.2, -0.8));
+
+      return {
+        ...sp,
+        pelvis,
+        lKnee: lLeg.mid,
+        rKnee: rLeg.mid,
+        lAnkle: lLeg.end,
+        rAnkle: rLeg.end,
+        lToe: add3(lLeg.end, v3(0, -0.02, 0.10)),
+        rToe: add3(rLeg.end, v3(0, -0.02, 0.10)),
+        lElbow: lArm.mid,
+        rElbow: rArm.mid,
+        lHand: lArm.end,
+        rHand: rArm.end,
+        activeMuscles: ['glutes', 'abs'],
+        muscleOpacity: 0.35 + 0.65 * Math.max(Math.abs(w), midLift * 0.5),
+        prop: 'mat',
+        guide: [lLeg.mid, rLeg.mid],
+        mistakeLabel: 'Stay tall without rounding spine',
+        muscleBadgeText: '90/90 Hip Capsule Switch',
+        focusTarget: v3(0, 0.30, 0.06),
+      };
+    }
+
     default: {
-      // Mobility: Thoracic Windmill / Spine Rotation / Shoulder CARs circular sweep
+      // Standing Full-Body CARs: locked ribcage + neck nod + slow overhead shoulder capsule circle
       const pelvis = v3(0, 0.85, 0);
       const lAnkle = v3(-0.15, 0.06, 0);
       const rAnkle = v3(0.15, 0.06, 0);
-      const twist = Math.sin(cycle01 * Math.PI * 2) * 0.52;
-      const sp = buildSpineFromPelvis(pelvis, v3(0, 1, 0.06), v3(Math.sin(twist) * 0.4, 0.05, 1), twist);
+      const headCircleX = Math.sin(cycle01 * Math.PI * 2) * 0.18;
+      const headCircleY = -0.10 + Math.cos(cycle01 * Math.PI * 2) * 0.12;
+      const sp = buildSpineFromPelvis(pelvis, v3(0, 1, 0.02), v3(headCircleX, headCircleY, 1), 0);
       const lLeg = solveTwoBoneIK(sp.lHip, lAnkle, BONE.thigh, BONE.shin, v3(-0.1, 0, 1));
       const rLeg = solveTwoBoneIK(sp.rHip, rAnkle, BONE.thigh, BONE.shin, v3(0.1, 0, 1));
 
-      // Smooth 3D Shoulder CARs / Windmill arc sweeping cleanly around rotating ribcage
+      // Smooth 360-deg glenohumeral CAR sweep (straight arm tracing largest outer circle beside ribcage)
       const angle = cycle01 * Math.PI * 2;
       const rHand = add3(
         sp.rShoulder,
-        v3(0.12 + 0.16 * Math.sin(angle), 0.42 * Math.sin(angle - Math.PI / 2), 0.42 * Math.cos(angle - Math.PI / 2))
+        v3(0.08 + 0.10 * Math.sin(angle), 0.44 * Math.sin(angle - Math.PI / 2), 0.44 * Math.cos(angle - Math.PI / 2))
       );
       const lHand = add3(sp.lShoulder, v3(-0.08, -0.46, 0.04));
 
@@ -1699,7 +1843,7 @@ function computeRawPose3D(
         muscleOpacity: mOpacity,
         prop: 'mat',
         guide: [sp.rShoulder, rHand],
-        muscleBadgeText: 'End-Range Joint Capsule',
+        muscleBadgeText: 'Standing Shoulder & Neck CARs',
         focusTarget: v3(0, 0.96, 0),
       };
     }
