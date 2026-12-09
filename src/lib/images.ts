@@ -114,14 +114,14 @@ export const STUDIO_IMAGES: {
   classes: Record<ClassCategory, StudioImage>;
 } = {
   hero: {
-    src: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=1200&q=75',
-    srcSet: buildUnsplashSrcSet('https://images.unsplash.com/photo-1544367567-0f2fcb009e0b'),
+    src: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=75',
+    srcSet: buildUnsplashSrcSet('https://images.unsplash.com/photo-1534438327276-14e5300c3a48'),
     sizes: '(max-width: 768px) 100vw, 52vw',
-    alt: 'Woman practicing calm morning movement in warm natural sunlight',
+    alt: 'Moody indoor training studio floor with dumbbell racks and warm architectural lighting',
     width: 1200,
     height: 900,
-    credit: 'Daniel Apodaca on Unsplash',
-    sourceUrl: 'https://unsplash.com/photos/1544367567-0f2fcb009e0b',
+    credit: 'Risen Wang on Unsplash',
+    sourceUrl: 'https://unsplash.com/photos/14e5300c3a48',
   },
   studio: {
     src: 'https://images.pexels.com/photos/8436427/pexels-photo-8436427.jpeg?auto=compress&cs=tinysrgb&w=1200',
