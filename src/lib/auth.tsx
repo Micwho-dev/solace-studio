@@ -53,21 +53,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadProfileWithRetry = useCallback(async (userId: string): Promise<Profile | null> => {
-    try {
-      let fetched = await fetchUserProfile(userId);
-      // Allow brief moment for handle_new_user() trigger commit right after signup
-      if (!fetched) {
-        await new Promise((r) => setTimeout(r, 350));
-        fetched = await fetchUserProfile(userId);
+  const loadProfileWithRetry = useCallback(
+    async (userId: string, authUser?: User | null): Promise<Profile | null> => {
+      try {
+        let fetched = await fetchUserProfile(userId);
+        // Allow brief moment for handle_new_user() trigger commit right after signup
+        if (!fetched) {
+          await new Promise((r) => setTimeout(r, 350));
+          fetched = await fetchUserProfile(userId);
+        }
+        // Self-heal if an OAuth/existing auth user somehow has no profiles row yet
+        if (!fetched && authUser?.email) {
+          const meta = (authUser.user_metadata ?? {}) as Record<string, unknown>;
+          const fallbackName =
+            (typeof meta.full_name === 'string' && meta.full_name.trim()) ||
+            (typeof meta.name === 'string' && meta.name.trim()) ||
+            authUser.email.split('@')[0] ||
+            'New Member';
+
+          await supabase.from('profiles').insert({
+            id: authUser.id,
+            full_name: fallbackName,
+            email: authUser.email,
+            role: 'user',
+          });
+          fetched = await fetchUserProfile(userId);
+        }
+        setProfile(fetched);
+        return fetched;
+      } catch {
+        setProfile(null);
+        return null;
       }
-      setProfile(fetched);
-      return fetched;
-    } catch {
-      setProfile(null);
-      return null;
-    }
-  }, []);
+    },
+    []
+  );
 
   useEffect(() => {
     let active = true;
@@ -78,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         setSession(initialSession);
         if (initialSession?.user) {
-          await loadProfileWithRetry(initialSession.user.id);
+          await loadProfileWithRetry(initialSession.user.id, initialSession.user);
         }
         if (active) setLoading(false);
       })
@@ -92,7 +112,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!active) return;
       setSession(nextSession);
       if (nextSession?.user) {
-        loadProfileWithRetry(nextSession.user.id).finally(() => {
+        if (window.location.href.endsWith('#')) {
+          window.history.replaceState(
+            null,
+            '',
+            `${window.location.pathname}${window.location.search}`
+          );
+        }
+        loadProfileWithRetry(nextSession.user.id, nextSession.user).finally(() => {
           if (active) setLoading(false);
         });
       } else {
@@ -117,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     let role: UserRole | undefined;
     if (data.user) {
-      const loaded = await loadProfileWithRetry(data.user.id);
+      const loaded = await loadProfileWithRetry(data.user.id, data.user);
       role = loaded?.role;
       if (!role) {
         const { data: roleRow } = await supabase
@@ -145,7 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: error.message, requiresEmailConfirm: false };
       }
       if (data.session && data.user) {
-        await loadProfileWithRetry(data.user.id);
+        await loadProfileWithRetry(data.user.id, data.user);
         return { error: null, requiresEmailConfirm: false };
       }
       return { error: null, requiresEmailConfirm: true };
@@ -180,7 +207,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     if (session?.user) {
-      await loadProfileWithRetry(session.user.id);
+      await loadProfileWithRetry(session.user.id, session.user);
     }
   }, [session, loadProfileWithRetry]);
 

@@ -340,7 +340,11 @@ BEGIN
       'New Member'
     ),
     NEW.email,
-    'user'
+    CASE
+      WHEN lower(trim(COALESCE(NEW.email, ''))) IN ('admin@solace.studio', 'reguladanoelmico@gmail.com')
+        THEN 'admin'
+      ELSE 'user'
+    END
   )
   ON CONFLICT (id) DO NOTHING;
 

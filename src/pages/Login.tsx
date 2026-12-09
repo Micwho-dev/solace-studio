@@ -32,8 +32,12 @@ export function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const oauthErr =
-      searchParams.get('error_description') || searchParams.get('error');
+      searchParams.get('error_description') ||
+      searchParams.get('error') ||
+      hashParams.get('error_description') ||
+      hashParams.get('error');
     if (oauthErr) {
       setError(oauthErr.replace(/\+/g, ' '));
     }

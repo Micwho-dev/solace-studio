@@ -748,7 +748,7 @@ export const INITIAL_STUDIO_SETTINGS: StudioSettings = {
   defaultCapacity: 12,
   waitlistDefault: true,
   admins: [
-    { id: 'adm-1', name: 'Micwho (Studio Admin)', email: 'admin@solace.studio', role: 'Owner & Admin' },
+    { id: 'adm-1', name: 'Micwho (Studio Admin)', email: 'reguladanoelmico@gmail.com', role: 'Owner & Admin' },
     { id: 'adm-2', name: 'Linnea Cruz', email: 'linnea@solace.studio', role: 'Front Desk & Coach Lead' },
   ],
   templates: {

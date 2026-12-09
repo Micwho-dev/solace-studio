@@ -12,11 +12,14 @@
 
 BEGIN;
 
--- 1. Promote demo admin (if already created in Supabase Auth)
+-- 1. Promote studio admins (if already created in Supabase Auth)
 UPDATE public.profiles
 SET role = 'admin',
-    full_name = 'Clara Mendoza (Studio Admin)'
-WHERE email = 'admin@solace.studio';
+    full_name = CASE
+      WHEN lower(email) = 'reguladanoelmico@gmail.com' THEN 'Micwho (Studio Admin)'
+      ELSE 'Clara Mendoza (Studio Admin)'
+    END
+WHERE lower(email) IN ('admin@solace.studio', 'reguladanoelmico@gmail.com');
 
 -- 2. Membership Plans (5 plans)
 INSERT INTO public.membership_plans (name, price_php, duration_days, monthly_class_limit, description, is_active)
