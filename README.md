@@ -1,5 +1,7 @@
 # SOLACE — Gym Membership & Fitness Class Booking App
 
+**Live URL:** https://solace-studio-alpha.vercel.app  
+**GitHub Repository:** https://github.com/Micwho-dev/solace-studio  
 **Studio Location:** City of Mati, Davao Oriental ([View Map](https://www.google.com/maps/@6.9351003,126.2557775,16z))  
 **Operating Hours:** `Mon–Sun · 5:00 AM – 9:00 PM` (`Asia/Manila`, UTC+08:00)  
 **Developer:** [Micwho-dev](https://github.com/Micwho-dev)  
