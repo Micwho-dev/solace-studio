@@ -763,12 +763,12 @@ export function ClassesIndexSection({
           role="list"
           aria-label="Training tracks"
         >
-          {TRAINING_TRACKS.map((track, idx) => {
+          {TRAINING_TRACKS.map((track) => {
             const isSelected = selectedTrack.id === track.id;
             const photo = STUDIO_IMAGES.classes[track.category] ?? STUDIO_IMAGES.studio;
 
             return (
-              <motion.button
+              <button
                 key={track.id}
                 id={`track-card-${track.id}-grid`}
                 type="button"
@@ -776,16 +776,7 @@ export function ClassesIndexSection({
                 onClick={() => handleSelectTrack(track)}
                 aria-expanded={isSelected}
                 aria-controls={`track-panel-${track.id}-main`}
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
-                whileInView={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-20px' }}
-                whileTap={reduced ? undefined : { scale: 0.99 }}
-                transition={{
-                  duration: 0.28,
-                  delay: idx * 0.04,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className={`solace-track-card group relative flex min-h-[250px] w-[268px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-5 text-left transition-all sm:w-[290px] lg:w-[300px] ${
+                className={`solace-track-card group relative flex min-h-[250px] w-[268px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-5 text-left sm:w-[290px] lg:w-[300px] ${
                   isSelected ? 'is-selected' : ''
                 }`}
                 style={{
@@ -801,14 +792,14 @@ export function ClassesIndexSection({
                   alt={photo.alt}
                   loading="lazy"
                   draggable={false}
-                  className="solace-track-card__img absolute inset-0 h-full w-full object-cover"
+                  className="solace-track-card__img pointer-events-none absolute inset-0 z-0 h-full w-full object-cover"
                   style={{ filter: 'saturate(0.82) contrast(1.04)' }}
                 />
 
                 {/* Light Default Gradient Overlay for depth */}
                 <div
                   aria-hidden="true"
-                  className="solace-track-card__scrim-default pointer-events-none absolute inset-0"
+                  className="solace-track-card__scrim-default pointer-events-none absolute inset-0 z-[1]"
                   style={{
                     background: isSelected
                       ? 'linear-gradient(180deg, rgba(20,18,16,0.12) 0%, rgba(20,18,16,0.34) 55%, rgba(20,18,16,0.72) 86%, rgba(224,123,90,0.30) 100%)'
@@ -819,7 +810,7 @@ export function ClassesIndexSection({
                 {/* Darker Hover/Focus Gradient Overlay (~75-85% bottom for readability) */}
                 <div
                   aria-hidden="true"
-                  className="solace-track-card__scrim-hover pointer-events-none absolute inset-0"
+                  className="solace-track-card__scrim-hover pointer-events-none absolute inset-0 z-[2]"
                   style={{
                     background: isSelected
                       ? 'linear-gradient(180deg, rgba(20,18,16,0.26) 0%, rgba(20,18,16,0.78) 58%, rgba(20,18,16,0.90) 86%, rgba(224,123,90,0.36) 100%)'
@@ -828,7 +819,7 @@ export function ClassesIndexSection({
                 />
 
                 {/* Top Label Pill (Right-aligned without icon badge) */}
-                <div className="pointer-events-none relative z-10 flex items-center justify-end">
+                <div className="pointer-events-none relative z-10 flex w-full items-center justify-end">
                   <span
                     className="rounded-full px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-md"
                     style={{
@@ -841,7 +832,7 @@ export function ClassesIndexSection({
                 </div>
 
                 {/* Bottom Hover-Reveal Title, Description & CTA Row */}
-                <div className="pointer-events-none relative z-10 mt-auto pt-10">
+                <div className="pointer-events-none relative z-10 mt-auto w-full pt-10">
                   <h3 className="solace-track-reveal-title font-editorial text-xl font-normal text-[#f7f3ee]">
                     {track.category}
                   </h3>
@@ -866,22 +857,13 @@ export function ClassesIndexSection({
 
                     <span
                       aria-hidden="true"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors group-hover:border-[#e07b5a] group-hover:bg-[#e07b5a] group-hover:text-[#141311]"
-                      style={{
-                        borderColor: isSelected
-                          ? '#e07b5a'
-                          : 'rgba(255,255,255,0.22)',
-                        backgroundColor: isSelected
-                          ? '#e07b5a'
-                          : 'rgba(20, 18, 16, 0.55)',
-                        color: isSelected ? '#141311' : '#f7f3ee',
-                      }}
+                      className="solace-track-card__arrow inline-flex h-8 w-8 items-center justify-center rounded-full border"
                     >
                       <ArrowUpRight size={15} strokeWidth={1.8} />
                     </span>
                   </div>
                 </div>
-              </motion.button>
+              </button>
             );
           })}
         </div>
