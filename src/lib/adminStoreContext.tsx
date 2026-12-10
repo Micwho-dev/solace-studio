@@ -396,18 +396,25 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
     [showToast]
   );
 
+  const syncErrorShownRef = useRef(false);
+
   const syncNow = useCallback(async () => {
     if (!isSupabaseConfigured || !isAdmin) return;
     setSyncing(true);
     try {
-      const snap = await fetchLiveAdminSnapshot();
-      if (snap) {
-        mergeSnapshot(snap, true);
+      const { snapshot, error } = await fetchLiveAdminSnapshot();
+      if (error && !syncErrorShownRef.current) {
+        syncErrorShownRef.current = true;
+        showToast(`Database sync warning: ${error}`, 'error');
+      }
+      if (snapshot) {
+        syncErrorShownRef.current = false;
+        mergeSnapshot(snapshot, true);
       }
     } finally {
       setSyncing(false);
     }
-  }, [isAdmin, mergeSnapshot]);
+  }, [isAdmin, mergeSnapshot, showToast]);
 
   // Initial load + Realtime + Polling + Window Focus sync for Admins
   useEffect(() => {

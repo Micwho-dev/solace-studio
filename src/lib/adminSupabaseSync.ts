@@ -119,23 +119,35 @@ function initialsOf(name: string): string {
   );
 }
 
-export async function fetchLiveAdminSnapshot(): Promise<LiveAdminSnapshot | null> {
-  if (!isSupabaseConfigured) return null;
+export interface LiveAdminSnapshotResult {
+  snapshot: LiveAdminSnapshot | null;
+  error?: string;
+}
 
-  const [plansRes, trainersRes, schedulesRes, profilesRes, bookingsRes] =
+export async function fetchLiveAdminSnapshot(): Promise<LiveAdminSnapshotResult> {
+  if (!isSupabaseConfigured) return { snapshot: null };
+
+  const [plansRes, trainersRes, classesRes, schedulesRes, profilesRes, bookingsRes] =
     await Promise.all([
-      supabase.from('membership_plans').select('*').order('price_php', { ascending: true }),
-      supabase.from('trainers').select('*').order('full_name', { ascending: true }),
+      supabase
+        .from('membership_plans')
+        .select('id, name, price_php, duration_days, monthly_class_limit, description, is_active')
+        .order('price_php', { ascending: true }),
+      supabase
+        .from('trainers')
+        .select('id, full_name, specialty, bio, is_active')
+        .order('full_name', { ascending: true }),
+      supabase
+        .from('classes')
+        .select('id, title, category, description, level, duration_minutes'),
       supabase
         .from('class_schedules')
-        .select(
-          'id, class_id, trainer_id, starts_at, capacity, room, status, classes(id, title, category, description, level, duration_minutes), trainers(id, full_name, specialty, bio, is_active)'
-        )
+        .select('id, class_id, trainer_id, starts_at, capacity, room, status')
         .order('starts_at', { ascending: true }),
       supabase
         .from('profiles')
         .select(
-          'id, full_name, email, phone, role, membership_plan_id, membership_started_on, preferred_category, created_at, membership_plans(*)'
+          'id, full_name, email, phone, role, membership_plan_id, membership_started_on, preferred_category, created_at'
         )
         .order('created_at', { ascending: false }),
       supabase
@@ -144,14 +156,16 @@ export async function fetchLiveAdminSnapshot(): Promise<LiveAdminSnapshot | null
         .order('booked_at', { ascending: false }),
     ]);
 
-  if (
+  const firstErr =
     plansRes.error ||
     trainersRes.error ||
+    classesRes.error ||
     schedulesRes.error ||
     profilesRes.error ||
-    bookingsRes.error
-  ) {
-    return null;
+    bookingsRes.error;
+
+  if (firstErr) {
+    return { snapshot: null, error: firstErr.message };
   }
 
   const todayManila = getManilaNowParts(Date.now()).dateStr;
@@ -188,8 +202,19 @@ export async function fetchLiveAdminSnapshot(): Promise<LiveAdminSnapshot | null
     bio: string;
     is_active: boolean;
   }>;
+  const trainerById = new Map(dbTrainers.map((t) => [t.id, t]));
 
-  const dbSchedules = (schedulesRes.data ?? []) as unknown as Array<{
+  const dbClassesCatalog = (classesRes.data ?? []) as Array<{
+    id: string;
+    title: string;
+    category: string;
+    description: string;
+    level: ClassLevel;
+    duration_minutes: number;
+  }>;
+  const catalogClassById = new Map(dbClassesCatalog.map((c) => [c.id, c]));
+
+  const dbSchedules = (schedulesRes.data ?? []) as Array<{
     id: string;
     class_id: string;
     trainer_id: string;
@@ -197,21 +222,6 @@ export async function fetchLiveAdminSnapshot(): Promise<LiveAdminSnapshot | null
     capacity: number;
     room: string;
     status: string;
-    classes?: {
-      id: string;
-      title: string;
-      category: string;
-      description: string;
-      level: ClassLevel;
-      duration_minutes: number;
-    } | null;
-    trainers?: {
-      id: string;
-      full_name: string;
-      specialty: string;
-      bio: string;
-      is_active: boolean;
-    } | null;
   }>;
 
   const dbBookings = (bookingsRes.data ?? []) as Array<{
@@ -272,8 +282,10 @@ export async function fetchLiveAdminSnapshot(): Promise<LiveAdminSnapshot | null
   });
 
   const classes: AdminScheduleClass[] = dbSchedules.map((s) => {
+    const clsMeta = catalogClassById.get(s.class_id);
+    const trMeta = trainerById.get(s.trainer_id);
     const startMs = Date.parse(s.starts_at) || Date.now();
-    const duration = s.classes?.duration_minutes ?? 55;
+    const duration = clsMeta?.duration_minutes ?? 55;
     const endMs = startMs + duration * 60000;
     const manilaStart = getManilaNowParts(startMs);
     const isToday = manilaStart.dateStr === todayManila;
@@ -287,13 +299,13 @@ export async function fetchLiveAdminSnapshot(): Promise<LiveAdminSnapshot | null
 
     return {
       id: s.id,
-      title: s.classes?.title ?? 'Studio Class',
-      discipline: (s.classes?.category as ClassCategory) ?? 'Mobility',
-      level: s.classes?.level ?? 'beginner',
+      title: clsMeta?.title ?? 'Studio Class',
+      discipline: (clsMeta?.category as ClassCategory) ?? 'Mobility',
+      level: clsMeta?.level ?? 'beginner',
       coachId: s.trainer_id,
       substituteCoachId: null,
-      coachName: s.trainers?.full_name ?? 'Studio Coach',
-      coachStatus: s.trainers?.is_active === false ? 'unavailable' : 'on_duty',
+      coachName: trMeta?.full_name ?? 'Studio Coach',
+      coachStatus: trMeta?.is_active === false ? 'unavailable' : 'on_duty',
       room: s.room,
       dayIndex: manilaStart.dayIndex,
       dayLabel,
@@ -416,14 +428,16 @@ export async function fetchLiveAdminSnapshot(): Promise<LiveAdminSnapshot | null
   });
 
   return {
-    plans,
-    coaches,
-    classes,
-    members,
-    bookings,
-    payments,
-    rawBookingIsoById,
-    rawMemberCreatedById,
+    snapshot: {
+      plans,
+      coaches,
+      classes,
+      members,
+      bookings,
+      payments,
+      rawBookingIsoById,
+      rawMemberCreatedById,
+    },
   };
 }
 

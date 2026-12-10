@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   BarChart3,
-  Bell,
   CalendarClock,
-  CheckCheck,
   CheckSquare,
   ClipboardList,
   CreditCard,
@@ -15,29 +13,17 @@ import {
   Megaphone,
   Menu,
   Receipt,
-  RefreshCw,
   Settings,
   Users,
   UserCheck,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
-import { useAdminStore, type AdminNotification } from '../../lib/adminStoreContext';
+import { useAdminStore } from '../../lib/adminStoreContext';
 import { BrandLogo } from '../ui/BrandLogo';
+import { NotificationBell } from '../ui/NotificationBell';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { setAdminMemberPreview } from '../auth/ProtectedRoute';
-
-function formatRelativeTime(iso: string): string {
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return 'Just now';
-  const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
-  if (diffSec < 60) return 'Just now';
-  const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
-}
 
 interface AdminNavItem {
   to: string;
@@ -85,8 +71,6 @@ export function AdminLayout({
   const navigate = useNavigate();
   const reduced = useReducedMotion();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const notifRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -96,30 +80,6 @@ export function AdminLayout({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [drawerOpen]);
-
-  useEffect(() => {
-    if (!notifOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setNotifOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setNotifOpen(false);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [notifOpen]);
-
-  function handleOpenNotification(n: AdminNotification) {
-    markNotificationRead(n.id);
-    setNotifOpen(false);
-    navigate(n.linkTo);
-  }
 
   async function handleSignOut() {
     setAdminMemberPreview(false);
@@ -179,138 +139,17 @@ export function AdminLayout({
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {/* Live Notification Bell */}
-            <div ref={notifRef} className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setNotifOpen((o) => !o);
-                }}
-                aria-label={
-                  unreadCount > 0
-                    ? `Admin notifications (${unreadCount} unread)`
-                    : 'Admin notifications'
-                }
-                aria-expanded={notifOpen}
-                className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors hover:border-[#e07b5a] sm:h-10 sm:w-10"
-                style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
-              >
-                <Bell size={16} strokeWidth={1.6} />
-                {unreadCount > 0 && (
-                  <span
-                    className="tabular-nums absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold"
-                    style={{
-                      backgroundColor: '#e07b5a',
-                      color: '#141311',
-                    }}
-                  >
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
-              </button>
-
-              <AnimatePresence>
-                {notifOpen && (
-                  <motion.div
-                    initial={reduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
-                    transition={{ duration: 0.16 }}
-                    role="region"
-                    aria-label="Live member activity notifications"
-                    className="fixed top-16 right-3 left-3 z-50 overflow-hidden rounded-[var(--radius-card)] border sm:absolute sm:top-12 sm:right-0 sm:left-auto sm:w-96"
-                    style={{
-                      backgroundColor: 'var(--bg)',
-                      borderColor: 'var(--hairline)',
-                      boxShadow: 'var(--shadow-soft)',
-                    }}
-                  >
-                    <div
-                      className="flex items-center justify-between border-b px-4 py-3"
-                      style={{ borderColor: 'var(--hairline)' }}
-                    >
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em]">
-                          Live Activity
-                        </p>
-                        <p className="text-[11px]" style={{ color: 'var(--muted)' }}>
-                          {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => void syncNow()}
-                          disabled={syncing}
-                          title="Sync now with live database"
-                          className="inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium hover:border-[#e07b5a] disabled:opacity-60"
-                          style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
-                        >
-                          <RefreshCw size={11} className={syncing ? 'animate-spin' : ''} />
-                          Sync
-                        </button>
-                        {unreadCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={markAllNotificationsRead}
-                            className="inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium hover:border-[#e07b5a]"
-                            style={{ borderColor: 'var(--hairline)', color: '#e07b5a' }}
-                          >
-                            <CheckCheck size={12} /> Mark read
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="max-h-80 overflow-y-auto divide-y" style={{ borderColor: 'var(--hairline)' }}>
-                      {notifications.length === 0 ? (
-                        <div className="px-4 py-8 text-center text-xs" style={{ color: 'var(--muted)' }}>
-                          No recent live member bookings or sign-ups yet. New member bookings will appear here automatically.
-                        </div>
-                      ) : (
-                        notifications.map((n) => (
-                          <button
-                            key={n.id}
-                            type="button"
-                            onClick={() => handleOpenNotification(n)}
-                            className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-                            style={{
-                              backgroundColor: n.read
-                                ? 'transparent'
-                                : 'rgba(224, 123, 90, 0.08)',
-                            }}
-                          >
-                            <span
-                              className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-                              style={{
-                                backgroundColor: n.read ? 'var(--hairline)' : '#e07b5a',
-                              }}
-                              aria-hidden="true"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <p className="truncate text-xs font-semibold">{n.title}</p>
-                                <span
-                                  className="shrink-0 text-[10px]"
-                                  style={{ color: 'var(--muted)' }}
-                                >
-                                  {formatRelativeTime(n.createdAt)}
-                                </span>
-                              </div>
-                              <p
-                                className="mt-0.5 text-xs leading-relaxed"
-                                style={{ color: 'var(--muted)' }}
-                              >
-                                {n.message}
-                              </p>
-                            </div>
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            <NotificationBell
+              items={notifications}
+              unreadCount={unreadCount}
+              syncing={syncing}
+              headerTitle="Live Activity"
+              ariaLabel="Admin notifications"
+              emptyMessage="No recent live member bookings or sign-ups yet. New member bookings will appear here automatically."
+              onSync={() => void syncNow()}
+              onMarkRead={markNotificationRead}
+              onMarkAllRead={markAllNotificationsRead}
+            />
 
             <button
               type="button"
