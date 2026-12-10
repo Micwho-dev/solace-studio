@@ -67,8 +67,17 @@ export function ClassesIndexSection({
     recommendedLevel ?? 'Beginner'
   );
   const [openExerciseIdx, setOpenExerciseIdx] = useState<number | null>(0);
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(true);
   const reduced = useReducedMotion();
   const trackStripRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef({
+    isDown: false,
+    startX: 0,
+    scrollLeft: 0,
+    dragged: false,
+  });
+  const suppressClickRef = useRef(false);
 
   useEffect(() => {
     const onSelectTrack = (ev: Event) => {
@@ -84,11 +93,90 @@ export function ClassesIndexSection({
     return () => window.removeEventListener('solace:select-track', onSelectTrack);
   }, []);
 
+  useEffect(() => {
+    const el = trackStripRef.current;
+    if (!el) return;
+
+    const updateScrollButtons = () => {
+      setCanScrollPrev(el.scrollLeft > 1);
+      setCanScrollNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    };
+
+    updateScrollButtons();
+    const rafId = requestAnimationFrame(updateScrollButtons);
+
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.deltaY === 0) return;
+
+      const atStart = el.scrollLeft <= 1;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
+      if ((e.deltaY < 0 && atStart) || (e.deltaY > 0 && atEnd)) {
+        return;
+      }
+
+      e.preventDefault();
+      el.scrollBy({ left: e.deltaY, behavior: 'auto' });
+    };
+
+    const onMouseMove = (e: MouseEvent) => {
+      const drag = dragStateRef.current;
+      if (!drag.isDown) return;
+      const dx = e.clientX - drag.startX;
+      if (!drag.dragged && Math.abs(dx) > 6) {
+        drag.dragged = true;
+        el.style.scrollSnapType = 'none';
+      }
+      if (drag.dragged) {
+        el.scrollLeft = drag.scrollLeft - dx;
+      }
+    };
+
+    const onMouseUp = () => {
+      const drag = dragStateRef.current;
+      if (!drag.isDown) return;
+      if (drag.dragged) {
+        suppressClickRef.current = true;
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            suppressClickRef.current = false;
+          }, 0);
+        });
+      }
+      drag.isDown = false;
+      drag.dragged = false;
+      el.style.scrollSnapType = '';
+    };
+
+    el.addEventListener('scroll', updateScrollButtons, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('resize', updateScrollButtons);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      el.removeEventListener('scroll', updateScrollButtons);
+      el.removeEventListener('wheel', onWheel);
+      window.removeEventListener('resize', updateScrollButtons);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+  }, []);
+
   const scrollTracksBy = (dir: -1 | 1) => {
     const el = trackStripRef.current;
     if (!el) return;
+    if (dir === -1 && !canScrollPrev) return;
+    if (dir === 1 && !canScrollNext) return;
+
+    const firstCard = el.firstElementChild as HTMLElement | null;
+    const cardWidth = firstCard?.getBoundingClientRect().width ?? 300;
+    const styles = window.getComputedStyle(el);
+    const gap = Number.parseFloat(styles.columnGap || styles.gap) || 16;
+    const amount = Math.round(cardWidth + gap);
+
     el.scrollBy({
-      left: dir * 320,
+      left: dir * amount,
       behavior: reduced ? 'auto' : 'smooth',
     });
   };
@@ -110,6 +198,10 @@ export function ClassesIndexSection({
     TRAINING_TRACKS.find((t) => t.id === selectedId) ?? TRAINING_TRACKS[0];
 
   function handleSelectTrack(track: TrainingTrack) {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
     setSelectedId(track.id);
     setOpenExerciseIdx(null);
   }
@@ -317,7 +409,7 @@ export function ClassesIndexSection({
             {track.formatNote && (
               <p>
                 <strong style={{ color: 'var(--ink)' }}>Structure:</strong>{' '}
-                {track.formatNote}
+                {track.formatNote.replace(/^Structure:\s*/i, '')}
               </p>
             )}
             {levelData.warmup && (
@@ -560,17 +652,22 @@ export function ClassesIndexSection({
               Choose your training discipline.
             </h2>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
             <p className="max-w-sm text-sm" style={{ color: 'var(--muted)' }}>
               Select any track card, then tap any exercise row to open step-by-step
               form cues, muscles worked, and demo controls.
             </p>
-            <div className="hidden items-center gap-2 lg:flex">
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => scrollTracksBy(-1)}
-                aria-label="Scroll tracks left"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a]"
+                aria-label="Previous tracks"
+                aria-disabled={!canScrollPrev}
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all sm:h-10 sm:w-10 ${
+                  canScrollPrev
+                    ? 'hover:border-[#e07b5a] hover:text-[#e07b5a]'
+                    : 'pointer-events-none opacity-35'
+                }`}
                 style={{
                   backgroundColor: 'var(--surface)',
                   borderColor: 'var(--hairline)',
@@ -582,8 +679,13 @@ export function ClassesIndexSection({
               <button
                 type="button"
                 onClick={() => scrollTracksBy(1)}
-                aria-label="Scroll tracks right"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a]"
+                aria-label="Next tracks"
+                aria-disabled={!canScrollNext}
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all sm:h-10 sm:w-10 ${
+                  canScrollNext
+                    ? 'hover:border-[#e07b5a] hover:text-[#e07b5a]'
+                    : 'pointer-events-none opacity-35'
+                }`}
                 style={{
                   backgroundColor: 'var(--surface)',
                   borderColor: 'var(--hairline)',
@@ -661,10 +763,19 @@ export function ClassesIndexSection({
           </div>
         )}
 
-        {/* 6 Interactive Photo Track Cards: Horizontal Scrollable Row with Snap + Mobile Swipe */}
+        {/* 6 Interactive Photo Track Cards: Horizontal Scrollable Row with Snap + Hidden Scrollbar */}
         <div
           ref={trackStripRef}
-          className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3"
+          onMouseDown={(e) => {
+            if (e.button !== 0 || !trackStripRef.current) return;
+            dragStateRef.current = {
+              isDown: true,
+              startX: e.clientX,
+              scrollLeft: trackStripRef.current.scrollLeft,
+              dragged: false,
+            };
+          }}
+          className="solace-track-strip mt-8 flex cursor-grab select-none gap-4 pb-3 active:cursor-grabbing"
           role="list"
           aria-label="Training tracks"
         >
@@ -705,6 +816,7 @@ export function ClassesIndexSection({
                   src={photo.src}
                   alt={photo.alt}
                   loading="lazy"
+                  draggable={false}
                   className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   style={{ filter: 'saturate(0.82) contrast(1.04)' }}
                 />

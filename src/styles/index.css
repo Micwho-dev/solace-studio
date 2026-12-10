@@ -160,9 +160,24 @@
     radial-gradient(circle at 50% 92%, rgba(242, 238, 231, 0.04) 0%, transparent 48%);
 }
 
+/* Programs & Exercise Tracks horizontal strip: keep scrolling, hide scrollbar */
+.solace-track-strip {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+}
+
+.solace-track-strip::-webkit-scrollbar {
+  display: none;
+}
+
 /* Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
-  html {
+  html,
+  .solace-track-strip {
     scroll-behavior: auto;
   }
   .hero-blob-drift,
