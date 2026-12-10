@@ -217,6 +217,82 @@
   line-height: 1.04;
 }
 
+/* Programs & Exercise Tracks cards: pure CSS hover/focus reveal + touch & reduced-motion support */
+.solace-track-card__img {
+  transform: scale(1);
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.solace-track-card:hover .solace-track-card__img,
+.solace-track-card:focus-visible .solace-track-card__img,
+.solace-track-card:focus-within .solace-track-card__img {
+  transform: scale(1.06);
+}
+
+.solace-track-card__scrim-hover {
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+
+.solace-track-card:hover .solace-track-card__scrim-hover,
+.solace-track-card:focus-visible .solace-track-card__scrim-hover,
+.solace-track-card:focus-within .solace-track-card__scrim-hover {
+  opacity: 1;
+}
+
+.solace-track-reveal-title,
+.solace-track-reveal-desc,
+.solace-track-reveal-cta {
+  opacity: 0;
+  transform: translateY(16px);
+  will-change: opacity, transform;
+}
+
+.solace-track-reveal-title {
+  transition: opacity 300ms ease-out 0ms, transform 300ms ease-out 0ms;
+}
+
+.solace-track-reveal-desc {
+  transition: opacity 300ms ease-out 55ms, transform 300ms ease-out 55ms;
+}
+
+.solace-track-reveal-cta {
+  transition: opacity 300ms ease-out 110ms, transform 300ms ease-out 110ms;
+}
+
+.solace-track-card:hover .solace-track-reveal-title,
+.solace-track-card:focus-visible .solace-track-reveal-title,
+.solace-track-card:focus-within .solace-track-reveal-title,
+.solace-track-card:hover .solace-track-reveal-desc,
+.solace-track-card:focus-visible .solace-track-reveal-desc,
+.solace-track-card:focus-within .solace-track-reveal-desc,
+.solace-track-card:hover .solace-track-reveal-cta,
+.solace-track-card:focus-visible .solace-track-reveal-cta,
+.solace-track-card:focus-within .solace-track-reveal-cta {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Selected card keeps "Selected track" CTA row visible even when not hovered */
+.solace-track-card.is-selected .solace-track-reveal-cta {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Touch devices without hover: always reveal card content cleanly */
+@media (hover: none) {
+  .solace-track-card__scrim-hover {
+    opacity: 1;
+  }
+  .solace-track-reveal-title,
+  .solace-track-reveal-desc,
+  .solace-track-reveal-cta {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   html,
@@ -229,5 +305,21 @@
   }
   .editorial-link::after {
     transition: none;
+  }
+  .solace-track-card__img,
+  .solace-track-card:hover .solace-track-card__img,
+  .solace-track-card:focus-visible .solace-track-card__img,
+  .solace-track-card:focus-within .solace-track-card__img {
+    transform: none !important;
+    transition: none !important;
+  }
+  .solace-track-reveal-title,
+  .solace-track-reveal-desc,
+  .solace-track-reveal-cta {
+    transform: none !important;
+    transition: opacity 150ms ease-out !important;
+  }
+  .solace-track-card__scrim-hover {
+    transition: opacity 150ms ease-out !important;
   }
 }

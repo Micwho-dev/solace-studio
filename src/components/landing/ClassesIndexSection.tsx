@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  Activity,
   AlertTriangle,
   ArrowRight,
   ArrowUpRight,
@@ -10,13 +9,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Compass,
-  Dumbbell,
-  Flower2,
   Repeat,
-  StretchHorizontal,
   Wrench,
-  Zap,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useTrainingProfile } from '../../lib/trainingProfileContext';
@@ -27,19 +21,9 @@ import {
   type TrackLevel,
   type TrainingTrack,
 } from '../../lib/trainingTracks';
-import type { ClassCategory, StudioClass } from '../../lib/types';
+import type { StudioClass } from '../../lib/types';
 import { EditorialImage } from '../ui/EditorialImage';
 import { ExerciseAccordionItem } from './ExerciseDemoPanel';
-
-const TRACK_ICONS: Record<ClassCategory, typeof Dumbbell> = {
-  'Muscle Building': Dumbbell,
-  Yoga: Flower2,
-  Calisthenics: Activity,
-  Pilates: Compass,
-  Strength: Dumbbell,
-  HIIT: Zap,
-  Mobility: StretchHorizontal,
-};
 
 const LEVELS: TrackLevel[] = ['Beginner', 'Intermediate', 'Advanced'];
 
@@ -780,7 +764,6 @@ export function ClassesIndexSection({
           aria-label="Training tracks"
         >
           {TRAINING_TRACKS.map((track, idx) => {
-            const Icon = TRACK_ICONS[track.category];
             const isSelected = selectedTrack.id === track.id;
             const photo = STUDIO_IMAGES.classes[track.category] ?? STUDIO_IMAGES.studio;
 
@@ -796,14 +779,15 @@ export function ClassesIndexSection({
                 initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
                 whileInView={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-20px' }}
-                whileHover={reduced ? undefined : { y: -4 }}
                 whileTap={reduced ? undefined : { scale: 0.99 }}
                 transition={{
                   duration: 0.28,
                   delay: idx * 0.04,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                className="group relative flex min-h-[250px] w-[268px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-5 text-left transition-all sm:w-[290px] lg:w-[300px]"
+                className={`solace-track-card group relative flex min-h-[250px] w-[268px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-5 text-left transition-all sm:w-[290px] lg:w-[300px] ${
+                  isSelected ? 'is-selected' : ''
+                }`}
                 style={{
                   borderColor: isSelected ? '#e07b5a' : 'var(--hairline)',
                   boxShadow: isSelected
@@ -817,55 +801,55 @@ export function ClassesIndexSection({
                   alt={photo.alt}
                   loading="lazy"
                   draggable={false}
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="solace-track-card__img absolute inset-0 h-full w-full object-cover"
                   style={{ filter: 'saturate(0.82) contrast(1.04)' }}
                 />
 
-                {/* Dark Gradient Scrim + Selected Terracotta Tint */}
+                {/* Light Default Gradient Overlay for depth */}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0"
+                  className="solace-track-card__scrim-default pointer-events-none absolute inset-0"
                   style={{
                     background: isSelected
-                      ? 'linear-gradient(180deg, rgba(20,18,16,0.28) 0%, rgba(20,18,16,0.88) 72%, rgba(224,123,90,0.34) 100%)'
-                      : 'linear-gradient(180deg, rgba(20,18,16,0.25) 0%, rgba(20,18,16,0.86) 75%, rgba(20,18,16,0.95) 100%)',
+                      ? 'linear-gradient(180deg, rgba(20,18,16,0.12) 0%, rgba(20,18,16,0.34) 55%, rgba(20,18,16,0.72) 86%, rgba(224,123,90,0.30) 100%)'
+                      : 'linear-gradient(180deg, rgba(20,18,16,0.10) 0%, rgba(20,18,16,0.22) 60%, rgba(20,18,16,0.58) 100%)',
                   }}
                 />
 
-                {/* Top Badge Row */}
-                <div className="relative z-10 flex items-center justify-between gap-2">
+                {/* Darker Hover/Focus Gradient Overlay (~75-85% bottom for readability) */}
+                <div
+                  aria-hidden="true"
+                  className="solace-track-card__scrim-hover pointer-events-none absolute inset-0"
+                  style={{
+                    background: isSelected
+                      ? 'linear-gradient(180deg, rgba(20,18,16,0.26) 0%, rgba(20,18,16,0.78) 58%, rgba(20,18,16,0.90) 86%, rgba(224,123,90,0.36) 100%)'
+                      : 'linear-gradient(180deg, rgba(20,18,16,0.25) 0%, rgba(20,18,16,0.76) 58%, rgba(20,18,16,0.92) 100%)',
+                  }}
+                />
+
+                {/* Top Label Pill (Right-aligned without icon badge) */}
+                <div className="pointer-events-none relative z-10 flex items-center justify-end">
                   <span
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl backdrop-blur-md"
+                    className="rounded-full px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-md"
                     style={{
-                      backgroundColor: isSelected
-                        ? '#e07b5a'
-                        : 'rgba(20, 18, 16, 0.65)',
-                      color: isSelected ? '#141311' : '#f5efe8',
-                    }}
-                  >
-                    <Icon size={17} strokeWidth={1.7} />
-                  </span>
-                  <span
-                    className="rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-md"
-                    style={{
-                      backgroundColor: 'rgba(20, 18, 16, 0.65)',
-                      color: isSelected ? '#e07b5a' : '#d6cfc7',
+                      backgroundColor: 'rgba(20, 18, 16, 0.68)',
+                      color: isSelected ? '#e07b5a' : '#e6dfd7',
                     }}
                   >
                     {track.tagline}
                   </span>
                 </div>
 
-                {/* Bottom Title + Summary + Circular Arrow Button */}
-                <div className="relative z-10 mt-auto pt-10">
-                  <h3 className="font-editorial text-xl font-normal text-[#f7f3ee]">
+                {/* Bottom Hover-Reveal Title, Description & CTA Row */}
+                <div className="pointer-events-none relative z-10 mt-auto pt-10">
+                  <h3 className="solace-track-reveal-title font-editorial text-xl font-normal text-[#f7f3ee]">
                     {track.category}
                   </h3>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#d6cfc7]">
+                  <p className="solace-track-reveal-desc mt-1 line-clamp-2 text-xs leading-relaxed text-[#d6cfc7]">
                     {track.cardSummary}
                   </p>
 
-                  <div className="mt-4 flex items-center justify-between gap-2">
+                  <div className="solace-track-reveal-cta mt-4 flex items-center justify-between gap-2">
                     <span
                       className="inline-flex items-center gap-1.5 text-xs font-medium"
                       style={{ color: isSelected ? '#e07b5a' : '#f7f3ee' }}
