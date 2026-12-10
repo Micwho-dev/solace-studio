@@ -497,6 +497,12 @@ export async function syncMemberProfileToDb(
   return error ? error.message : null;
 }
 
+export async function syncDeleteMemberFromDb(memberId: string): Promise<string | null> {
+  if (!isSupabaseConfigured || !isUuid(memberId)) return null;
+  const { error } = await supabase.from('profiles').delete().eq('id', memberId);
+  return error ? error.message : null;
+}
+
 export async function syncPlanToDb(plan: AdminPlan): Promise<string | null> {
   if (!isSupabaseConfigured || !isUuid(plan.id)) return null;
   const { error } = await supabase

@@ -35,6 +35,7 @@ import {
   syncAddBookingToDb,
   syncBookingStatusToDb,
   syncCoachToDb,
+  syncDeleteMemberFromDb,
   syncMemberProfileToDb,
   syncMoveBookingToDb,
   syncPlanToDb,
@@ -128,6 +129,7 @@ interface AdminStoreContextValue {
   markAllNotificationsRead: () => void;
   addMember: (m: Omit<AdminMember, 'id'>) => void;
   updateMember: (id: string, patch: Partial<AdminMember>) => void;
+  deleteMember: (id: string, issueRefund?: boolean) => void;
   toggleFreezeMember: (id: string) => void;
   extendMemberPlan: (id: string, days?: number) => void;
   cancelMemberPlan: (id: string) => void;
@@ -531,6 +533,49 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
       }
     },
     [showToast]
+  );
+
+  const deleteMember = useCallback(
+    (id: string, issueRefund = true) => {
+      const removedClassCounts = new Map<string, number>();
+      for (const b of bookings) {
+        if (b.memberId === id && (b.status === 'Booked' || b.status === 'Attended')) {
+          removedClassCounts.set(b.classId, (removedClassCounts.get(b.classId) ?? 0) + 1);
+        }
+      }
+
+      setMembers((prev) => prev.filter((m) => m.id !== id));
+      setBookings((prev) => prev.filter((b) => b.memberId !== id));
+      if (removedClassCounts.size > 0) {
+        setClasses((prev) =>
+          prev.map((c) => {
+            const dec = removedClassCounts.get(c.id) ?? 0;
+            return dec > 0 ? { ...c, bookedCount: Math.max(0, c.bookedCount - dec) } : c;
+          })
+        );
+      }
+      if (issueRefund) {
+        setPayments((prev) =>
+          prev.map((p) =>
+            p.memberId === id && (p.status === 'Paid' || p.status === 'Pending')
+              ? { ...p, status: 'Refunded' }
+              : p
+          )
+        );
+      }
+
+      frozenIdsRef.current.delete(id);
+      seenMemberIdsRef.current.delete(id);
+      delete notesByMemberRef.current[id];
+      saveStoredJson(MEMBER_NOTES_KEY, notesByMemberRef.current);
+
+      if (isUuid(id)) {
+        void syncDeleteMemberFromDb(id).then((err) => {
+          if (err) showToast(err, 'error');
+        });
+      }
+    },
+    [bookings, showToast]
   );
 
   const toggleFreezeMember = useCallback((id: string) => {
@@ -1226,6 +1271,7 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
       markAllNotificationsRead,
       addMember,
       updateMember,
+      deleteMember,
       toggleFreezeMember,
       extendMemberPlan,
       cancelMemberPlan,
@@ -1273,6 +1319,7 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
       markAllNotificationsRead,
       addMember,
       updateMember,
+      deleteMember,
       toggleFreezeMember,
       extendMemberPlan,
       cancelMemberPlan,

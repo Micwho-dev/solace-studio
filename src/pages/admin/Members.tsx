@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
+  AlertTriangle,
   ArrowUpDown,
   Download,
   Eye,
@@ -7,6 +8,7 @@ import {
   RefreshCw,
   Search,
   Snowflake,
+  Trash2,
   X,
 } from 'lucide-react';
 import { AdminLayout } from '../../components/layout/AdminLayout';
@@ -32,6 +34,7 @@ export function AdminMembersPage() {
     syncNow,
     addMember,
     updateMember,
+    deleteMember,
     toggleFreezeMember,
     extendMemberPlan,
     cancelMemberPlan,
@@ -57,6 +60,8 @@ export function AdminMembersPage() {
   const [formPlanId, setFormPlanId] = useState(plans[1]?.id ?? 'plan-starter4');
 
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [issueRefundOnDelete, setIssueRefundOnDelete] = useState(true);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -87,6 +92,31 @@ export function AdminMembersPage() {
   const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const drawerMember = members.find((m) => m.id === drawerMemberId) ?? null;
+  const deleteTargetMember = members.find((m) => m.id === deleteTargetId) ?? null;
+
+  const deleteTargetPaidPhp = useMemo(() => {
+    if (!deleteTargetMember) return 0;
+    const paidFromLedger = payments
+      .filter((p) => p.memberId === deleteTargetMember.id && p.status === 'Paid')
+      .reduce((sum, p) => sum + p.amountPhp, 0);
+    if (paidFromLedger > 0) return paidFromLedger;
+    if (deleteTargetMember.status === 'Active' || deleteTargetMember.status === 'Expiring') {
+      const plan = plans.find(
+        (p) => p.id === deleteTargetMember.planId || p.name === deleteTargetMember.planName
+      );
+      return plan?.pricePhp ?? 0;
+    }
+    return 0;
+  }, [deleteTargetMember, payments, plans]);
+
+  function openDeletePrompt(m: AdminMember) {
+    const hasPaid =
+      payments.some((p) => p.memberId === m.id && p.status === 'Paid') ||
+      m.status === 'Active' ||
+      m.status === 'Expiring';
+    setIssueRefundOnDelete(hasPaid);
+    setDeleteTargetId(m.id);
+  }
 
   function openAddModal() {
     setEditingMember(null);
@@ -392,9 +422,18 @@ export function AdminMembersPage() {
                     type="button"
                     onClick={() => setCancelTargetId(m.id)}
                     className="inline-flex min-h-[38px] items-center rounded-full border px-3 text-xs font-medium"
+                    style={{ borderColor: 'var(--hairline)', color: '#e07b5a' }}
+                  >
+                    Cancel plan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openDeletePrompt(m)}
+                    aria-label={`Delete ${m.name}`}
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-full border px-3 text-xs font-medium"
                     style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}
                   >
-                    Cancel
+                    <Trash2 size={12} /> Delete
                   </button>
                 </div>
               </div>
@@ -544,9 +583,18 @@ export function AdminMembersPage() {
                           type="button"
                           onClick={() => setCancelTargetId(m.id)}
                           className="inline-flex h-8 items-center rounded-full border px-2.5 text-[11px] font-medium"
+                          style={{ borderColor: 'var(--hairline)', color: '#e07b5a' }}
+                        >
+                          Cancel plan
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openDeletePrompt(m)}
+                          aria-label={`Delete ${m.name}`}
+                          className="inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium"
                           style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}
                         >
-                          Cancel
+                          <Trash2 size={11} /> Delete
                         </button>
                       </div>
                     </td>
@@ -722,6 +770,29 @@ export function AdminMembersPage() {
                   </button>
                 </div>
               </div>
+              {/* Danger Zone inside Drawer */}
+              <div
+                className="rounded-2xl border p-4"
+                style={{
+                  borderColor: 'var(--danger)',
+                  backgroundColor: 'rgba(224, 96, 85, 0.06)',
+                }}
+              >
+                <p className="text-xs font-medium uppercase tracking-[0.12em]" style={{ color: 'var(--danger)' }}>
+                  Remove Member
+                </p>
+                <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+                  Removing a member deletes their studio profile and cancels their upcoming reservations. If they hold a paid plan, you will be warned to provide a refund.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => openDeletePrompt(drawerMember)}
+                  className="mt-3 inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-4 text-xs font-medium"
+                  style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}
+                >
+                  <Trash2 size={13} /> Delete member…
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -852,6 +923,149 @@ export function AdminMembersPage() {
           setCancelTargetId(null);
         }}
       />
+
+      {/* Delete Member & Refund Warning Dialog */}
+      {deleteTargetMember && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="delete-member-title"
+          aria-describedby="delete-member-warning"
+        >
+          <div
+            className="theme-surface w-full max-w-md rounded-[var(--radius-card)] border p-6"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--hairline)',
+              boxShadow: 'var(--shadow-soft)',
+            }}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                  style={{
+                    backgroundColor: 'var(--danger-soft)',
+                    color: 'var(--danger)',
+                  }}
+                >
+                  <AlertTriangle size={18} strokeWidth={1.7} />
+                </span>
+                <div>
+                  <h2 id="delete-member-title" className="font-editorial text-xl font-normal">
+                    Delete member &amp; refund warning
+                  </h2>
+                  <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
+                    {deleteTargetMember.name} · {deleteTargetMember.email}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTargetId(null)}
+                aria-label="Close delete member warning"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border"
+                style={{ borderColor: 'var(--hairline)', color: 'var(--muted)' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div
+              id="delete-member-warning"
+              className="mt-4 space-y-2 rounded-2xl border p-4 text-xs leading-relaxed"
+              style={{
+                borderColor: 'var(--danger)',
+                backgroundColor: 'rgba(224, 96, 85, 0.08)',
+              }}
+            >
+              {deleteTargetPaidPhp > 0 ? (
+                <>
+                  <p className="font-semibold" style={{ color: 'var(--danger)' }}>
+                    Refund required: ₱{deleteTargetPaidPhp.toLocaleString('en-PH')} ({deleteTargetMember.planName})
+                  </p>
+                  <p style={{ color: 'var(--ink)' }}>
+                    Because <strong>{deleteTargetMember.name}</strong> has an active/paid{' '}
+                    <strong>{deleteTargetMember.planName}</strong> membership, you must provide a{' '}
+                    <strong>₱{deleteTargetPaidPhp.toLocaleString('en-PH')} refund</strong> via
+                    their payment method (GCash, Card, Bank Transfer, or Cash).
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold" style={{ color: '#e07b5a' }}>
+                    Verify refund status before deleting
+                  </p>
+                  <p style={{ color: 'var(--ink)' }}>
+                    Deleting <strong>{deleteTargetMember.name}</strong> permanently removes their
+                    studio profile, active plan link, and all class bookings. Confirm whether any
+                    manual refund needs to be provided first.
+                  </p>
+                </>
+              )}
+              <p style={{ color: 'var(--muted)' }}>
+                This deletes the member profile and bookings from the database permanently.
+              </p>
+            </div>
+
+            {deleteTargetPaidPhp > 0 && (
+              <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-xs">
+                <input
+                  type="checkbox"
+                  checked={issueRefundOnDelete}
+                  onChange={(e) => setIssueRefundOnDelete(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#e07b5a]"
+                />
+                <span style={{ color: 'var(--ink)' }}>
+                  Mark paid receipt(s) totaling{' '}
+                  <strong>₱{deleteTargetPaidPhp.toLocaleString('en-PH')}</strong> as{' '}
+                  <strong>Refunded</strong> in Admin Payments
+                </span>
+              </label>
+            )}
+
+            <div className="mt-6 flex flex-wrap justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDeleteTargetId(null)}
+                className="inline-flex min-h-[42px] items-center rounded-full border px-4 text-xs font-medium"
+                style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+              >
+                Keep member
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const targetName = deleteTargetMember.name;
+                  const willRefund = deleteTargetPaidPhp > 0 && issueRefundOnDelete;
+                  deleteMember(deleteTargetMember.id, willRefund);
+                  if (drawerMemberId === deleteTargetMember.id) {
+                    setDrawerMemberId(null);
+                  }
+                  setDeleteTargetId(null);
+                  showToast(
+                    willRefund
+                      ? `Deleted ${targetName} and marked ₱${deleteTargetPaidPhp.toLocaleString('en-PH')} as Refunded.`
+                      : `Deleted ${targetName} from studio members.`,
+                    'info'
+                  );
+                }}
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-5 text-xs font-medium"
+                style={{
+                  backgroundColor: 'var(--danger)',
+                  color: '#fff',
+                }}
+              >
+                <Trash2 size={13} />
+                {deleteTargetPaidPhp > 0 && issueRefundOnDelete
+                  ? 'Delete user & log refund'
+                  : 'Delete user'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AdminLayout>
   );
 }
