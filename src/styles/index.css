@@ -190,6 +190,33 @@
   }
 }
 
+/* Scroll-driven pinned Hero stage (mobile-first svh/dvh sizing) */
+.solace-hero-pin {
+  position: relative;
+  height: calc(var(--hero-pin-mobile-vh, 165) * 1svh);
+  height: calc(var(--hero-pin-mobile-vh, 165) * 1dvh);
+}
+
+@media (min-width: 768px) {
+  .solace-hero-pin {
+    height: calc(var(--hero-pin-desktop-vh, 220) * 1svh);
+    height: calc(var(--hero-pin-desktop-vh, 220) * 1dvh);
+  }
+}
+
+.solace-hero-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.solace-hero-headline {
+  font-size: clamp(2.25rem, 6.2vw, 5.4rem);
+  line-height: 1.04;
+}
+
 /* Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   html,

@@ -95,10 +95,12 @@ main > section[id],
   width: 100%;
   background-color: transparent;
   border-bottom: 1px solid transparent;
+  opacity: 1;
   transform: translateY(0);
-  will-change: transform;
+  will-change: transform, opacity;
   transition:
-    transform 300ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms var(--ease-editorial),
     background-color 260ms var(--ease-editorial),
     border-color 260ms var(--ease-editorial),
     box-shadow 260ms var(--ease-editorial),
@@ -115,11 +117,15 @@ main > section[id],
 
 .solace-header.is-hidden {
   transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Keep visible whenever a child inside the header has keyboard focus */
 .solace-header.is-hidden:focus-within {
   transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .solace-header-inner {

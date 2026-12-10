@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useAuth } from '../../lib/auth';
 import { setRedirectAfterLogin } from '../../lib/bodyTypeMatching';
 import { BrandLogo } from '../ui/BrandLogo';
@@ -18,14 +18,15 @@ type NavSectionId = (typeof NAV_ITEMS)[number]['id'];
 
 export function LandingHeader() {
   const { user, isAdmin, signOut } = useAuth();
+  const reduced = useReducedMotion();
   const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [topHovered, setTopHovered] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const sentinelRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
-  const lastScrollYRef = useRef(0);
 
   // Ensure <main> exposes #main-content for the skip-to-content link
   useEffect(() => {
@@ -52,26 +53,14 @@ export function LandingHeader() {
     return () => observer.disconnect();
   }, []);
 
-  // Hide on scroll down, show on scroll up (>8px delta), always show for scrollY < 80
+  // Hide cleanly at scrollY=0 (State 1), reveal smoothly as soon as user starts scrolling (>= 40px)
   useEffect(() => {
     let rafId = 0;
-    lastScrollYRef.current = window.scrollY;
 
     const handleFrame = () => {
       rafId = 0;
       const y = Math.max(window.scrollY, 0);
-      const delta = y - lastScrollYRef.current;
-
-      if (y < 80) {
-        setHidden(false);
-        lastScrollYRef.current = y;
-      } else if (delta > 8) {
-        setHidden(true);
-        lastScrollYRef.current = y;
-      } else if (delta < -8) {
-        setHidden(false);
-        lastScrollYRef.current = y;
-      }
+      setRevealed(y >= 40);
 
       const doc = document.documentElement;
       const maxScroll = Math.max(doc.scrollHeight - window.innerHeight, 1);
@@ -88,13 +77,20 @@ export function LandingHeader() {
       rafId = window.requestAnimationFrame(handleFrame);
     };
 
+    const onMouseMove = (e: MouseEvent) => {
+      if (e.clientY <= 36) setTopHovered(true);
+      else if (e.clientY > 96) setTopHovered(false);
+    };
+
     handleFrame();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      window.removeEventListener('mousemove', onMouseMove);
     };
   }, []);
 
@@ -148,10 +144,12 @@ export function LandingHeader() {
     }
   };
 
+  const isVisible = Boolean(reduced || revealed || topHovered || menuOpen);
+
   const headerClasses = [
     'solace-header',
-    scrolled ? 'is-scrolled' : '',
-    hidden && !menuOpen ? 'is-hidden' : '',
+    scrolled || revealed || topHovered ? 'is-scrolled' : '',
+    !isVisible ? 'is-hidden' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -166,9 +164,13 @@ export function LandingHeader() {
       >
         Skip to content
       </a>
-      <div className="solace-header-spacer" aria-hidden="true" />
+      {reduced && <div className="solace-header-spacer" aria-hidden="true" />}
 
-      <header className={headerClasses}>
+      <header
+        className={headerClasses}
+        aria-hidden={!isVisible}
+        onMouseLeave={() => setTopHovered(false)}
+      >
         <div className="solace-header-inner">
           <Link
             to="/"
