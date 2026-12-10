@@ -4,6 +4,7 @@ import {
   Download,
   Eye,
   Plus,
+  RefreshCw,
   Search,
   Snowflake,
   X,
@@ -26,6 +27,9 @@ export function AdminMembersPage() {
     plans,
     bookings,
     payments,
+    syncing,
+    liveCounts,
+    syncNow,
     addMember,
     updateMember,
     toggleFreezeMember,
@@ -172,9 +176,19 @@ export function AdminMembersPage() {
   return (
     <AdminLayout
       title="Members"
-      subtitle={`${members.length} registered studio members across SOLACE plans.`}
+      subtitle={`${members.length} studio members (${liveCounts.members} live accounts).`}
       actions={
         <>
+          <button
+            type="button"
+            onClick={() => void syncNow()}
+            disabled={syncing}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-4 text-xs font-medium hover:border-[#e07b5a] disabled:opacity-60"
+            style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+          >
+            <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
+            {syncing ? 'Syncing…' : 'Sync live'}
+          </button>
           <button
             type="button"
             onClick={handleExportCsv}

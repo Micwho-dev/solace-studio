@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowRightLeft, Check, Plus, Search, UserPlus, X } from 'lucide-react';
+import { ArrowRightLeft, Check, Plus, RefreshCw, Search, UserPlus, X } from 'lucide-react';
 import { AdminLayout } from '../../components/layout/AdminLayout';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
 import { useAdminStore } from '../../lib/adminStoreContext';
@@ -13,6 +13,9 @@ export function AdminBookingsPage() {
     bookings,
     members,
     classes,
+    syncing,
+    liveCounts,
+    syncNow,
     updateBookingStatus,
     moveBookingClass,
     addMemberToClass,
@@ -39,6 +42,7 @@ export function AdminBookingsPage() {
       if (
         q &&
         !b.memberName.toLowerCase().includes(q) &&
+        !b.memberEmail.toLowerCase().includes(q) &&
         !b.classTitle.toLowerCase().includes(q)
       ) {
         return false;
@@ -69,19 +73,39 @@ export function AdminBookingsPage() {
   return (
     <AdminLayout
       title="Bookings"
-      subtitle={`${bookings.length} reservations tracked across classes, waitlists, and attendance.`}
+      subtitle={`${bookings.length} reservations tracked (${liveCounts.bookings} live in database).`}
       actions={
-        <button
-          type="button"
-          onClick={() => setAddModalOpen(true)}
-          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-5 text-xs font-medium"
-          style={{
-            backgroundColor: 'var(--accent-strong)',
-            color: 'var(--accent-on-strong)',
-          }}
-        >
-          <Plus size={14} /> Add member to class
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void syncNow()}
+            disabled={syncing}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-4 text-xs font-medium transition-colors hover:border-[#e07b5a] disabled:opacity-60"
+            style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+          >
+            <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
+            {syncing ? 'Syncing…' : 'Sync live'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!members.some((m) => m.id === selectedMemberId)) {
+                setSelectedMemberId(members[0]?.id ?? '');
+              }
+              if (!classes.some((c) => c.id === selectedClassId)) {
+                setSelectedClassId(classes[0]?.id ?? '');
+              }
+              setAddModalOpen(true);
+            }}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-5 text-xs font-medium"
+            style={{
+              backgroundColor: 'var(--accent-strong)',
+              color: 'var(--accent-on-strong)',
+            }}
+          >
+            <Plus size={14} /> Add member to class
+          </button>
+        </div>
       }
     >
       {/* Filters */}

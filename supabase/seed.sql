@@ -67,44 +67,44 @@ VALUES
   ('22222222-2222-4222-8222-222222222208', 'Beginner Calisthenics Foundations', 'Calisthenics', 'Foundational calisthenics class covering scapular control, frog stand with support, incline push-ups, and bodyweight squats.', 'beginner', 50)
 ON CONFLICT (id) DO NOTHING;
 
--- 5. Class Schedules (20 schedules across the next 14 days relative to now())
--- Uses date_trunc('day', now()) + offsets so the timetable is always live and never stale.
+-- 5. Class Schedules (20 schedules across the next 14 days relative to Asia/Manila)
+-- Uses Asia/Manila day anchor so every class stays cleanly within 5:00 AM – 9:00 PM PHT.
 INSERT INTO public.class_schedules (id, class_id, trainer_id, starts_at, capacity, room, status)
 VALUES
-  -- Day 0 (Today - later today so bookings are valid)
-  ('33333333-3333-4333-8333-333333333301', '22222222-2222-4222-8222-222222222205', '11111111-1111-4111-8111-111111111105', date_trunc('hour', now()) + interval '4 hours', 12, 'Room A · Linen', 'scheduled'),
-  ('33333333-3333-4333-8333-333333333302', '22222222-2222-4222-8222-222222222206', '11111111-1111-4111-8111-111111111101', date_trunc('hour', now()) + interval '6 hours', 14, 'Room B · Cedar', 'scheduled'),
+  -- Day 0 (Today)
+  ('33333333-3333-4333-8333-333333333301', '22222222-2222-4222-8222-222222222205', '11111111-1111-4111-8111-111111111105', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '17 hours') AT TIME ZONE 'Asia/Manila', 12, 'Room A · Linen', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333302', '22222222-2222-4222-8222-222222222206', '11111111-1111-4111-8111-111111111101', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '19 hours') AT TIME ZONE 'Asia/Manila', 14, 'Room B · Cedar', 'scheduled'),
   -- Day +1
-  ('33333333-3333-4333-8333-333333333303', '22222222-2222-4222-8222-222222222201', '11111111-1111-4111-8111-111111111101', date_trunc('day', now()) + interval '1 day 8 hours', 16, 'Room A · Linen', 'scheduled'),
-  ('33333333-3333-4333-8333-333333333304', '22222222-2222-4222-8222-222222222203', '11111111-1111-4111-8111-111111111103', date_trunc('day', now()) + interval '1 day 18 hours', 10, 'Studio C · Stone', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333303', '22222222-2222-4222-8222-222222222201', '11111111-1111-4111-8111-111111111101', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '1 day 8 hours') AT TIME ZONE 'Asia/Manila', 16, 'Room A · Linen', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333304', '22222222-2222-4222-8222-222222222203', '11111111-1111-4111-8111-111111111103', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '1 day 18 hours') AT TIME ZONE 'Asia/Manila', 10, 'Studio C · Stone', 'scheduled'),
   -- Day +2
-  ('33333333-3333-4333-8333-333333333305', '22222222-2222-4222-8222-222222222202', '11111111-1111-4111-8111-111111111102', date_trunc('day', now()) + interval '2 days 9 hours', 12, 'Room B · Cedar', 'scheduled'),
-  ('33333333-3333-4333-8333-333333333306', '22222222-2222-4222-8222-222222222204', '11111111-1111-4111-8111-111111111104', date_trunc('day', now()) + interval '2 days 19 hours', 12, 'Studio C · Stone', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333305', '22222222-2222-4222-8222-222222222202', '11111111-1111-4111-8111-111111111102', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '2 days 9 hours') AT TIME ZONE 'Asia/Manila', 12, 'Room B · Cedar', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333306', '22222222-2222-4222-8222-222222222204', '11111111-1111-4111-8111-111111111104', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '2 days 19 hours') AT TIME ZONE 'Asia/Manila', 12, 'Studio C · Stone', 'scheduled'),
   -- Day +3
-  ('33333333-3333-4333-8333-333333333307', '22222222-2222-4222-8222-222222222208', '11111111-1111-4111-8111-111111111103', date_trunc('day', now()) + interval '3 days 10 hours', 10, 'Studio C · Stone', 'scheduled'),
-  ('33333333-3333-4333-8333-333333333308', '22222222-2222-4222-8222-222222222205', '11111111-1111-4111-8111-111111111105', date_trunc('day', now()) + interval '3 days 17 hours 30 minutes', 14, 'Room A · Linen', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333307', '22222222-2222-4222-8222-222222222208', '11111111-1111-4111-8111-111111111103', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '3 days 10 hours') AT TIME ZONE 'Asia/Manila', 10, 'Studio C · Stone', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333308', '22222222-2222-4222-8222-222222222205', '11111111-1111-4111-8111-111111111105', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '3 days 17 hours 30 minutes') AT TIME ZONE 'Asia/Manila', 14, 'Room A · Linen', 'scheduled'),
   -- Day +4
-  ('33333333-3333-4333-8333-333333333309', '22222222-2222-4222-8222-222222222207', '11111111-1111-4111-8111-111111111102', date_trunc('day', now()) + interval '4 days 8 hours', 8, 'Room B · Cedar', 'scheduled'),
-  ('33333333-3333-4333-8333-333333333310', '22222222-2222-4222-8222-222222222206', '11111111-1111-4111-8111-111111111101', date_trunc('day', now()) + interval '4 days 19 hours 30 minutes', 16, 'Room A · Linen', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333309', '22222222-2222-4222-8222-222222222207', '11111111-1111-4111-8111-111111111102', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '4 days 8 hours') AT TIME ZONE 'Asia/Manila', 8, 'Room B · Cedar', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333310', '22222222-2222-4222-8222-222222222206', '11111111-1111-4111-8111-111111111101', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '4 days 19 hours 30 minutes') AT TIME ZONE 'Asia/Manila', 16, 'Room A · Linen', 'scheduled'),
   -- Day +5
-  ('33333333-3333-4333-8333-333333333311', '22222222-2222-4222-8222-222222222201', '11111111-1111-4111-8111-111111111101', date_trunc('day', now()) + interval '5 days 9 hours', 14, 'Room A · Linen', 'scheduled'),
-  ('33333333-3333-4333-8333-333333333312', '22222222-2222-4222-8222-222222222204', '11111111-1111-4111-8111-111111111104', date_trunc('day', now()) + interval '5 days 18 hours', 12, 'Studio C · Stone', 'cancelled'),
+  ('33333333-3333-4333-8333-333333333311', '22222222-2222-4222-8222-222222222201', '11111111-1111-4111-8111-111111111101', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '5 days 9 hours') AT TIME ZONE 'Asia/Manila', 14, 'Room A · Linen', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333312', '22222222-2222-4222-8222-222222222204', '11111111-1111-4111-8111-111111111104', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '5 days 18 hours') AT TIME ZONE 'Asia/Manila', 12, 'Studio C · Stone', 'cancelled'),
   -- Day +6
-  ('33333333-3333-4333-8333-333333333313', '22222222-2222-4222-8222-222222222202', '11111111-1111-4111-8111-111111111102', date_trunc('day', now()) + interval '6 days 10 hours', 12, 'Room B · Cedar', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333313', '22222222-2222-4222-8222-222222222202', '11111111-1111-4111-8111-111111111102', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '6 days 10 hours') AT TIME ZONE 'Asia/Manila', 12, 'Room B · Cedar', 'scheduled'),
   -- Day +7
-  ('33333333-3333-4333-8333-333333333314', '22222222-2222-4222-8222-222222222203', '11111111-1111-4111-8111-111111111103', date_trunc('day', now()) + interval '7 days 8 hours', 10, 'Studio C · Stone', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333314', '22222222-2222-4222-8222-222222222203', '11111111-1111-4111-8111-111111111103', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '7 days 8 hours') AT TIME ZONE 'Asia/Manila', 10, 'Studio C · Stone', 'scheduled'),
   -- Day +8
-  ('33333333-3333-4333-8333-333333333315', '22222222-2222-4222-8222-222222222205', '11111111-1111-4111-8111-111111111105', date_trunc('day', now()) + interval '8 days 17 hours', 14, 'Room A · Linen', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333315', '22222222-2222-4222-8222-222222222205', '11111111-1111-4111-8111-111111111105', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '8 days 17 hours') AT TIME ZONE 'Asia/Manila', 14, 'Room A · Linen', 'scheduled'),
   -- Day +9
-  ('33333333-3333-4333-8333-333333333316', '22222222-2222-4222-8222-222222222208', '11111111-1111-4111-8111-111111111103', date_trunc('day', now()) + interval '9 days 18 hours', 10, 'Studio C · Stone', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333316', '22222222-2222-4222-8222-222222222208', '11111111-1111-4111-8111-111111111103', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '9 days 18 hours') AT TIME ZONE 'Asia/Manila', 10, 'Studio C · Stone', 'scheduled'),
   -- Day +10
-  ('33333333-3333-4333-8333-333333333317', '22222222-2222-4222-8222-222222222207', '11111111-1111-4111-8111-111111111102', date_trunc('day', now()) + interval '10 days 9 hours', 8, 'Room B · Cedar', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333317', '22222222-2222-4222-8222-222222222207', '11111111-1111-4111-8111-111111111102', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '10 days 9 hours') AT TIME ZONE 'Asia/Manila', 8, 'Room B · Cedar', 'scheduled'),
   -- Day +11
-  ('33333333-3333-4333-8333-333333333318', '22222222-2222-4222-8222-222222222204', '11111111-1111-4111-8111-111111111104', date_trunc('day', now()) + interval '11 days 19 hours', 12, 'Studio C · Stone', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333318', '22222222-2222-4222-8222-222222222204', '11111111-1111-4111-8111-111111111104', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '11 days 19 hours') AT TIME ZONE 'Asia/Manila', 12, 'Studio C · Stone', 'scheduled'),
   -- Day +12
-  ('33333333-3333-4333-8333-333333333319', '22222222-2222-4222-8222-222222222201', '11111111-1111-4111-8111-111111111101', date_trunc('day', now()) + interval '12 days 8 hours', 16, 'Room A · Linen', 'scheduled'),
+  ('33333333-3333-4333-8333-333333333319', '22222222-2222-4222-8222-222222222201', '11111111-1111-4111-8111-111111111101', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '12 days 8 hours') AT TIME ZONE 'Asia/Manila', 16, 'Room A · Linen', 'scheduled'),
   -- Day +13
-  ('33333333-3333-4333-8333-333333333320', '22222222-2222-4222-8222-222222222206', '11111111-1111-4111-8111-111111111101', date_trunc('day', now()) + interval '13 days 19 hours', 16, 'Room A · Linen', 'scheduled')
+  ('33333333-3333-4333-8333-333333333320', '22222222-2222-4222-8222-222222222206', '11111111-1111-4111-8111-111111111101', (date_trunc('day', now() AT TIME ZONE 'Asia/Manila') + interval '13 days 19 hours') AT TIME ZONE 'Asia/Manila', 16, 'Room A · Linen', 'scheduled')
 ON CONFLICT (id) DO NOTHING;
 
 -- 6. Anonymized Mock Members (5 members via auth.users -> handle_new_user() creates profiles)

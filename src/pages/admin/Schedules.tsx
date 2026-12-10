@@ -129,16 +129,9 @@ export function AdminSchedulesPage() {
 
     const coach = coaches.find((c) => c.id === coachId) ?? coaches[0];
     const clampedCap = Math.min(16, Math.max(8, capacity));
-    const [yr, mo, dy] = defaultDate.split('-').map(Number);
-    const startDate = new Date(
-      yr,
-      (mo || 1) - 1,
-      dy || 1,
-      Math.floor(boundsCheck.startMins / 60),
-      boundsCheck.startMins % 60,
-      0,
-      0
-    );
+    const hh = String(Math.floor(boundsCheck.startMins / 60)).padStart(2, '0');
+    const mm = String(boundsCheck.startMins % 60).padStart(2, '0');
+    const startDate = new Date(`${defaultDate}T${hh}:${mm}:00+08:00`);
     const endDate = new Date(startDate.getTime() + durationMinutes * 60000);
     saveClass({
       id: editing?.id ?? `cls-${Date.now() % 10000}`,

@@ -25,8 +25,9 @@ const DISCIPLINES: ClassCategory[] = [
 export function AdminOverviewPage() {
   const { members, plans, classes, bookings, payments } = useAdminStore();
 
+  const currentMonthPrefix = new Date().toISOString().slice(0, 7);
   const activeMembers = members.filter((m) => m.status === 'Active' || m.status === 'Expiring').length;
-  const newSignupsMonth = members.filter((m) => m.joinDate.startsWith('2026-12')).length;
+  const newSignupsMonth = members.filter((m) => m.joinDate.startsWith(currentMonthPrefix)).length;
   const todayClasses = classes.filter((c) => c.isToday && c.status !== 'Cancelled');
   const todayBookingsCount = todayClasses.reduce((sum, c) => sum + c.bookedCount, 0);
   const todayCheckins = bookings.filter((b) => b.status === 'Attended').length;
@@ -63,7 +64,7 @@ export function AdminOverviewPage() {
 
   const kpis = [
     { label: 'Active members', value: activeMembers, icon: Users, sub: `of ${members.length} total` },
-    { label: 'New sign-ups (Dec)', value: newSignupsMonth, icon: UserPlus, sub: '+14% vs Nov' },
+    { label: 'New sign-ups (month)', value: newSignupsMonth, icon: UserPlus, sub: 'Latest month joins' },
     { label: 'Bookings today', value: todayBookingsCount, icon: CalendarCheck, sub: `${todayClasses.length} classes today` },
     { label: "Today's check-ins", value: todayCheckins, icon: Activity, sub: 'Attended verified' },
     {
