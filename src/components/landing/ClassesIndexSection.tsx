@@ -768,102 +768,119 @@ export function ClassesIndexSection({
             const photo = STUDIO_IMAGES.classes[track.category] ?? STUDIO_IMAGES.studio;
 
             return (
-              <button
+              <div
                 key={track.id}
-                id={`track-card-${track.id}-grid`}
-                type="button"
                 role="listitem"
-                onClick={() => handleSelectTrack(track)}
-                aria-expanded={isSelected}
-                aria-controls={`track-panel-${track.id}-main`}
-                className={`solace-track-card group relative flex min-h-[250px] w-[268px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-5 text-left sm:w-[290px] lg:w-[300px] ${
-                  isSelected ? 'is-selected' : ''
-                }`}
-                style={{
-                  borderColor: isSelected ? '#e07b5a' : 'var(--hairline)',
-                  boxShadow: isSelected
-                    ? '0 14px 36px rgba(224, 123, 90, 0.24)'
-                    : 'var(--shadow-card)',
-                }}
+                className="shrink-0 snap-start"
               >
-                {/* Background Discipline Photo */}
-                <img
-                  src={photo.src}
-                  alt={photo.alt}
-                  loading="lazy"
-                  draggable={false}
-                  className="solace-track-card__img pointer-events-none absolute inset-0 z-0 h-full w-full object-cover"
-                  style={{ filter: 'saturate(0.82) contrast(1.04)' }}
-                />
-
-                {/* Light Default Gradient Overlay for depth */}
                 <div
-                  aria-hidden="true"
-                  className="solace-track-card__scrim-default pointer-events-none absolute inset-0 z-[1]"
-                  style={{
-                    background: isSelected
-                      ? 'linear-gradient(180deg, rgba(20,18,16,0.12) 0%, rgba(20,18,16,0.34) 55%, rgba(20,18,16,0.72) 86%, rgba(224,123,90,0.30) 100%)'
-                      : 'linear-gradient(180deg, rgba(20,18,16,0.10) 0%, rgba(20,18,16,0.22) 60%, rgba(20,18,16,0.58) 100%)',
+                  id={`track-card-${track.id}-grid`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => handleSelectTrack(track)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleSelectTrack(track);
+                    }
                   }}
-                />
-
-                {/* Darker Hover/Focus Gradient Overlay (~75-85% bottom for readability) */}
-                <div
-                  aria-hidden="true"
-                  className="solace-track-card__scrim-hover pointer-events-none absolute inset-0 z-[2]"
-                  style={{
-                    background: isSelected
-                      ? 'linear-gradient(180deg, rgba(20,18,16,0.26) 0%, rgba(20,18,16,0.78) 58%, rgba(20,18,16,0.90) 86%, rgba(224,123,90,0.36) 100%)'
-                      : 'linear-gradient(180deg, rgba(20,18,16,0.25) 0%, rgba(20,18,16,0.76) 58%, rgba(20,18,16,0.92) 100%)',
+                  onMouseEnter={(e) => e.currentTarget.classList.add('is-hovered')}
+                  onMouseLeave={(e) => e.currentTarget.classList.remove('is-hovered')}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType !== 'touch') e.currentTarget.classList.add('is-hovered');
                   }}
-                />
+                  onPointerLeave={(e) => e.currentTarget.classList.remove('is-hovered')}
+                  aria-expanded={isSelected}
+                  aria-controls={`track-panel-${track.id}-main`}
+                  className={`solace-track-card group relative flex min-h-[250px] w-[268px] flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-5 text-left sm:w-[290px] lg:w-[300px] ${
+                    isSelected ? 'is-selected' : ''
+                  }`}
+                  style={{
+                    borderColor: isSelected ? '#e07b5a' : 'var(--hairline)',
+                    boxShadow: isSelected
+                      ? '0 14px 36px rgba(224, 123, 90, 0.24)'
+                      : 'var(--shadow-card)',
+                  }}
+                >
+                  {/* Background Discipline Photo */}
+                  <img
+                    src={photo.src}
+                    alt={photo.alt}
+                    loading="lazy"
+                    draggable={false}
+                    className="solace-track-card__img pointer-events-none absolute inset-0 z-0 h-full w-full object-cover group-hover:scale-[1.06] group-focus-visible:scale-[1.06]"
+                    style={{ filter: 'saturate(0.82) contrast(1.04)' }}
+                  />
 
-                {/* Top Label Pill (Right-aligned without icon badge) */}
-                <div className="pointer-events-none relative z-10 flex w-full items-center justify-end">
-                  <span
-                    className="rounded-full px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-md"
+                  {/* Light Default Gradient Overlay for depth */}
+                  <div
+                    aria-hidden="true"
+                    className="solace-track-card__scrim-default pointer-events-none absolute inset-0 z-[1]"
                     style={{
-                      backgroundColor: 'rgba(20, 18, 16, 0.68)',
-                      color: isSelected ? '#e07b5a' : '#e6dfd7',
+                      background: isSelected
+                        ? 'linear-gradient(180deg, rgba(20,18,16,0.12) 0%, rgba(20,18,16,0.34) 55%, rgba(20,18,16,0.72) 86%, rgba(224,123,90,0.30) 100%)'
+                        : 'linear-gradient(180deg, rgba(20,18,16,0.10) 0%, rgba(20,18,16,0.22) 60%, rgba(20,18,16,0.58) 100%)',
                     }}
-                  >
-                    {track.tagline}
-                  </span>
-                </div>
+                  />
 
-                {/* Bottom Hover-Reveal Title, Description & CTA Row */}
-                <div className="pointer-events-none relative z-10 mt-auto w-full pt-10">
-                  <h3 className="solace-track-reveal-title font-editorial text-xl font-normal text-[#f7f3ee]">
-                    {track.category}
-                  </h3>
-                  <p className="solace-track-reveal-desc mt-1 line-clamp-2 text-xs leading-relaxed text-[#d6cfc7]">
-                    {track.cardSummary}
-                  </p>
+                  {/* Darker Hover/Focus Gradient Overlay (~75-85% bottom for readability) */}
+                  <div
+                    aria-hidden="true"
+                    className="solace-track-card__scrim-hover pointer-events-none absolute inset-0 z-[2] group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-within:opacity-100"
+                    style={{
+                      background: isSelected
+                        ? 'linear-gradient(180deg, rgba(20,18,16,0.26) 0%, rgba(20,18,16,0.78) 58%, rgba(20,18,16,0.90) 86%, rgba(224,123,90,0.36) 100%)'
+                        : 'linear-gradient(180deg, rgba(20,18,16,0.25) 0%, rgba(20,18,16,0.76) 58%, rgba(20,18,16,0.92) 100%)',
+                    }}
+                  />
 
-                  <div className="solace-track-reveal-cta mt-4 flex items-center justify-between gap-2">
+                  {/* Top Label Pill (Right-aligned without icon badge) */}
+                  <div className="pointer-events-none relative z-10 flex w-full items-center justify-end">
                     <span
-                      className="inline-flex items-center gap-1.5 text-xs font-medium"
-                      style={{ color: isSelected ? '#e07b5a' : '#f7f3ee' }}
+                      className="rounded-full px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] backdrop-blur-md"
+                      style={{
+                        backgroundColor: 'rgba(20, 18, 16, 0.68)',
+                        color: isSelected ? '#e07b5a' : '#e6dfd7',
+                      }}
                     >
-                      {isSelected ? (
-                        <>
-                          <Check size={14} strokeWidth={2.2} />
-                          Selected track
-                        </>
-                      ) : (
-                        'Choose track'
-                      )}
-                    </span>
-
-                    <span
-                      aria-hidden="true"
-                      className="solace-track-card__arrow inline-flex h-8 w-8 items-center justify-center rounded-full border"
-                    >
-                      <ArrowUpRight size={15} strokeWidth={1.8} />
+                      {track.tagline}
                     </span>
                   </div>
+
+                  {/* Bottom Hover-Reveal Title, Description & CTA Row */}
+                  <div className="pointer-events-none relative z-10 mt-auto w-full pt-10">
+                    <h3 className="solace-track-reveal-title font-editorial text-xl font-normal text-[#f7f3ee] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
+                      {track.category}
+                    </h3>
+                    <p className="solace-track-reveal-desc mt-1 line-clamp-2 text-xs leading-relaxed text-[#d6cfc7] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
+                      {track.cardSummary}
+                    </p>
+
+                    <div className="solace-track-reveal-cta mt-4 flex items-center justify-between gap-2 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
+                      <span
+                        className="inline-flex items-center gap-1.5 text-xs font-medium"
+                        style={{ color: isSelected ? '#e07b5a' : '#f7f3ee' }}
+                      >
+                        {isSelected ? (
+                          <>
+                            <Check size={14} strokeWidth={2.2} />
+                            Selected track
+                          </>
+                        ) : (
+                          'Choose track'
+                        )}
+                      </span>
+
+                      <span
+                        aria-hidden="true"
+                        className="solace-track-card__arrow inline-flex h-8 w-8 items-center justify-center rounded-full border"
+                      >
+                        <ArrowUpRight size={15} strokeWidth={1.8} />
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
