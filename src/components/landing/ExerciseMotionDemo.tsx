@@ -257,7 +257,7 @@ export function ExerciseMotionDemo({
                   type="button"
                   onClick={() => setFigure(b.id)}
                   aria-pressed={figure === b.id}
-                  className="rounded-full px-2 py-1 transition-colors"
+                  className="min-h-[34px] rounded-full px-2.5 py-1 transition-colors sm:min-h-[28px] sm:px-2"
                   style={
                     figure === b.id
                       ? { backgroundColor: '#e07b5a', color: '#1c1a17' }
@@ -285,7 +285,7 @@ export function ExerciseMotionDemo({
                   type="button"
                   onClick={() => handleSelectPov(b.id)}
                   aria-pressed={pov === b.id}
-                  className="rounded-full px-2 py-1 transition-colors"
+                  className="min-h-[34px] rounded-full px-2.5 py-1 transition-colors sm:min-h-[28px] sm:px-2"
                   style={
                     pov === b.id
                       ? { backgroundColor: '#e07b5a', color: '#1c1a17' }
@@ -301,7 +301,7 @@ export function ExerciseMotionDemo({
               type="button"
               onClick={() => setPlaying((p) => !p)}
               aria-pressed={!playing}
-              className="inline-flex min-h-[30px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[11px] font-semibold transition-transform hover:scale-[1.03]"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[11px] font-semibold transition-transform hover:scale-[1.03] sm:min-h-[30px]"
               style={{ backgroundColor: '#e07b5a', color: '#1c1a17' }}
             >
               {playing ? <Pause size={11} /> : <Play size={11} />}
@@ -313,7 +313,7 @@ export function ExerciseMotionDemo({
               onClick={() => setTheaterOpen(true)}
               aria-label={`Open full-screen dual-angle demonstration for ${exercise.name}`}
               title="Full-screen dual-POV 3D viewer"
-              className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border transition-colors hover:border-[#e07b5a]"
+              className="inline-flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full border transition-colors hover:border-[#e07b5a] sm:h-[30px] sm:w-[30px]"
               style={{
                 backgroundColor: 'rgba(28, 26, 23, 0.9)',
                 borderColor: 'rgba(255, 255, 255, 0.18)',
@@ -352,7 +352,7 @@ export function ExerciseMotionDemo({
                 type="button"
                 onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
                 aria-pressed={speed === 0.5}
-                className="rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors"
+                className="min-h-[32px] rounded-full border px-2.5 py-1 text-[10px] font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5"
                 style={{
                   borderColor:
                     speed === 0.5 ? '#e07b5a' : 'rgba(255,255,255,0.16)',
@@ -367,7 +367,7 @@ export function ExerciseMotionDemo({
                 onClick={() => setAutoOrbit((o) => !o)}
                 aria-pressed={autoOrbit}
                 title="Toggle slow 3D turntable orbit"
-                className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors"
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5"
                 style={{
                   borderColor: autoOrbit
                     ? '#e07b5a'
@@ -384,7 +384,7 @@ export function ExerciseMotionDemo({
                   type="button"
                   onClick={() => setShowMistake((m) => !m)}
                   aria-pressed={showMistake}
-                  className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors"
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5"
                   style={{
                     borderColor: showMistake
                       ? '#f87171'

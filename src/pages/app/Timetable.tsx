@@ -374,7 +374,7 @@ export function TimetablePage() {
       }
     >
       {/* Horizontal Snap Day-Picker */}
-      <div className="mb-5 flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2">
+      <div className="solace-track-strip mb-5 flex gap-2 pb-2">
         <button
           type="button"
           onClick={() => setSelectedDay('all')}
@@ -469,7 +469,7 @@ export function TimetablePage() {
           aria-label="Filter by category"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="min-h-[44px] rounded-xl border px-3 text-sm"
+          className="min-h-[44px] w-full rounded-xl border px-3 py-2.5 text-sm leading-snug"
           style={{
             backgroundColor: 'var(--bg)',
             borderColor: 'var(--hairline)',
@@ -488,7 +488,7 @@ export function TimetablePage() {
           aria-label="Filter by level"
           value={level}
           onChange={(e) => setLevel(e.target.value)}
-          className="min-h-[44px] rounded-xl border px-3 text-sm capitalize"
+          className="min-h-[44px] w-full rounded-xl border px-3 py-2.5 text-sm capitalize leading-snug"
           style={{
             backgroundColor: 'var(--bg)',
             borderColor: 'var(--hairline)',
@@ -507,7 +507,7 @@ export function TimetablePage() {
           aria-label="Filter by trainer"
           value={trainerId}
           onChange={(e) => setTrainerId(e.target.value)}
-          className="min-h-[44px] rounded-xl border px-3 text-sm"
+          className="min-h-[44px] w-full rounded-xl border px-3 py-2.5 text-sm leading-snug"
           style={{
             backgroundColor: 'var(--bg)',
             borderColor: 'var(--hairline)',

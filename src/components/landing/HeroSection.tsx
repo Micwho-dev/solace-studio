@@ -192,7 +192,7 @@ export function HeroSection() {
                   key={track.id}
                   type="button"
                   onClick={() => handleTrackChipClick(track.id)}
-                  className="inline-flex min-h-[34px] items-center rounded-full border px-3.5 text-xs font-medium transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a]"
+                  className="inline-flex min-h-[38px] items-center rounded-full border px-3.5 text-xs font-medium transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a]"
                   style={{
                     backgroundColor: 'transparent',
                     borderColor: 'var(--hairline)',
@@ -263,7 +263,7 @@ export function HeroSection() {
             <EditorialImage
               image={STUDIO_IMAGES.hero}
               priority
-              aspectClassName="aspect-[4/4.6]"
+              aspectClassName="aspect-[4/3.6] sm:aspect-[16/10] lg:aspect-[4/4.6]"
               fallbackLabel="Move at your own pace."
             />
           </div>

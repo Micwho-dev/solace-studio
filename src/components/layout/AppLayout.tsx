@@ -91,13 +91,13 @@ export function AppLayout({
           borderColor: 'var(--hairline)',
         }}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
-          <div className="flex items-center gap-4">
-            <Link to="/" aria-label="SOLACE landing page">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-8">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <Link to="/" className="shrink-0" aria-label="SOLACE landing page">
               <BrandLogo size="sm" />
             </Link>
             <span
-              className="hidden rounded-full border px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.12em] sm:inline-flex"
+              className="hidden shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.12em] sm:inline-flex"
               style={{
                 borderColor: 'var(--hairline)',
                 color: 'var(--accent-ink)',
@@ -107,25 +107,27 @@ export function AppLayout({
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             {mode === 'member' && !isAdmin && (
               <button
                 type="button"
                 onClick={() => openPersonalizeModal({ intent: 'edit', step: 1 })}
-                className="inline-flex min-h-[40px] items-center rounded-full border px-3 text-xs font-medium transition-colors hover:border-[var(--accent)] lg:hidden"
+                className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors hover:border-[var(--accent)] lg:hidden"
                 style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
               >
-                Edit my training profile
+                <span className="sm:hidden">Edit profile</span>
+                <span className="hidden sm:inline">Edit my training profile</span>
               </button>
             )}
             {isAdmin && (
               <button
                 type="button"
                 onClick={handleExitPreview}
-                className="inline-flex min-h-[40px] items-center rounded-full border px-3.5 text-xs font-medium transition-colors hover:border-[var(--accent)]"
+                className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors hover:border-[var(--accent)] sm:px-3.5"
                 style={{ borderColor: '#e07b5a', color: '#e07b5a' }}
               >
-                Back to Admin Console
+                <span className="sm:hidden">Exit preview</span>
+                <span className="hidden sm:inline">Back to Admin Console</span>
               </button>
             )}
             <ThemeToggle />
@@ -133,7 +135,7 @@ export function AppLayout({
               type="button"
               onClick={() => void handleSignOut()}
               aria-label="Log out"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors hover:border-[var(--accent)]"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors hover:border-[var(--accent)] sm:px-3.5"
               style={{ borderColor: 'var(--hairline)', color: 'var(--muted)' }}
             >
               <LogOut size={15} strokeWidth={1.5} />

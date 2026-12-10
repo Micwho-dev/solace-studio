@@ -73,15 +73,15 @@ export function FooterSection() {
                 </h2>
 
                 <div className="mt-5 space-y-2.5 text-sm" style={{ color: 'var(--muted)' }}>
-                  <p className="flex items-center gap-2.5">
-                    <Clock size={15} style={{ color: '#e07b5a' }} aria-hidden="true" />
-                    <span className="tabular-nums font-medium" style={{ color: 'var(--ink)' }}>
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Clock size={15} className="shrink-0" style={{ color: '#e07b5a' }} aria-hidden="true" />
+                    <span className="tabular-nums whitespace-nowrap font-medium" style={{ color: 'var(--ink)' }}>
                       {formattedHours}
                     </span>
-                    <span className="text-xs">({SITE.hours.timezone})</span>
+                    <span className="whitespace-nowrap text-xs">({SITE.hours.timezone})</span>
                   </p>
                   <p className="flex items-center gap-2.5">
-                    <MapPin size={15} style={{ color: '#e07b5a' }} aria-hidden="true" />
+                    <MapPin size={15} className="shrink-0" style={{ color: '#e07b5a' }} aria-hidden="true" />
                     <span>{SITE.name} · City of Mati, Davao Oriental</span>
                   </p>
                 </div>

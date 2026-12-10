@@ -308,8 +308,8 @@ export function AdminSchedulesPage() {
                     type="button"
                     onClick={() => openCreate(idx)}
                     aria-label={`Add class on ${day}`}
-                    className="text-xs font-medium"
-                    style={{ color: '#e07b5a' }}
+                    className="inline-flex min-h-[36px] items-center rounded-full border px-3 text-xs font-medium hover:border-[#e07b5a]"
+                    style={{ borderColor: 'var(--hairline)', color: '#e07b5a' }}
                   >
                     + Add
                   </button>
@@ -338,11 +338,12 @@ export function AdminSchedulesPage() {
                       <p className="mt-0.5 text-[11px]" style={{ color: 'var(--muted)' }}>
                         {cls.discipline} · {cls.coachName}
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEdit(cls)}
-                          className="underline underline-offset-2"
+                          className="inline-flex min-h-[34px] items-center rounded-lg border px-2.5 text-[11px] font-medium hover:border-[#e07b5a] lg:min-h-[26px]"
+                          style={{ borderColor: 'var(--hairline)' }}
                         >
                           Edit
                         </button>
@@ -352,8 +353,8 @@ export function AdminSchedulesPage() {
                             duplicateClass(cls.id);
                             showToast(`Duplicated ${cls.title}.`, 'success');
                           }}
-                          className="underline underline-offset-2"
-                          style={{ color: 'var(--muted)' }}
+                          className="inline-flex min-h-[34px] items-center rounded-lg border px-2.5 text-[11px] font-medium hover:border-[#e07b5a] lg:min-h-[26px]"
+                          style={{ borderColor: 'var(--hairline)', color: 'var(--muted)' }}
                         >
                           Dup
                         </button>
@@ -361,8 +362,8 @@ export function AdminSchedulesPage() {
                           <button
                             type="button"
                             onClick={() => setCancelId(cls.id)}
-                            className="underline underline-offset-2"
-                            style={{ color: 'var(--danger)' }}
+                            className="inline-flex min-h-[34px] items-center rounded-lg border px-2.5 text-[11px] font-medium lg:min-h-[26px]"
+                            style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}
                           >
                             Cancel
                           </button>

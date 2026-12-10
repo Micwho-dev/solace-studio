@@ -232,7 +232,7 @@ export function AdminMembersPage() {
             setPage(1);
           }}
           aria-label="Filter by member status"
-          className="min-h-[42px] rounded-full border px-4 text-xs font-medium"
+          className="min-h-[44px] w-full rounded-full border px-4 py-2.5 text-xs font-medium leading-snug sm:w-auto"
           style={{
             backgroundColor: 'var(--surface)',
             borderColor: 'var(--hairline)',
@@ -254,7 +254,7 @@ export function AdminMembersPage() {
             setPage(1);
           }}
           aria-label="Filter by plan"
-          className="min-h-[42px] rounded-full border px-4 text-xs font-medium"
+          className="min-h-[44px] w-full rounded-full border px-4 py-2.5 text-xs font-medium leading-snug sm:w-auto"
           style={{
             backgroundColor: 'var(--surface)',
             borderColor: 'var(--hairline)',
@@ -270,12 +270,126 @@ export function AdminMembersPage() {
         </select>
       </div>
 
-      {/* Responsive Members Table */}
+      {/* Responsive Members List: Mobile Cards + Desktop/Tablet Table */}
       <div
         className="theme-surface overflow-hidden rounded-[var(--radius-card)] border"
         style={{ boxShadow: 'var(--shadow-card)' }}
       >
-        <div className="overflow-x-auto">
+        {/* Mobile Card View (< 768px) */}
+        <div className="divide-y md:hidden" style={{ borderColor: 'var(--hairline)' }}>
+          {pageRows.length === 0 ? (
+            <div className="px-5 py-10 text-center text-sm" style={{ color: 'var(--muted)' }}>
+              No members match these filters.
+            </div>
+          ) : (
+            pageRows.map((m) => (
+              <div key={m.id} className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{m.name}</p>
+                    <p className="truncate text-xs" style={{ color: 'var(--muted)' }}>
+                      {m.email}
+                    </p>
+                  </div>
+                  <span
+                    className="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                    style={{
+                      borderColor:
+                        m.status === 'Expired'
+                          ? 'var(--danger)'
+                          : m.status === 'Expiring' || m.status === 'Not activated'
+                            ? '#e07b5a'
+                            : 'var(--hairline)',
+                      color:
+                        m.status === 'Expired'
+                          ? 'var(--danger)'
+                          : m.status === 'Expiring' || m.status === 'Not activated'
+                            ? '#e07b5a'
+                            : m.status === 'Frozen'
+                              ? 'var(--muted)'
+                              : 'var(--success)',
+                    }}
+                  >
+                    {m.status}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs" style={{ color: 'var(--muted)' }}>
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-[0.1em]">Plan</span>
+                    <span className="font-medium" style={{ color: 'var(--ink)' }}>{m.planName}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-[0.1em]">Classes</span>
+                    <span className="tabular-nums font-medium" style={{ color: 'var(--ink)' }}>
+                      {m.classesLimit === null
+                        ? `${m.classesUsed} used · Unlim`
+                        : `${m.classesUsed}/${m.classesLimit} (${Math.max(0, m.classesLimit - m.classesUsed)} left)`}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setDrawerMemberId(m.id)}
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-full border px-3 text-xs font-medium hover:border-[#e07b5a]"
+                    style={{ borderColor: 'var(--hairline)' }}
+                  >
+                    <Eye size={13} /> View
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(m)}
+                    className="inline-flex min-h-[38px] items-center rounded-full border px-3 text-xs font-medium hover:border-[#e07b5a]"
+                    style={{ borderColor: 'var(--hairline)' }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleFreezeMember(m.id);
+                      showToast(
+                        m.status === 'Frozen'
+                          ? `${m.name} unfrozen.`
+                          : `${m.name} frozen.`,
+                        'info'
+                      );
+                    }}
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-full border px-3 text-xs font-medium hover:border-[#e07b5a]"
+                    style={{ borderColor: 'var(--hairline)' }}
+                  >
+                    <Snowflake size={13} />
+                    {m.status === 'Frozen' ? 'Unfreeze' : 'Freeze'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      extendMemberPlan(m.id, 30);
+                      showToast(`Extended ${m.name} by 30 days.`, 'success');
+                    }}
+                    className="inline-flex min-h-[38px] items-center rounded-full border px-3 text-xs font-medium hover:border-[#e07b5a]"
+                    style={{ borderColor: 'var(--hairline)' }}
+                  >
+                    +30d
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCancelTargetId(m.id)}
+                    className="inline-flex min-h-[38px] items-center rounded-full border px-3 text-xs font-medium"
+                    style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Tablet & Desktop Table View (>= 768px) */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead>
               <tr

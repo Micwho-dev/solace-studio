@@ -92,15 +92,15 @@ export function AdminLayout({
           borderColor: 'var(--hairline)',
         }}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3.5 py-3 sm:gap-3 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open admin navigation drawer"
               aria-expanded={drawerOpen}
               aria-controls="admin-mobile-drawer"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border lg:hidden"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--hairline)',
@@ -110,39 +110,41 @@ export function AdminLayout({
               <Menu size={18} strokeWidth={1.6} />
             </button>
 
-            <Link to="/admin" aria-label="SOLACE Admin Console home">
-              <BrandLogo size="sm" />
+            <Link to="/admin" className="shrink-0" aria-label="SOLACE Admin Console home">
+              <BrandLogo size="sm" className="h-7 sm:h-8" />
             </Link>
 
             <span
-              className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] sm:px-2.5 sm:text-[11px] sm:tracking-[0.14em]"
               style={{
                 backgroundColor: 'rgba(224, 123, 90, 0.14)',
                 borderColor: 'rgba(224, 123, 90, 0.4)',
                 color: '#e07b5a',
               }}
             >
-              ADMIN CONSOLE
+              <span className="sm:hidden">ADMIN</span>
+              <span className="hidden sm:inline">ADMIN CONSOLE</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <button
               type="button"
               onClick={handleViewAsMember}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors hover:border-[#e07b5a]"
+              aria-label="View as member"
+              title="View as member"
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors hover:border-[#e07b5a] sm:px-3.5"
               style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
             >
-              <Eye size={14} strokeWidth={1.6} />
+              <Eye size={15} strokeWidth={1.6} />
               <span className="hidden sm:inline">View as member</span>
-              <span className="sm:hidden">Preview</span>
             </button>
             <ThemeToggle />
             <button
               type="button"
               onClick={() => void handleSignOut()}
               aria-label="Log out"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors hover:border-[#e07b5a]"
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors hover:border-[#e07b5a] sm:px-3.5"
               style={{ borderColor: 'var(--hairline)', color: 'var(--muted)' }}
             >
               <LogOut size={15} strokeWidth={1.5} />

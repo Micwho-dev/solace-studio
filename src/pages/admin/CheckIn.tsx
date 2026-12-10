@@ -291,7 +291,7 @@ export function AdminCheckInPage() {
                                 activateMemberPlan(m.id);
                                 showToast(`${m.name}'s membership activated.`, 'success');
                               }}
-                              className="inline-flex min-h-[26px] items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors"
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-full px-3.5 text-xs font-semibold transition-colors"
                               style={{
                                 backgroundColor: 'var(--accent-soft)',
                                 color: 'var(--accent-ink)',
@@ -420,7 +420,7 @@ export function AdminCheckInPage() {
                     next ? 'success' : 'info'
                   );
                 }}
-                className="inline-flex min-h-[36px] items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45"
                 style={{
                   backgroundColor:
                     selectedClass.coachStatus === 'on_duty' && coachEval.isCoachAvailable
@@ -637,7 +637,7 @@ export function AdminCheckInPage() {
                           );
                         }
                       }}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-4 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40"
                       style={{
                         backgroundColor: attended ? '#e07b5a' : 'transparent',
                         borderColor: attended ? '#e07b5a' : 'var(--hairline)',

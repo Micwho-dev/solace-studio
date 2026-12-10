@@ -123,7 +123,10 @@ export function MyBookingsPage() {
       }
     >
       {/* Gliding Filter Tabs */}
-      <div className="mb-5 inline-flex flex-wrap gap-1.5 rounded-full border p-1" style={{ borderColor: 'var(--hairline)', backgroundColor: 'var(--surface)' }}>
+      <div
+        className="mb-5 inline-flex w-full max-w-full flex-wrap gap-1.5 rounded-2xl border p-1.5 sm:w-auto sm:rounded-full sm:p-1"
+        style={{ borderColor: 'var(--hairline)', backgroundColor: 'var(--surface)' }}
+      >
         {(
           [
             ['upcoming', 'Upcoming'],
@@ -137,7 +140,7 @@ export function MyBookingsPage() {
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className="relative min-h-[42px] rounded-full px-5 text-xs font-medium transition-colors"
+              className="relative min-h-[42px] flex-1 whitespace-nowrap rounded-xl px-4 text-xs font-medium transition-colors sm:flex-none sm:rounded-full sm:px-5"
               style={{
                 color: active ? 'var(--accent-on-strong)' : 'var(--ink)',
               }}
@@ -151,7 +154,7 @@ export function MyBookingsPage() {
                       : { type: 'spring', stiffness: 380, damping: 32 }
                   }
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-full"
+                  className="absolute inset-0 rounded-xl sm:rounded-full"
                   style={{ backgroundColor: 'var(--accent-strong)' }}
                 />
               )}
