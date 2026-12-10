@@ -27,7 +27,7 @@ The objective of this project is to design, implement, and verify **SOLACE (`Sys
 ### 1.4 Scope and Limitations
 **Scope:**
 - Guest landing experience (`/`): floating hide-on-scroll header, Philosophy accordion, 6 audited exercise tracks (`Muscle Building`, `Yoga`, `Calisthenics`, `Pilates`, `HIIT`, `Mobility`) with 40+ single-named exercises and interactive Three.js 3D `Male / Female` demos, Philippine Peso (`PHP`) plan showcase (`₱299`, `₱899`, `₱1,499`, `₱2,199`), City of Mati Location & `5:00 AM – 9:00 PM` Manila hours card, and `Micwho-dev` attribution.
-- Member Portal (`/app/*`): Supabase email/password authentication, post-login build personalization wizard, 14-day interactive timetable with optimistic booking/cancellation, bookings history, plan switching, and profile editing.
+- Member Portal (`/app/*`): Supabase email/password & Google OAuth authentication, post-login build personalization wizard, 14-day interactive timetable with optimistic booking/cancellation, bookings history, plan switching, and profile editing.
 - Admin Console (`/admin/*`): 11 staff modules (Dashboard, Members, Memberships, Schedule, Bookings, Check-In, Coaches, Payments, Announcements, Reports, Settings) with coach-availability check-in gates and studio-hours validation.
 
 **Limitations:**
@@ -78,7 +78,7 @@ Operational rules reside in pure, reusable TypeScript modules:
 - **`src/lib/checkInRules.ts`:** Enforces front-desk check-in eligibility (`evaluateCoachAvailability` + `evaluateMemberCheckIn`), requiring an open studio, an active non-leave non-overlapping `on_duty` coach within `-30m` to `+15m` of class start (never before `05:00 AM`), an `Active` membership, remaining credits, and an un-checked `'Booked'` reservation.
 
 ### 3.4 Authentication & Role-Based Access Control (RBAC) `[DRAFT]`
-User authentication is handled by **Supabase Auth** (`signInWithPassword` and `signUp`). On signup, the `AFTER INSERT` trigger `handle_new_user()` creates a matching row in `public.profiles` with `role = 'user'`. UI guards (`ProtectedRoute`, `AdminRoute`) enforce instant route isolation, backed by PostgreSQL RLS policies (`docs/rls-matrix.md`) and `guard_profile_role_change()`.
+User authentication is handled by **Supabase Auth** (`signInWithPassword`, `signUp`, and `signInWithOAuth` for Google with `prompt: 'select_account'`). On signup or first Google sign-in, the `AFTER INSERT` trigger `handle_new_user()` populates `public.profiles` from `full_name`, `name`, or email prefix, assigns `'admin'` strictly on the server for designated studio administrator emails (`admin@solace.studio`, `reguladanoelmico@gmail.com`), and assigns `'user'` for all other accounts, while `auth.tsx` includes a non-privileged self-healing profile insert fallback and parses OAuth query/hash callback errors cleanly. UI guards (`ProtectedRoute`, `AdminRoute`) enforce instant route isolation, backed by PostgreSQL RLS policies (`docs/rls-matrix.md`) and `guard_profile_role_change()`.
 
 ### 3.5 Admin CRUD & Operational Modules `[DRAFT]`
 Staff administrators operate an isolated `/admin/*` console covering 11 modules: **Dashboard**, **Members**, **Memberships**, **Schedule** (validated within `05:00–21:00` Manila time), **Bookings**, **Check-in** (coach-duty toggle, substitute coach assignment filtered by qualification and free time slot, and cancelled-class member notification/transfer), **Coaches**, **Payments**, **Announcements**, **Reports**, and **Settings** (editable hours & holiday closures). Every create/edit uses accessible modals, and destructive actions (`cancel`, `delete`, `refund`, `deactivate`) require confirmation via `ConfirmDialog`. Foreign key rules (`ON DELETE RESTRICT` on `class_schedules → classes` and `class_schedules → trainers`) preserve schedule history cleanly.
@@ -100,14 +100,14 @@ The member timetable (`/app/timetable`) pairs a horizontal snap 14-day picker wi
 > **Security Note:** The Supabase `service_role` key is **never** stored, referenced, or bundled anywhere in the frontend codebase or `.env.local`.
 
 ### 4.2 Summary of Verified Test Results (`Table 4.2`)
-Full database trigger, RLS isolation, scheduling boundary, check-in coach-gate, 3D visualization, and responsive UI test cases (`TC-01` through `TC-24`) are documented in [docs/test-matrix.md](docs/test-matrix.md). All 24 verification scenarios passed with zero uncaught runtime, network, or WebGL console errors across desktop (`1280×800`) and mobile (`375×812`) viewports, and production compilation (`tsc -b && vite build`) completed cleanly in `6.40s`.
+Full database trigger, RLS isolation, scheduling boundary, check-in coach-gate, 3D visualization, Google OAuth, and responsive UI test cases (`TC-01` through `TC-25`) are documented in [docs/test-matrix.md](docs/test-matrix.md). Production compilation (`tsc -b && vite build`) completed cleanly in `6.48s`, the live Vercel deployment (`https://solace-studio-alpha.vercel.app`, repository `https://github.com/Micwho-dev/solace-studio`) served `200 OK` across public and SPA routes with zero runtime, network, or WebGL console errors across desktop (`1280×800`) and mobile (`375×812`) viewports, and interactive `Continue with Google` initiated the Supabase OAuth redirect cleanly.
 
-### 4.3 Visual Results Checklist *(Insert Real Screenshots Here)*
-- **Figure 4.1:** Public Landing Page (`/`) — Hero (`Move at your own pace.`), track chips, and `5+` / `6` / `8–16` stats strip.
-- **Figure 4.2:** Interactive Discipline Cards & Three.js 3D Exercise Anatomy Demo (`Calisthenics -> L-Sit` / `Muscle Building -> Goblet Squat`).
-- **Figure 4.3:** Member Timetable (`/app/timetable`) at `375px` mobile and `1280px` desktop viewports.
-- **Figure 4.4:** Admin Front-Desk Check-In (`/admin/checkin`) showing Quick Member Lookup inline block reasons (`Frozen membership`, `Membership not activated`) and Coach-On-Duty Roster gate.
-- **Figure 4.5:** Admin Studio Settings (`/admin/settings`) showing `5:00 AM – 9:00 PM` `Asia/Manila` hours validation and conflict detection.
+### 4.3 Visual Results Checklist *(Screenshots Saved in `docs/screenshots/`)*
+- **Figure 4.1:** Live Public Landing Page (`/` — `docs/screenshots/landing-hero-live.png`) — Hero (`Move at your own pace.`), `5+ expert coaches` pill, track chips, and `https://solace-studio-alpha.vercel.app`.
+- **Figure 4.2:** Sign-In Interface with Google OAuth (`/login` — `docs/screenshots/login-google-oauth.png`) — `Continue with Google`, `or with email`, and quick demo access.
+- **Figure 4.3:** Interactive Discipline Cards & Three.js 3D Exercise Anatomy Demo (`docs/screenshots/tracks-mobility-3d.png`).
+- **Figure 4.4:** Admin Front-Desk Check-In (`/admin/checkin` — `docs/screenshots/admin-checkin.png`) showing Quick Member Lookup inline block reasons (`Frozen membership`, `Membership not activated`) and Coach-On-Duty Roster gate.
+- **Figure 4.5:** Admin Studio Schedule (`/admin/schedules` — `docs/screenshots/admin-schedule-hours.png`) showing `5:00 AM – 9:00 PM` `Asia/Manila` studio operating bounds.
 
 ---
 

@@ -61,6 +61,6 @@
 ## 4. Technical Stack & Verification Summary
 
 - **Frontend:** React 19, Vite 7, TypeScript (`tsc -b`), Tailwind CSS v4, Framer Motion (`motion`), Three.js, Lucide React.
-- **Database / Auth:** Supabase Auth (`signInWithPassword`, `signUp`), PostgreSQL 17 with RLS, SQL Views (`security_invoker = true`), and `rls_tests.sql` rollback suite.
-- **Deployment Target:** Vercel (`vercel.json` SPA rewrites & asset cache headers) + Supabase Auth URL Configuration.
-- **Verification Scope:** All routes, Light/Dark themes, responsive viewports (`375px` & `1280px`), 3D demos, studio hours validation (`05:00–21:00 Asia/Manila`), and admin check-in workflows verified cleanly via production builds (`tsc -b && vite build`) and headless Chromium checks (`0` console/network errors).
+- **Database / Auth:** Supabase Auth (`signInWithPassword`, `signUp`, Google OAuth via `signInWithOAuth`), PostgreSQL 17 with RLS, SQL Views (`security_invoker = true`), and `rls_tests.sql` rollback suite.
+- **Deployment Target:** Live on Vercel (`https://solace-studio-alpha.vercel.app`, `vercel.json` SPA rewrites & asset cache headers) + Supabase Auth URL Configuration & Google OAuth provider.
+- **Verification Scope:** Public access (`200 OK`), all routes, Light/Dark themes, responsive viewports (`375px` & `1280px`), 3D demos, studio hours validation (`05:00–21:00 Asia/Manila`), admin check-in workflows, and live `/login` Google OAuth redirect verified cleanly via production builds (`tsc -b && vite build` in `6.48s`) and headless Chromium checks (`0` console/network errors).

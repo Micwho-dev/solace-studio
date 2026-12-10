@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>SOLACE — Unified Individual Final Project Paper</title>
+<style>
+  @page {
+    size: A4;
+    margin: 1in 1in 1in 1.5in;
+  }
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 12pt;
+    line-height: 1.5;
+    color: #111;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    background: #fff;
+  }
+  h1, h2, h3 { font-family: "Times New Roman", Times, serif; color: #000; margin-top: 1.2em; margin-bottom: 0.4em; }
+  h1 { font-size: 16pt; text-align: center; letter-spacing: 0.02em; }
+  h2 { font-size: 14pt; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+  h3 { font-size: 12.5pt; }
+  p { margin: 0 0 0.85em; text-align: justify; }
+  ul, ol { margin: 0 0 0.9em 1.5em; }
+  li { margin-bottom: 0.3em; }
+  table { width: 100%; border-collapse: collapse; margin: 1em 0 1.2em; font-size: 10.5pt; line-height: 1.35; }
+  th, td { border: 1px solid #444; padding: 6px 8px; vertical-align: top; text-align: left; }
+  th { background: #f2eee8; font-weight: bold; }
+  pre { background: #f7f6f3; border: 1px solid #ccc; padding: 10px 12px; font-family: Consolas, "Courier New", monospace; font-size: 8.5pt; line-height: 1.35; white-space: pre-wrap; word-break: break-word; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 10pt; background: #f5f3ef; padding: 1px 4px; }
+  pre code { background: transparent; padding: 0; font-size: 8.5pt; }
+  blockquote { border-left: 3px solid #999; background: #faf8f5; padding: 8px 12px; margin: 0.8em 0; font-size: 10.5pt; }
+  .figure-wrap { text-align: center; margin: 1.2em 0 0.4em; }
+  .figure-img { max-width: 100%; height: auto; border: 1px solid #bbb; }
+  .figure-img.mobile-shot { max-width: 280px; }
+  hr { border: none; border-top: 1px solid #ddd; margin: 1.5em 0; }
+  @media print {
+    body { max-width: none; padding: 0; }
+    .chapter-break, .section-break { page-break-before: always; }
+    pre, table, .figure-wrap { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<p>DAVAO ORIENTAL STATE UNIVERSITY<br/>FACULTY OF COMPUTING, ENGINEERING, AND TECHNOLOGY<br/>Guang-guang, Dahican, City of Mati, Davao Oriental</p>
+<h1>SOLACE: A FULL-STACK GYM MEMBERSHIP, CLASS SCHEDULING, AND 3D EXERCISE GUIDANCE WEB APPLICATION</h1>
+<h3>A Full-Stack Web Application with Supabase PostgreSQL Backend</h3>
+<p>A Unified Individual Final Project<br/>Presented to the Faculty of Computing, Engineering, and Technology<br/>Davao Oriental State University</p>
+<p>In Partial Fulfillment of the Requirements for the Courses:<br/><strong>ITPFE 1 — Web Technologies</strong><br/><strong>ITP 132 — Advanced Database Systems</strong></p>
+<p>Submitted by:<br/><strong>NOEL MICO REGULADA</strong><br/>Student ID: <strong>2024-1423</strong> | Program: <strong>BSIT</strong></p>
+<p>Submitted to:<br/><strong>VINZ LLOYD ALFEREZ</strong></p>
+<p>December 9, 2026</p>
+<hr />
+<h2 class="section-break">APPROVAL AND ENDORSEMENT SHEET</h2>
+<p>This Unified Final Project documentation and full-stack software system entitled <strong>"SOLACE: A Full-Stack Gym Membership, Class Scheduling, and 3D Exercise Guidance Web Application"</strong>, prepared and submitted by <strong>Noel Mico Regulada (2024-1423)</strong> in partial fulfillment of the requirements for <strong>ITPFE 1 — Web Technologies</strong> and <strong>ITP 132 — Advanced Database Systems</strong>, has been examined and is hereby accepted and approved for final checking, grading, and archival.</p>
+<table><thead><tr><th>Evaluation Record</th><th>Details</th></tr></thead><tbody><tr><td>Student Name &amp; ID</td><td>Noel Mico Regulada \</td><td>2024-1423</td></tr><tr><td>Live Vercel Production URL</td><td>https://solace-studio-alpha.vercel.app</td></tr><tr><td>GitHub Repository URL</td><td>https://github.com/Micwho-dev/solace-studio</td></tr><tr><td>Checking / Evaluation Date</td><td>December 9, 2026</td></tr><tr><td>Web Development Grade</td><td>______ / 100</td></tr><tr><td>Database Class Grade</td><td>______ / 100</td></tr></tbody></table>
+<p>________________________________________<br/><strong>Vinz Lloyd Alferez</strong><br/>Instructor, Web Development &amp; Database Management<br/>Date Signed: ___________________</p>
+<hr />
+<h2 class="section-break">DECLARATION OF ORIGINALITY AND RESPONSIBLE AI USE</h2>
+<p>I hereby declare that this web application, database schema, Entity-Relationship Diagram, and book-bound documentation are the result of my own individual work. All external libraries, references, and permitted AI assistance tools used during learning or debugging have been properly disclosed below. I understand that I am fully accountable for explaining and modifying every line of code and SQL query in this submission.</p>
+<table><thead><tr><th>AI / Reference Tool Used</th><th>Purpose (e.g., Debugging, CSS Help, SQL Syntax)</th><th>How I Verified &amp; Learned It</th></tr></thead><tbody><tr><td>Antigravity AI Assistant</td><td>Assisted in drafting React + TypeScript components, Three.js 3D exercise rigging, <code>Asia/Manila</code> operating-hours validation, PostgreSQL RLS/trigger SQL syntax, and documentation outlines</td><td>Reviewed all code and SQL line-by-line, executed schema &amp; trigger scripts in Supabase Studio SQL Editor, configured Google Cloud OAuth + Vercel environment variables, and tested user &amp; admin flows live on <code>https://solace-studio-alpha.vercel.app</code></td></tr><tr><td>Official Documentation (Supabase, React, Vite, Tailwind CSS v4, Three.js)</td><td>Reference for Supabase RLS policies, OAuth 2.0 PKCE/redirect settings, Vite SPA rewrites, and WebGL canvas lifecycle</td><td>Verified API signatures directly against installed package versions and production browser network logs</td></tr></tbody></table>
+<p>________________________________________<br/><strong>Noel Mico Regulada</strong><br/>Student Full Name &amp; Signature<br/>Date: ___________________</p>
+<hr />
+<h2 class="section-break">ABSTRACT</h2>
+<p>Boutique movement and fitness studios commonly rely on manual spreadsheets, chat threads, and paper logs that invite class overbooking, missed plan expirations, unverified front-desk check-ins when instructors are unavailable, and poor isolation of member records. <strong>SOLACE</strong> is a full-stack Gym Membership, Class Scheduling, and 3D Exercise Guidance web application designed for <strong>SOLACE Movement Studio</strong> (City of Mati, Davao Oriental) and deployed live to serve two primary user roles: <strong>Studio Administrators</strong> (<code>admin</code>) and <strong>Members</strong> (<code>user</code>). On the database layer, SOLACE implements a normalized <strong>Third Normal Form (3NF)</strong> PostgreSQL schema in <strong>Supabase</strong> across six core tables (<code>membership_plans</code>, <code>profiles</code>, <code>trainers</code>, <code>classes</code>, <code>class_schedules</code>, and <code>bookings</code>), resolving the many-to-many member-to-schedule relationship via <code>bookings</code> with composite uniqueness, <strong>Row Level Security (RLS)</strong> on all CRUD operations, <strong>2 <code>security_invoker = true</code> SQL views</strong> (<code>class_availability</code>, <code>dashboard_summary</code>), and <strong>5 server-side triggers</strong> enforcing capacity caps, plan activity/expiry/monthly quotas, role escalation guards, and a 2-hour cancellation cutoff. On the web layer, SOLACE is built with <strong>React 19, TypeScript, Vite 7, Tailwind CSS v4, Motion, and Three.js</strong>, combining a public showcase featuring real-time interactive 3D anatomical exercise demos (<code>Male / Female</code> rigs), <strong>Google OAuth 2.0</strong> plus email/password sign-in, a member booking portal (<code>/app/<em></code>), and an 11-module admin console (<code>/admin/</em></code>) enforcing <code>5:00 AM – 9:00 PM Asia/Manila</code> studio hours and coach-availability check-in gates. Deployed cleanly via GitHub (<code>42</code> commits) to Vercel (<code>https://solace-studio-alpha.vercel.app</code>), SOLACE passed compilation (<code>tsc -b &amp;&amp; vite build</code> in <code>6.48s</code>) and 25 functional, security, and responsive test cases (<code>TC-01</code>–<code>TC-25</code>) with zero console errors.</p>
+<table><thead><tr><th>Project Quick-Reference Summary</th><th>Specification</th></tr></thead><tbody><tr><td>Project Title</td><td>SOLACE: A Full-Stack Gym Membership, Class Scheduling, and 3D Exercise Guidance Web Application</td></tr><tr><td>Live Application URL (Vercel)</td><td>https://solace-studio-alpha.vercel.app</td></tr><tr><td>Source Repository (GitHub)</td><td>https://github.com/Micwho-dev/solace-studio</td></tr><tr><td>Frontend Framework</td><td>React 19 + TypeScript + Vite 7</td></tr><tr><td>Database &amp; Auth Platform</td><td>Supabase (PostgreSQL 17 + Email/Google OAuth + Row Level Security)</td></tr><tr><td>Normalized Tables (3NF)</td><td>6 tables (<code>membership_plans</code>, <code>profiles</code>, <code>trainers</code>, <code>classes</code>, <code>class_schedules</code>, and M:N junction <code>bookings</code>)</td></tr><tr><td>User Roles Supported</td><td>Admin (<code>admin</code>), Standard User / Member (<code>user</code>)</td></tr><tr><td>Partner Business / Individual (Optional)</td><td>N/A — Independent Project</td></tr></tbody></table>
+<hr />
+<h2 class="section-break">TABLE OF CONTENTS</h2>
+<blockquote><strong>Word Note:</strong> Paste into Microsoft Word, generate/insert an automatic Table of Contents field (<code>References -&gt; Table of Contents</code>), then right-click and choose <strong>Update Field -&gt; Update entire table</strong> before exporting to PDF for book binding.</blockquote>
+<ul><li><strong>CHAPTER 1</strong> INTRODUCTION</li><li>1.1 Background of the Study</li><li>1.2 Statement of the Problem</li><li>1.3 Objectives of the Project</li><li>1.4 Scope and Limitations</li><li>1.5 System Users and Roles</li><li>1.6 Partner Business or Individual Profile (Optional)</li><li><strong>CHAPTER 2</strong> DATABASE DESIGN AND MODELING</li><li>2.1 Business Rules</li><li>2.2 Entity-Relationship Diagram (Crow's Foot Notation)</li><li>2.3 Normalization Process (1NF to 3NF)</li><li>2.4 Data Dictionary</li><li>2.5 Relational Schema and Supabase Implementation</li><li>2.6 Row Level Security (RLS) Policy Matrix</li><li>2.7 SQL Views, Triggers, and Stored Functions</li><li><strong>CHAPTER 3</strong> SYSTEM ARCHITECTURE AND WEB IMPLEMENTATION</li><li>3.1 Technology Stack Overview</li><li>3.2 System Architecture and Data Flow</li><li>3.3 Project Directory Structure</li><li>3.4 Authentication and Role-Based Access Control (RBAC)</li><li>3.5 Core CRUD Modules and Business Logic</li><li>3.6 Search, Filtering, and Summary Dashboard</li><li>3.7 Responsive Design Implementation</li><li>3.8 Key Source Code Highlights</li><li><strong>CHAPTER 4</strong> DEPLOYMENT, VERSION CONTROL, AND TESTING</li><li>4.1 GitHub Repository and Commit History Evidence</li><li>4.2 Supabase Production Configuration</li><li>4.3 Vercel Live Deployment and Environment Variables Security</li><li>4.4 Functional, Security (RLS), and Usability Testing Matrix</li><li><strong>CHAPTER 5</strong> USER MANUAL, CONCLUSION, AND RECOMMENDATIONS</li><li>5.1 Accessing the Application</li><li>5.2 Standard User Guide</li><li>5.3 Administrator Guide</li><li>5.4 Conclusion</li><li>5.5 Recommendations for Future Enhancement</li><li><strong>APPENDICES</strong> SUPPORTING TECHNICAL ARTIFACTS</li><li>Appendix A: Complete SQL Schema and RLS Script (<code>schema.sql</code>)</li><li>Appendix B: Approved Project Proposal Form</li><li>Appendix C: Instructor Evaluation Test Credentials</li><li>Appendix D: References and Development Tools</li><li>Appendix E (Optional): Partner / Client Acceptance and Feedback Form</li></ul>
+<hr />
+<h2 class="section-break">LIST OF FIGURES</h2>
+<table><thead><tr><th>Figure No.</th><th>Figure Title</th><th>Source / File Reference</th><th>Page</th></tr></thead><tbody><tr><td>Figure 2.1</td><td>Crow's Foot Entity-Relationship Diagram (ERD)</td><td><code>docs/screenshots/erd-crows-foot.png</code> (<code>docs/erd.dbml</code>)</td><td><code>[  ]</code></td></tr><tr><td>Figure 3.1</td><td>System Architecture and Data Flow Diagram</td><td><code>docs/screenshots/architecture-diagram.png</code></td><td><code>[  ]</code></td></tr><tr><td>Figure 3.2</td><td>Desktop Responsive User Interface Screenshot</td><td><code>docs/screenshots/landing-hero-live.png</code> &amp; <code>tracks-mobility-3d.png</code></td><td><code>[  ]</code></td></tr><tr><td>Figure 3.3</td><td>Mobile Responsive User Interface Screenshot</td><td><code>docs/screenshots/mobile-375-ui.png</code> (<code>375×812</code>)</td><td><code>[  ]</code></td></tr><tr><td>Figure 4.1</td><td>GitHub Commit History Evidence</td><td><code>docs/screenshots/github-commit-history.png</code></td><td><code>[  ]</code></td></tr><tr><td>Figure 5.1</td><td>Standard User Workflow Screenshots</td><td><code>docs/screenshots/login-google-oauth.png</code></td><td><code>[  ]</code></td></tr><tr><td>Figure 5.2</td><td>Administrator Dashboard &amp; Management Screenshots</td><td><code>docs/screenshots/admin-checkin.png</code> &amp; <code>admin-schedule-hours.png</code></td><td><code>[  ]</code></td></tr></tbody></table>
+<hr />
+<h2 class="section-break">LIST OF TABLES</h2>
+<table><thead><tr><th>Table No.</th><th>Table Title</th><th>Page</th></tr></thead><tbody><tr><td>Table 1.1</td><td>System User Roles and Permissions Matrix</td><td><code>[  ]</code></td></tr><tr><td>Table 2.1</td><td>Database Normalization Summary (UNF to 3NF)</td><td><code>[  ]</code></td></tr><tr><td>Table 2.2</td><td>Complete Data Dictionary</td><td><code>[  ]</code></td></tr><tr><td>Table 2.3</td><td>Supabase Row Level Security (RLS) Policy Matrix</td><td><code>[  ]</code></td></tr><tr><td>Table 3.1</td><td>Technology Stack Overview</td><td><code>[  ]</code></td></tr><tr><td>Table 4.1</td><td>Vercel Environment Variables &amp; Security Scope</td><td><code>[  ]</code></td></tr><tr><td>Table 4.2</td><td>Functional, Security (RLS), and Usability Test Matrix</td><td><code>[  ]</code></td></tr></tbody></table>
+<hr />
+<h1 class="chapter-break">CHAPTER 1</h1>
+<h1>INTRODUCTION</h1>
+<h3>1.1 Background of the Study</h3>
+<p>Small-group fitness and movement studios rely on strict room capacities, transparent membership validity, clear booking and cancellation deadlines, and reliable front-desk attendance checks. When a movement studio manages schedules, member rosters, and workout guidance manually across spreadsheets, paper sign-in sheets, and messaging apps, daily operations experience frequent coordination failures: classes exceed mat capacity (<code>8–16 mats</code>), expired or unactivated memberships are accidentally admitted, sessions remain open on the timetable even when an instructor is on leave, and early-morning cancellation rules become ambiguous.</p>
+<p><strong>SOLACE Movement Studio</strong> (City of Mati, Davao Oriental; operating daily <code>5:00 AM – 9:00 PM Asia/Manila</code>) addresses these operational gaps through a unified, database-driven web platform. SOLACE combines a calm, accessible member interface—equipped with an interactive <strong>Three.js 3D anatomical exercise guide</strong> across six training disciplines—with an isolated 11-module staff administration console backed directly by <strong>Supabase PostgreSQL</strong>, <strong>Row Level Security (RLS)</strong>, and <strong>PL/pgSQL business-rule triggers</strong>.</p>
+<h3>1.2 Statement of the Problem</h3>
+<p>Small-group studio operations face five concrete software and database management problems:</p>
+<ol><li><strong>Concurrency Overbooking and Duplicate Reservations:</strong> Without row-level locking and composite uniqueness in the database, concurrent requests can reserve more spots than a room holds or book the same member twice into one class.</li><li><strong>Manual Membership Validity and Quota Tracking:</strong> Relying on staff to visually check expiration dates and monthly session limits causes revenue leakage and scheduling disputes, while storing pre-computed expiry dates creates update anomalies.</li><li><strong>Uncontrolled Front-Desk Check-Ins and Operating-Hours Violations:</strong> Checking members in without validating studio hours (<code>5:00 AM – 9:00 PM Asia/Manila</code>), check-in time windows (<code>-30m</code> to <code>+15m</code>), or active non-leave coach availability risks unstaffed or unsafe classes.</li><li><strong>Weak Client-Only Authorization:</strong> Frontend route checks alone do not stop unauthorized users from querying other members' bookings or modifying catalog tables via direct REST API calls.</li><li><strong>Misleading or Inaccessible Exercise Guidance:</strong> Members attempting unfamiliar movements without clear regressions, posture alignment cues, or interactive viewing angles risk poor form and injury.</li></ol>
+<h3>1.3 Objectives of the Project</h3>
+<p><strong>General Objective:</strong><br/>Design, model, implement, and deploy <strong>SOLACE</strong>, a full-stack Gym Membership, Class Scheduling, and 3D Exercise Guidance Web Application backed by normalized Supabase PostgreSQL storage and hosted live on Vercel.</p>
+<p><strong>Specific Objectives:</strong></p>
+<ol><li><strong>Relational Database Design (3NF &amp; Integrity):</strong> Model core entities (<code>membership_plans</code>, <code>profiles</code>, <code>trainers</code>, <code>classes</code>, <code>class_schedules</code>, and M:N junction <code>bookings</code>) in Third Normal Form with strict foreign key delete behaviors (<code>CASCADE</code>, <code>RESTRICT</code>, <code>SET NULL</code>), <code>CHECK</code> constraints, and zero redundant derived columns.</li><li><strong>Database Security &amp; Automation (RLS, Views &amp; Triggers):</strong> Enforce Row Level Security policies across all tables (<code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>) paired with <code>SECURITY DEFINER</code> triggers preventing overbooking, plan rule violations, self-role escalation, and late cancellations.</li><li><strong>Authenticated Web Application &amp; RBAC:</strong> Implement email/password and <strong>Google OAuth 2.0</strong> sign-in via Supabase Auth, isolating <code>/app/<em></code> (Member Portal) from <code>/admin/</em></code> (Admin Console) in React 19 and TypeScript.</li><li><strong>Interactive User Experience &amp; Domain Rules:</strong> Deliver six audited exercise tracks with procedural <strong>Three.js 3D (<code>Male / Female</code>) demos</strong>, post-login build-type class matching, real-time timetable search/filters, and single-source-of-truth domain rules for <code>Asia/Manila</code> hours (<code>siteConfig.ts</code>) and coach-gated check-in (<code>checkInRules.ts</code>).</li><li><strong>Cloud Deployment &amp; Verification:</strong> Version changes incrementally in GitHub (<code>Micwho-dev/solace-studio</code>), deploy production builds to Vercel (<code>https://solace-studio-alpha.vercel.app</code>), and verify database, API, security, and responsive UI workflows across desktop and mobile viewports.</li></ol>
+<h3>1.4 Scope and Limitations</h3>
+<p><strong>Scope:</strong></p>
+<ul><li><strong>Public Showcase (<code>/</code>):</strong> Floating hide-on-scroll header, Hero with quick track jump chips, Philosophy accordion, interactive 6-track discipline picker (<code>Muscle Building</code>, <code>Yoga</code>, <code>Calisthenics</code>, <code>Pilates</code>, <code>HIIT</code>, <code>Mobility</code>) with 40+ single-named exercises and procedural Three.js 3D demos, live timetable preview, Philippine Peso (<code>PHP</code>) plans (<code>Drop-In Pass ₱299</code>, <code>Starter 4 ₱899</code>, <code>Studio 8 ₱1,499</code>, <code>Solace Unlimited ₱2,199</code>), City of Mati map card with live Manila Open/Closed status, and footer GitHub credit.</li><li>*<em>Member Portal (<code>/app/</em></code>):** Sign-up/login (Email &amp; Google OAuth), post-login <code>"Personalize your training"</code> build-matching wizard, Member Dashboard, interactive 14-day Timetable with keyword/discipline/level/trainer filters and instant reservation/cancellation, My Bookings, Plans, and Profile management.</li><li>*<em>Admin Console (<code>/admin/</em></code>):** 11 staff management modules (<code>Dashboard</code>, <code>Members</code>, <code>Memberships</code>, <code>Schedule</code>, <code>Bookings</code>, <code>Check-in</code>, <code>Coaches</code>, <code>Payments</code>, <code>Announcements</code>, <code>Reports</code>, <code>Settings</code>), read-only <code>"View as member"</code> preview mode, CSV export, and confirmation modals (<code>ConfirmDialog</code>).</li></ul>
+<p><strong>Limitations:</strong></p>
+<ul><li>Payment tier selection and admin payment records simulate Philippine Peso (<code>PHP</code>) transactions without a live external payment gateway webhook (e.g., PayMongo/GCash).</li><li>Exercise guidance provides standard coaching cues, regressions, and safety warnings without personalized medical, rehabilitative, or caloric prescriptions; clinical concerns explicitly defer to qualified professionals.</li><li>Seed data uses anonymized demonstration identities (<code>@example.test</code>, <code>member@solace.studio</code>, <code>admin@solace.studio</code>) alongside the project owner's Google Admin test account (<code>reguladanoelmico@gmail.com</code>).</li></ul>
+<h3>1.5 System Users and Roles</h3>
+<p>Table 1.1 summarizes the user roles enforced by both the React Router guards and Supabase PostgreSQL Row Level Security.</p>
+<table><thead><tr><th>Role Name</th><th>Description</th><th>Key Capabilities &amp; Restrictions</th></tr></thead><tbody><tr><td><strong>Admin (<code>admin</code>)</strong></td><td>Studio Owner / Front-Desk Manager (<code>admin@solace.studio</code>, <code>reguladanoelmico@gmail.com</code>)</td><td>Routed strictly to <code>/admin/*</code>; full CRUD on classes, schedules, plans, coaches, and announcements; manages member status (<code>Active</code>, <code>Frozen</code>, <code>Expired</code>, <code>Not activated</code>); operates coach-gated Front-Desk Check-In; edits studio hours and holiday closures; accesses KPI summary views (<code>dashboard_summary</code>); blocked from accidental member actions unless explicitly entering read-only <code>"View as member"</code> preview mode.</td></tr><tr><td><strong>Standard User / Member (<code>user</code>)</strong></td><td>Registered Studio Member (via Email Signup or Google OAuth)</td><td>Routed to <code>/app/<em></code>; completes optional post-login training build wizard; browses public and authenticated timetable (<code>class_availability</code>); books future sessions only when holding an active, unexpired plan within monthly quotas; cancels own bookings up to 2 hours prior (or 9:00 PM prior evening for <code>5:00 AM</code> classes); reads/updates own <code>profiles</code> and <code>bookings</code> rows only; blocked from <code>/admin/</em></code> routes and cannot alter <code>role</code>.</td></tr></tbody></table>
+<h3>1.6 Partner Business or Individual Profile (Optional)</h3>
+<p>Not Applicable — Independent Project (using anonymized seed records and studio simulation data for SOLACE Movement Studio, City of Mati).</p>
+<hr />
+<h1 class="chapter-break">CHAPTER 2</h1>
+<h1>DATABASE DESIGN AND MODELING</h1>
+<h3>2.1 Business Rules</h3>
+<p>The relational schema and operational modules of SOLACE enforce the following exact domain rules:</p>
+<ol><li><strong>Unique User Identity &amp; Default Role:</strong> Every authenticated user in <code>auth.users</code> maps 1:1 to one row in <code>public.profiles</code>. Signups initialize with <code>role = 'user'</code>, except designated server-side admin emails (<code>admin@solace.studio</code>, <code>reguladanoelmico@gmail.com</code>) handled inside <code>SECURITY DEFINER</code> trigger <code>handle_new_user()</code>. Non-admins cannot self-elevate roles (<code>guard_profile_role_change()</code>).</li><li><strong>Active Membership Prerequisite &amp; Dynamic Expiry:</strong> A member may book only when holding an assigned <code>membership_plan_id</code> whose plan has <code>is_active = true</code> and whose account is <code>'Active'</code>. Validity expires dynamically at <code>membership_started_on + membership_plans.duration_days</code> without storing a redundant expiry column.</li><li><strong>Monthly Class Quota Enforcement:</strong> If <code>membership_plans.monthly_class_limit</code> is non-null, confirmed bookings (<code>status IN ('booked', 'attended')</code>) within the schedule's calendar month must remain strictly below <code>monthly_class_limit</code>. <code>NULL</code> denotes unlimited monthly bookings.</li><li><strong>M:N Uniqueness &amp; Capacity Protection:</strong> A member may hold at most one booking record per scheduled class (<code>UNIQUE(profile_id, class_schedule_id)</code>), and confirmed bookings for any schedule may never exceed <code>class_schedules.capacity</code> (<code>8–16 mats</code>), serialized using <code>SELECT ... FOR UPDATE</code> row locking inside <code>check_booking_capacity()</code>.</li><li><strong>Cancellation Cutoff &amp; Early-Morning Clamp:</strong> Members cannot cancel or delete a booking inside <code>2 hours</code> before <code>class_schedules.starts_at</code>. When <code>starts_at - 2h</code> falls prior to the <code>05:00 AM</code> studio opening time, the application clamps the deadline to <strong><code>9:00 PM</code> the previous evening</strong>. Administrators remain exempt for operational adjustments.</li><li><strong>Single-Source Operating Hours (<code>05:00–21:00 Asia/Manila</code>):</strong> Classes may not start before <code>05:00</code>, start at/after <code>21:00</code>, or finish after <code>21:00</code> (exact <code>21:00</code> ending allowed). Coach shifts share the <code>05:00–21:00</code> constraint.</li><li><strong>Coach-Availability Check-In Gate:</strong> Front-desk check-in requires an open studio in <code>Asia/Manila</code>, a session within <code>-30m</code> to <code>+15m</code> of start (never before <code>05:00 AM</code>), an active non-leave non-conflicting coach marked <code>'on_duty'</code>, and an <code>'Active'</code> member holding an un-checked <code>'Booked'</code> reservation with remaining class credits.</li><li><strong>Referential Integrity on Catalog History:</strong> Deleting <code>classes</code> or <code>trainers</code> referenced by schedules is blocked (<code>ON DELETE RESTRICT</code>); retiring a membership plan sets <code>profiles.membership_plan_id</code> to <code>NULL</code> (<code>ON DELETE SET NULL</code>) without erasing member accounts.</li></ol>
+<h3>2.2 Entity-Relationship Diagram (Crow's Foot Notation)</h3>
+<p>Figure 2.1 shows the normalized 6-table Crow's Foot Entity-Relationship Diagram matching <code>supabase/schema.sql</code> (<code>docs/erd.dbml</code>):</p>
+<ul><li><code>membership_plans (1)</code> ──&lt; <code>profiles (0..N)</code></li><li><code>profiles (1)</code> ──&lt; <code>bookings (0..N)</code></li><li><code>class_schedules (1)</code> ──&lt; <code>bookings (0..N)</code> <em>(resolving M:N between members and scheduled sessions)</em></li><li><code>classes (1)</code> ──&lt; <code>class_schedules (0..N)</code></li><li><code>trainers (1)</code> ──&lt; <code>class_schedules (0..N)</code></li></ul>
+<div class="figure-wrap"><img class="figure-img" src="screenshots/erd-crows-foot.png" alt="Crow&#x27;s Foot Entity-Relationship Diagram" /></div>
+<p><strong>Figure 2.1:</strong> Crow's Foot Entity-Relationship Diagram of the SOLACE Database (<code>docs/screenshots/erd-crows-foot.png</code>)</p>
+<h3>2.3 Normalization Process (1NF to 3NF)</h3>
+<p>Table 2.1 traces the transformation of an unnormalized studio booking spreadsheet (<code>StudioSheet</code>) into six 3NF relations.</p>
+<table><thead><tr><th>Normal Form</th><th>Transformation / Rule Applied</th><th>Resulting Table Structure</th></tr></thead><tbody><tr><td><strong>UNF</strong></td><td>Raw unnormalized spreadsheet containing multi-valued repeating booking tuples per member and redundant calculated expiry.</td><td><code>StudioSheet(member_id, member_name, member_email, member_phone, plan_name, plan_price, plan_duration_days, plan_monthly_limit, plan_started_on, plan_expires_on, booked_classes_list)</code></td></tr><tr><td><strong>1NF</strong></td><td>Eliminate repeating <code>booked_classes_list</code> groups into atomic columns; assign unique PK (<code>booking_id</code>) and candidate key <code>(member_id, schedule_id)</code>; drop derived <code>plan_expires_on</code> &amp; <code>spots_left</code>.</td><td><code>BookingFlat(booking_id, member_id, member_name, member_email, member_phone, role, plan_id, plan_name, plan_price, plan_duration_days, plan_monthly_limit, plan_started_on, schedule_id, class_id, class_title, class_category, class_level, duration_minutes, trainer_id, trainer_name, trainer_specialty, starts_at, capacity, room, schedule_status, booking_status, booked_at)</code></td></tr><tr><td><strong>2NF</strong></td><td>Remove partial dependencies on <code>(member_id, schedule_id)</code> by separating member/plan data and schedule/class/trainer data, leaving relationship attributes in M:N junction <code>bookings</code>.</td><td><code>MemberWithPlan(id, full_name, email, phone, role, membership_plan_id, plan_name, price_php, duration_days, monthly_class_limit, description, is_active, membership_started_on, created_at)</code>&lt;br&gt;<code>ScheduleWithClassAndTrainer(id, class_id, class_title, category, description, level, duration_minutes, trainer_id, trainer_name, specialty, bio, is_active, starts_at, capacity, room, status)</code>&lt;br&gt;<code>bookings(id, profile_id, class_schedule_id, status, booked_at)</code></td></tr><tr><td><strong>3NF</strong></td><td>Remove transitive dependencies (<code>membership_plan_id -&gt; plan attributes</code>, <code>class_id -&gt; class attributes</code>, <code>trainer_id -&gt; trainer attributes</code>) into independent tables where every non-key attribute depends solely on its PK.</td><td>1. <code>membership_plans(id, name, price_php, duration_days, monthly_class_limit, description, is_active, created_at)</code>&lt;br&gt;2. <code>profiles(id, full_name, email, phone, role, membership_plan_id, membership_started_on, preferred_category, created_at)</code>&lt;br&gt;3. <code>trainers(id, full_name, specialty, bio, is_active, created_at)</code>&lt;br&gt;4. <code>classes(id, title, category, description, level, duration_minutes)</code>&lt;br&gt;5. <code>class_schedules(id, class_id, trainer_id, starts_at, capacity, room, status)</code>&lt;br&gt;6. <code>bookings(id, profile_id, class_schedule_id, status, booked_at)</code></td></tr></tbody></table>
+<p><strong>Table 2.1:</strong> Database Normalization Summary (UNF to 3NF)</p>
+<h3>2.4 Data Dictionary</h3>
+<p>Table 2.2 defines every table, column, PostgreSQL type, constraint, and purpose deployed in <code>public</code> schema.</p>
+<table><thead><tr><th>Table Name</th><th>Column Name</th><th>Data Type</th><th>Constraints / Keys</th><th>Description</th></tr></thead><tbody><tr><td><code>membership_plans</code></td><td><code>id</code></td><td><code>UUID</code></td><td><code>PK</code>, <code>DEFAULT gen_random_uuid()</code></td><td>Unique membership tier identifier</td></tr><tr><td><code>membership_plans</code></td><td><code>name</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>UNIQUE</code>, <code>CHECK</code></td><td>Plan title (e.g., <code>Studio 8</code>)</td></tr><tr><td><code>membership_plans</code></td><td><code>price_php</code></td><td><code>NUMERIC(10,2)</code></td><td><code>NOT NULL</code>, <code>CHECK (price_php &gt;= 0)</code></td><td>Monthly/pass price in Philippine Pesos</td></tr><tr><td><code>membership_plans</code></td><td><code>duration_days</code></td><td><code>INT</code></td><td><code>NOT NULL</code>, <code>CHECK (duration_days &gt; 0)</code></td><td>Plan validity duration in days</td></tr><tr><td><code>membership_plans</code></td><td><code>monthly_class_limit</code></td><td><code>INT</code></td><td><code>NULLABLE</code>, <code>CHECK (&gt; 0)</code></td><td>Monthly booking cap (<code>NULL</code> = unlimited)</td></tr><tr><td><code>membership_plans</code></td><td><code>description</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>DEFAULT ''</code></td><td>Editorial summary of plan benefits</td></tr><tr><td><code>membership_plans</code></td><td><code>is_active</code></td><td><code>BOOLEAN</code></td><td><code>NOT NULL</code>, <code>DEFAULT true</code></td><td>Controls whether plan is offered</td></tr><tr><td><code>membership_plans</code></td><td><code>created_at</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NOT NULL</code>, <code>DEFAULT now()</code></td><td>Record creation timestamp</td></tr><tr><td><code>profiles</code></td><td><code>id</code></td><td><code>UUID</code></td><td><code>PK</code>, <code>FK -&gt; auth.users(id) ON DELETE CASCADE</code></td><td>Links 1:1 with Supabase Auth user UUID</td></tr><tr><td><code>profiles</code></td><td><code>full_name</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>CHECK</code></td><td>Display name of member or admin</td></tr><tr><td><code>profiles</code></td><td><code>email</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>UNIQUE</code>, <code>CHECK</code></td><td>Account email address</td></tr><tr><td><code>profiles</code></td><td><code>phone</code></td><td><code>TEXT</code></td><td><code>NULLABLE</code></td><td>Optional contact phone number</td></tr><tr><td><code>profiles</code></td><td><code>role</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>DEFAULT 'user'</code>, <code>CHECK ('admin','user')</code></td><td>RBAC authorization role</td></tr><tr><td><code>profiles</code></td><td><code>membership_plan_id</code></td><td><code>UUID</code></td><td><code>NULLABLE</code>, <code>FK -&gt; membership_plans(id) ON DELETE SET NULL</code>, Indexed</td><td>Assigned membership tier</td></tr><tr><td><code>profiles</code></td><td><code>membership_started_on</code></td><td><code>DATE</code></td><td><code>NULLABLE</code></td><td>Start date for dynamic expiry calculation</td></tr><tr><td><code>profiles</code></td><td><code>preferred_category</code></td><td><code>TEXT</code></td><td><code>NULLABLE</code>, <code>CHECK</code></td><td>Saved primary training discipline</td></tr><tr><td><code>profiles</code></td><td><code>created_at</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NOT NULL</code>, <code>DEFAULT now()</code></td><td>Profile creation timestamp</td></tr><tr><td><code>trainers</code></td><td><code>id</code></td><td><code>UUID</code></td><td><code>PK</code>, <code>DEFAULT gen_random_uuid()</code></td><td>Unique coach identifier</td></tr><tr><td><code>trainers</code></td><td><code>full_name</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>CHECK</code></td><td>Instructor full name</td></tr><tr><td><code>trainers</code></td><td><code>specialty</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>CHECK</code></td><td>Primary discipline specialty</td></tr><tr><td><code>trainers</code></td><td><code>bio</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>DEFAULT ''</code></td><td>Instructor biography</td></tr><tr><td><code>trainers</code></td><td><code>is_active</code></td><td><code>BOOLEAN</code></td><td><code>NOT NULL</code>, <code>DEFAULT true</code></td><td>Active coaching roster flag</td></tr><tr><td><code>trainers</code></td><td><code>created_at</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NOT NULL</code>, <code>DEFAULT now()</code></td><td>Record creation timestamp</td></tr><tr><td><code>classes</code></td><td><code>id</code></td><td><code>UUID</code></td><td><code>PK</code>, <code>DEFAULT gen_random_uuid()</code></td><td>Unique class template identifier</td></tr><tr><td><code>classes</code></td><td><code>title</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>CHECK</code></td><td>Class title (e.g., <code>Morning Slow Flow</code>)</td></tr><tr><td><code>classes</code></td><td><code>category</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>CHECK</code></td><td>Discipline (<code>Muscle Building</code>, <code>Yoga</code>, <code>Calisthenics</code>, <code>Strength</code>, <code>Pilates</code>, <code>HIIT</code>, <code>Mobility</code>)</td></tr><tr><td><code>classes</code></td><td><code>description</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>DEFAULT ''</code></td><td>Class catalog description</td></tr><tr><td><code>classes</code></td><td><code>level</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>CHECK ('beginner','intermediate','advanced')</code></td><td>Difficulty level</td></tr><tr><td><code>classes</code></td><td><code>duration_minutes</code></td><td><code>INT</code></td><td><code>NOT NULL</code>, <code>CHECK (&gt; 0)</code></td><td>Session length in minutes</td></tr><tr><td><code>class_schedules</code></td><td><code>id</code></td><td><code>UUID</code></td><td><code>PK</code>, <code>DEFAULT gen_random_uuid()</code></td><td>Scheduled session identifier</td></tr><tr><td><code>class_schedules</code></td><td><code>class_id</code></td><td><code>UUID</code></td><td><code>NOT NULL</code>, <code>FK -&gt; classes(id) ON DELETE RESTRICT</code>, Indexed</td><td>Class template reference</td></tr><tr><td><code>class_schedules</code></td><td><code>trainer_id</code></td><td><code>UUID</code></td><td><code>NOT NULL</code>, <code>FK -&gt; trainers(id) ON DELETE RESTRICT</code>, Indexed</td><td>Assigned trainer reference</td></tr><tr><td><code>class_schedules</code></td><td><code>starts_at</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NOT NULL</code>, Indexed</td><td>Session start date and time</td></tr><tr><td><code>class_schedules</code></td><td><code>capacity</code></td><td><code>INT</code></td><td><code>NOT NULL</code>, <code>CHECK (&gt; 0)</code></td><td>Maximum confirmed spots (<code>8–16 mats</code>)</td></tr><tr><td><code>class_schedules</code></td><td><code>room</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>CHECK</code></td><td>Studio room (<code>Room A · Linen</code>, etc.)</td></tr><tr><td><code>class_schedules</code></td><td><code>status</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>DEFAULT 'scheduled'</code>, <code>CHECK</code></td><td><code>scheduled</code>, <code>cancelled</code>, or <code>completed</code></td></tr><tr><td><code>bookings</code></td><td><code>id</code></td><td><code>UUID</code></td><td><code>PK</code>, <code>DEFAULT gen_random_uuid()</code></td><td>Surrogate booking identifier</td></tr><tr><td><code>bookings</code></td><td><code>profile_id</code></td><td><code>UUID</code></td><td><code>NOT NULL</code>, <code>FK -&gt; profiles(id) ON DELETE CASCADE</code>, Indexed</td><td>Booking owner UUID</td></tr><tr><td><code>bookings</code></td><td><code>class_schedule_id</code></td><td><code>UUID</code></td><td><code>NOT NULL</code>, <code>FK -&gt; class_schedules(id) ON DELETE CASCADE</code>, Indexed</td><td>Target class session UUID</td></tr><tr><td><code>bookings</code></td><td><code>status</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code>, <code>DEFAULT 'booked'</code>, <code>CHECK</code></td><td><code>booked</code>, <code>cancelled</code>, <code>attended</code>, or <code>no_show</code></td></tr><tr><td><code>bookings</code></td><td><code>booked_at</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NOT NULL</code>, <code>DEFAULT now()</code></td><td>Booking creation timestamp</td></tr><tr><td><em>(bookings unique)</em></td><td><em>(composite)</em></td><td><code>UNIQUE</code></td><td><code>UNIQUE(profile_id, class_schedule_id)</code></td><td>Prevents duplicate reservations per session</td></tr></tbody></table>
+<p><strong>Table 2.2:</strong> Complete Data Dictionary (<code>public</code> Schema)</p>
+<h3>2.5 Relational Schema and Supabase Implementation</h3>
+<p>The database script (<code>supabase/schema.sql</code>) is written idempotently using <code>CREATE EXTENSION IF NOT EXISTS pgcrypto;</code> and explicit <code>DROP</code> statements at the top so it deploys cleanly in Supabase's PostgreSQL 17 SQL Editor. Foreign keys enforce <code>ON DELETE CASCADE</code> on <code>profiles.id -&gt; auth.users.id</code>, <code>bookings.profile_id -&gt; profiles.id</code>, and <code>bookings.class_schedule_id -&gt; class_schedules.id</code>; <code>ON DELETE SET NULL</code> on <code>profiles.membership_plan_id</code>; and <code>ON DELETE RESTRICT</code> on <code>class_schedules.class_id</code> and <code>class_schedules.trainer_id</code> to protect historical schedules. Non-unique B-tree indexes cover every foreign key plus <code>class_schedules.starts_at</code> for fast range queries.</p>
+<h3>2.6 Row Level Security (RLS) Policy Matrix</h3>
+<p>Row Level Security is enabled (<code>ALTER TABLE ... ENABLE ROW LEVEL SECURITY</code>) on all six tables, backed by <code>SECURITY DEFINER</code>, <code>STABLE</code> helper functions <code>public.is_admin()</code> and <code>public.get_my_role()</code> (<code>SET search_path = public</code>) so queries on <code>profiles</code> never cause infinite RLS recursion.</p>
+<table><thead><tr><th>Table Name</th><th>Policy Name</th><th>Operation</th><th>Target Role</th><th>USING / WITH CHECK Expression Summary</th></tr></thead><tbody><tr><td><code>membership_plans</code></td><td><code>membership_plans_select_all</code></td><td><code>SELECT</code></td><td><code>anon</code>, <code>authenticated</code></td><td><code>USING (true)</code> (public pricing catalog)</td></tr><tr><td><code>membership_plans</code></td><td><code>membership_plans_insert_admin</code></td><td><code>INSERT</code></td><td><code>authenticated</code></td><td><code>WITH CHECK (public.is_admin())</code></td></tr><tr><td><code>membership_plans</code></td><td><code>membership_plans_update_admin</code></td><td><code>UPDATE</code></td><td><code>authenticated</code></td><td><code>USING (public.is_admin()) WITH CHECK (public.is_admin())</code></td></tr><tr><td><code>membership_plans</code></td><td><code>membership_plans_delete_admin</code></td><td><code>DELETE</code></td><td><code>authenticated</code></td><td><code>USING (public.is_admin())</code></td></tr><tr><td><code>profiles</code></td><td><code>profiles_select_own_or_admin</code></td><td><code>SELECT</code></td><td><code>authenticated</code></td><td><code>USING (auth.uid() = id OR public.is_admin())</code></td></tr><tr><td><code>profiles</code></td><td><code>profiles_insert_own_or_admin</code></td><td><code>INSERT</code></td><td><code>authenticated</code></td><td><code>WITH CHECK ((auth.uid() = id AND role = 'user') OR public.is_admin())</code></td></tr><tr><td><code>profiles</code></td><td><code>profiles_update_own_or_admin</code></td><td><code>UPDATE</code></td><td><code>authenticated</code></td><td><code>USING (auth.uid() = id OR public.is_admin()) WITH CHECK (public.is_admin() OR (auth.uid() = id AND role = public.get_my_role()))</code></td></tr><tr><td><code>profiles</code></td><td><code>profiles_delete_admin</code></td><td><code>DELETE</code></td><td><code>authenticated</code></td><td><code>USING (public.is_admin())</code></td></tr><tr><td><code>trainers</code></td><td><code>trainers_select_all</code></td><td><code>SELECT</code></td><td><code>anon</code>, <code>authenticated</code></td><td><code>USING (true)</code> (public trainer catalog)</td></tr><tr><td><code>trainers</code></td><td><code>trainers_insert_admin</code> / <code>_update_admin</code> / <code>_delete_admin</code></td><td><code>INSERT/UPDATE/DELETE</code></td><td><code>authenticated</code></td><td><code>public.is_admin()</code></td></tr><tr><td><code>classes</code></td><td><code>classes_select_all</code></td><td><code>SELECT</code></td><td><code>anon</code>, <code>authenticated</code></td><td><code>USING (true)</code> (public class catalog)</td></tr><tr><td><code>classes</code></td><td><code>classes_insert_admin</code> / <code>_update_admin</code> / <code>_delete_admin</code></td><td><code>INSERT/UPDATE/DELETE</code></td><td><code>authenticated</code></td><td><code>public.is_admin()</code></td></tr><tr><td><code>class_schedules</code></td><td><code>class_schedules_select_all</code></td><td><code>SELECT</code></td><td><code>anon</code>, <code>authenticated</code></td><td><code>USING (true)</code> (public timetable preview)</td></tr><tr><td><code>class_schedules</code></td><td><code>class_schedules_insert_admin</code> / <code>_update_admin</code> / <code>_delete_admin</code></td><td><code>INSERT/UPDATE/DELETE</code></td><td><code>authenticated</code></td><td><code>public.is_admin()</code></td></tr><tr><td><code>bookings</code></td><td><code>bookings_select_own_or_admin</code></td><td><code>SELECT</code></td><td><code>authenticated</code></td><td><code>USING (auth.uid() = profile_id OR public.is_admin())</code></td></tr><tr><td><code>bookings</code></td><td><code>bookings_insert_own_or_admin</code></td><td><code>INSERT</code></td><td><code>authenticated</code></td><td><code>WITH CHECK (auth.uid() = profile_id OR public.is_admin())</code></td></tr><tr><td><code>bookings</code></td><td><code>bookings_update_own_or_admin</code></td><td><code>UPDATE</code></td><td><code>authenticated</code></td><td><code>USING (auth.uid() = profile_id OR public.is_admin()) WITH CHECK (auth.uid() = profile_id OR public.is_admin())</code></td></tr><tr><td><code>bookings</code></td><td><code>bookings_delete_own_or_admin</code></td><td><code>DELETE</code></td><td><code>authenticated</code></td><td><code>USING (auth.uid() = profile_id OR public.is_admin())</code></td></tr></tbody></table>
+<p><strong>Table 2.3:</strong> Supabase Row Level Security (RLS) Policy Matrix</p>
+<h3>2.7 SQL Views, Triggers, and Stored Functions</h3>
+<p>SOLACE defines two <strong><code>WITH (security_invoker = true)</code></strong> views (<code>class_availability</code> and <code>dashboard_summary</code>) so aggregate availability and KPI cards never bypass caller RLS, alongside five trigger functions (<code>handle_new_user</code>, <code>guard_profile_role_change</code>, <code>check_booking_capacity</code>, <code>check_booking_plan_rules</code>, and <code>check_booking_cancel_cutoff</code>) whose direct RPC execution is revoked from <code>PUBLIC, anon, authenticated</code>.</p>
+<p><strong>Listing 2.1: Implemented SQL View and Trigger Snippets</strong></p>
+<pre><code>-- Dynamic timetable availability view (computes spots_left without stored redundancy)
+CREATE VIEW public.class_availability
+WITH (security_invoker = true) AS
+SELECT
+  cs.id AS schedule_id,
+  cs.class_id,
+  cs.trainer_id,
+  c.title,
+  c.category,
+  c.description,
+  c.level,
+  c.duration_minutes,
+  t.full_name AS trainer_name,
+  t.specialty AS trainer_specialty,
+  cs.starts_at,
+  cs.capacity,
+  cs.room,
+  cs.status,
+  public.get_schedule_booked_count(cs.id) AS booked_count,
+  GREATEST(cs.capacity - public.get_schedule_booked_count(cs.id), 0) AS spots_left
+FROM public.class_schedules cs
+JOIN public.classes c ON c.id = cs.class_id
+JOIN public.trainers t ON t.id = cs.trainer_id;
+
+-- Overbooking trigger with FOR UPDATE row serialization
+CREATE OR REPLACE FUNCTION public.check_booking_capacity()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_capacity INT; v_status TEXT; v_starts_at TIMESTAMPTZ; v_confirmed_count INT;
+BEGIN
+  IF TG_OP = &#x27;UPDATE&#x27; THEN
+    IF NOT (OLD.status NOT IN (&#x27;booked&#x27;, &#x27;attended&#x27;) AND NEW.status IN (&#x27;booked&#x27;, &#x27;attended&#x27;)) THEN
+      RETURN NEW;
+    END IF;
+  ELSIF NEW.status NOT IN (&#x27;booked&#x27;, &#x27;attended&#x27;) THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT capacity, status, starts_at INTO v_capacity, v_status, v_starts_at
+  FROM public.class_schedules WHERE id = NEW.class_schedule_id FOR UPDATE;
+
+  IF NOT FOUND THEN RAISE EXCEPTION &#x27;Class schedule does not exist.&#x27;; END IF;
+  IF v_status &lt;&gt; &#x27;scheduled&#x27; THEN RAISE EXCEPTION &#x27;This class session is % and cannot be booked.&#x27;, v_status; END IF;
+  IF v_starts_at &lt;= now() THEN RAISE EXCEPTION &#x27;Cannot book a class that has already started or passed.&#x27;; END IF;
+
+  SELECT COUNT(*)::INT INTO v_confirmed_count
+  FROM public.bookings WHERE class_schedule_id = NEW.class_schedule_id
+    AND status IN (&#x27;booked&#x27;, &#x27;attended&#x27;) AND (TG_OP = &#x27;INSERT&#x27; OR id &lt;&gt; NEW.id);
+
+  IF v_confirmed_count &gt;= v_capacity THEN
+    RAISE EXCEPTION &#x27;This class is full (% of % spots taken).&#x27;, v_confirmed_count, v_capacity;
+  END IF;
+  RETURN NEW;
+END;
+$$;</code></pre>
+<hr />
+<h1 class="chapter-break">CHAPTER 3</h1>
+<h1>SYSTEM ARCHITECTURE AND WEB IMPLEMENTATION</h1>
+<h3>3.1 Technology Stack Overview</h3>
+<table><thead><tr><th>Layer</th><th>Technology / Service</th><th>Version / Purpose</th></tr></thead><tbody><tr><td>Frontend Framework</td><td>React (<code>react</code>, <code>react-dom</code>), React Router (<code>react-router-dom</code>), TypeScript</td><td><code>19.0.0</code>, <code>7.2.0</code>, <code>5.7.3</code> — Strict typed component architecture and client-side RBAC routing</td></tr><tr><td>Build Tooling</td><td>Vite (<code>vite</code>, <code>@vitejs/plugin-react</code>)</td><td><code>7.3.8</code> (<code>^4.3.4</code> plugin) — Fast bundling and code splitting (<code>react</code>, <code>motion</code>, <code>three</code>, <code>supabase</code>)</td></tr><tr><td>Styling &amp; Motion</td><td>Tailwind CSS v4 (<code>@tailwindcss/vite</code>), Motion (<code>motion</code>), Lucide React (<code>lucide-react</code>)</td><td><code>4.0.9</code>, <code>12.4.7</code>, <code>0.475.0</code> — Semantic light/dark CSS tokens (<code>tokens.css</code>) and reduced-motion-safe UI</td></tr><tr><td>3D Graphics</td><td>Three.js (<code>three</code>, <code>@types/three</code>)</td><td><code>0.187.0</code> — Procedural WebGL anatomical figures (<code>Male</code> / <code>Female</code>) and POV controls</td></tr><tr><td>Backend &amp; Database</td><td>Supabase (PostgreSQL 17, Auth, PostgREST, RLS, <code>@supabase/supabase-js</code>)</td><td><code>2.49.1</code> — Normalized storage, email + Google OAuth 2.0 authentication, triggers &amp; views</td></tr><tr><td>Version Control</td><td>Git &amp; GitHub (<code>Micwho-dev/solace-studio</code>)</td><td><code>42</code> commits on <code>main</code> across iterative build phases</td></tr><tr><td>Cloud Hosting</td><td>Vercel (<code>https://solace-studio-alpha.vercel.app</code>)</td><td>Automated CI/CD builds, immutable asset caching, and SPA history fallback (<code>vercel.json</code>)</td></tr></tbody></table>
+<p><strong>Table 3.1:</strong> Technology Stack Overview</p>
+<h3>3.2 System Architecture and Data Flow</h3>
+<p>SOLACE separates the presentation layer (hosted as a Vite SPA on Vercel) from Supabase's managed PostgreSQL and GoTrue authentication services. Public requests fetch catalog rows (<code>membership_plans</code>, <code>trainers</code>, <code>class_availability</code>) using the public <code>anon</code> key under read-only RLS policies, while authenticated mutations send short-lived JWTs evaluated by PostgreSQL RLS and <code>BEFORE</code>/<code>AFTER</code> triggers before committing.</p>
+<div class="figure-wrap"><img class="figure-img" src="screenshots/architecture-diagram.png" alt="System Architecture and Request Flow Diagram" /></div>
+<p><strong>Figure 3.1:</strong> System Architecture and Request Flow Diagram (<code>docs/screenshots/architecture-diagram.png</code>)</p>
+<h3>3.3 Project Directory Structure</h3>
+<p><strong>Listing 3.1: Repository Folder Structure</strong></p>
+<pre><code>solace-studio/
+  index.html
+  package.json
+  vercel.json
+  docs/
+    erd.dbml
+    normalization.md
+    data-dictionary.md
+    rls-matrix.md
+    business-rules.md
+    test-matrix.md
+    defense-notes.md
+    thesis-drafts.md
+    SOLACE-Unified-Final-Project-Paper.md
+    screenshots/
+  supabase/
+    schema.sql
+    seed.sql
+    rls_tests.sql
+  src/
+    App.tsx
+    main.tsx
+    styles/
+      index.css
+      tokens.css
+    lib/
+      supabase.ts
+      auth.tsx
+      siteConfig.ts
+      checkInRules.ts
+      bodyTypeMatching.ts
+      trainingTracks.ts
+      trainingProfileContext.tsx
+      adminStoreContext.tsx
+      adminMockData.ts
+      hooks.ts
+      images.ts
+      theme.tsx
+      toast.tsx
+      types.ts
+    components/
+      auth/ (AdminRoute.tsx, ProtectedRoute.tsx, GoogleAuthButton.tsx)
+      booking/ (BookingActionButton.tsx, ExerciseBoxSelector.tsx)
+      landing/ (HeroSection, PhilosophySection, ClassesIndexSection, ExerciseDemoPanel,
+                ExerciseMotionDemo, ThreeStageCanvas, exerciseRig3d, anatomyMeshBuilder,
+                TimetablePreviewSection, TrainersSection, PlansSection, FooterSection)
+      layout/ (LandingHeader.tsx, AppLayout.tsx, AdminLayout.tsx)
+      personalization/ (PersonalizeModal.tsx, BuildIllustrations.tsx)
+      ui/ (BrandLogo, ConfirmDialog, CountUpNumber, EditorialImage, Modal, ThemeToggle)
+    pages/
+      Landing.tsx
+      Login.tsx
+      Signup.tsx
+      app/ (Dashboard.tsx, Timetable.tsx, MyBookings.tsx, Plans.tsx, Profile.tsx)
+      admin/ (Overview.tsx, Members.tsx, Memberships.tsx, Schedules.tsx, Bookings.tsx,
+              CheckIn.tsx, Coaches.tsx, Payments.tsx, Announcements.tsx, Reports.tsx, Settings.tsx)</code></pre>
+<h3>3.4 Authentication and Role-Based Access Control (RBAC)</h3>
+<p>Authentication (<code>src/lib/auth.tsx</code>) integrates <strong>Supabase Auth</strong> with session persistence (<code>persistSession: true</code>, <code>autoRefreshToken: true</code>, <code>detectSessionInUrl: true</code>). Users sign in via email/password (<code>signInWithPassword</code>), register via <code>signUp</code>, or click <strong>Continue with Google</strong> (<code>GoogleAuthButton.tsx</code> calling <code>signInWithOAuth</code> with <code>prompt: 'select_account'</code>). After authentication, <code>loadProfileWithRetry</code> fetches the user's <code>profiles</code> row (including a non-privileged fallback insert if a profile row is absent) and strips trailing OAuth <code>#</code> artifacts. Route wrappers strictly enforce RBAC:</p>
+<ul><li><code>ProtectedRoute</code>: Redirects guests to <code>/login</code> preserving target route, allows members into <code>/app/*</code>, and redirects admins to <code>/admin</code> unless in read-only <code>"View as member"</code> preview mode.</li><li><code>AdminRoute</code>: Redirects non-admin users back to <code>/app</code> with a staff-only notification toast.</li></ul>
+<h3>3.5 Core CRUD Modules and Business Logic</h3>
+<ul><li>*<em>Member Portal (<code>/app/</em></code>):** Members view plan usage (<code>/app</code>), reserve/cancel classes on <code>/app/timetable</code> with optimistic spot updates and rollback on PostgreSQL trigger errors, inspect attendance status (<code>/app/bookings</code>), choose/renew PHP plans &amp; primary exercise track (<code>/app/plans</code>), and update profile/training preferences (<code>/app/profile</code>). Upon first login, <code>PersonalizeModal</code> recommends the top 3 timetable sessions matching body build, goals, experience level, and figure preference (<code>Male</code> / <code>Female</code>) with zero dietary or medical claims.</li><li>*<em>Admin Console (<code>/admin/</em></code>):** Eleven dedicated modules manage studio operations end-to-end: Dashboard analytics, Member drawer CRUD + CSV export, Membership tier lifecycle, Weekly Schedule CRUD constrained by <code>SITE.hours</code>, Booking waitlist promotion &amp; attendance marking, Front-Desk Check-In gated by <code>evaluateCoachAvailability</code> and <code>evaluateMemberCheckIn</code>, Coach roster/availability (<code>05:00–21:00</code>), Payments ledger &amp; refunds, Announcements, Reports, and editable Settings &amp; holiday closures. Destructive actions require confirmation through <code>ConfirmDialog</code>.</li></ul>
+<h3>3.6 Search, Filtering, and Summary Dashboard</h3>
+<p><code>/app/timetable</code> combines a snap-scrollable 14-day selector with debounced (<code>280ms</code>) keyword search and filters (discipline, level, trainer) backed by <code>class_availability</code> (<code>src/lib/hooks.ts</code>). Member and Admin dashboards animate KPI metrics via <code>CountUpNumber</code> (respecting <code>prefers-reduced-motion</code>). Admin <code>/admin/members</code>, <code>/admin/bookings</code>, and <code>/admin/payments</code> add table sorting, pagination, multi-filter pills, and instant CSV export (<code>downloadCsv</code>).</p>
+<h3>3.7 Responsive Design Implementation</h3>
+<p>Layouts adapt from 1-column mobile stacks (<code>375px</code>) with collapsible navigation drawers and touch-friendly <code>44px+</code> controls to multi-column desktop grids (<code>1280px+</code>) using CSS grid/flexbox breakpoints and <code>tokens.css</code> variables.</p>
+<div class="figure-wrap"><img class="figure-img" src="screenshots/landing-hero-live.png" alt="Desktop Live Production Interface" /></div>
+<div class="figure-wrap"><img class="figure-img" src="screenshots/tracks-mobility-3d.png" alt="Interactive Discipline Cards and 3D Exercise Anatomy Demo" /></div>
+<p><strong>Figure 3.2:</strong> Desktop Viewport (<code>1280px+</code>) Interface Screenshots (<code>docs/screenshots/landing-hero-live.png</code> &amp; <code>tracks-mobility-3d.png</code>)</p>
+<div class="figure-wrap"><img class="figure-img mobile-shot" src="screenshots/mobile-375-ui.png" alt="Mobile 375px Live Interface" /></div>
+<p><strong>Figure 3.3:</strong> Mobile Viewport (<code>375px</code>) Responsive Layout Screenshot (<code>docs/screenshots/mobile-375-ui.png</code>)</p>
+<h3>3.8 Key Source Code Highlights</h3>
+<p>The following excerpts illustrate SOLACE's pure domain rule enforcement (<code>siteConfig.ts</code>) and RBAC route guard (<code>AdminRoute.tsx</code>):</p>
+<pre><code>// src/lib/siteConfig.ts — Early-morning 2-hour cancellation clamp in Asia/Manila
+export function getCancellationCutoffInfo(
+  startMinutes: number,
+  operatingHours: StudioOperatingHours = SITE.hours
+): { cutoffLabel: string; clampedToPreviousEvening: boolean } {
+  const openMins = parseHHMM(operatingHours.open); // 05:00 -&gt; 300
+  const rawCutoff = startMinutes - 120;
+  if (rawCutoff &lt; openMins) {
+    return {
+      cutoffLabel: `${formatMinutes12h(parseHHMM(operatingHours.close))} the evening before`,
+      clampedToPreviousEvening: true,
+    };
+  }
+  return { cutoffLabel: `${formatMinutes12h(rawCutoff)} (2h before class)`, clampedToPreviousEvening: false };
+}</code></pre>
+<pre><code>// src/components/auth/AdminRoute.tsx — Enforces staff-only /admin/* access
+export function AdminRoute() {
+  const { user, profile, loading, isAdmin } = useAuth();
+  const location = useLocation();
+  if (loading || (user &amp;&amp; !profile)) return &lt;SkeletonLoader /&gt;;
+  if (!user) return &lt;Navigate to=&quot;/login&quot; replace state={{ from: location.pathname }} /&gt;;
+  if (!isAdmin) return &lt;Navigate to=&quot;/app&quot; replace /&gt;;
+  return &lt;Outlet /&gt;;
+}</code></pre>
+<hr />
+<h1 class="chapter-break">CHAPTER 4</h1>
+<h1>DEPLOYMENT, VERSION CONTROL, AND TESTING</h1>
+<h3>4.1 GitHub Repository and Commit History Evidence</h3>
+<p>All source code, SQL scripts, and documentation are tracked in GitHub at <strong><code>https://github.com/Micwho-dev/solace-studio</code></strong> (<code>main</code> branch, <strong>42 incremental commits</strong> as of commit <code>8ccb3e7</code>), including schema milestones, UI polish, 3D anatomy modeling, operating-hours enforcement, audit updates, Vercel deployment, and Google OAuth authentication.</p>
+<div class="figure-wrap"><img class="figure-img" src="screenshots/github-commit-history.png" alt="GitHub Commit History" /></div>
+<p><strong>Figure 4.1:</strong> GitHub Insights / Commit History Screenshot (<code>docs/screenshots/github-commit-history.png</code>)</p>
+<h3>4.2 Supabase Production Configuration</h3>
+<p>The production Supabase project (<code>fboqsuafnkfthuslxhsy</code>) runs <code>supabase/schema.sql</code> and <code>supabase/seed.sql</code> with RLS active on all six tables. Under <strong>Authentication → URL Configuration</strong>, <strong>Site URL</strong> is set to <code>https://solace-studio-alpha.vercel.app</code> with <strong>Redirect URLs</strong> allowing <code>https://solace-studio-alpha.vercel.app/<strong></code> and <code>http://localhost:5173/</strong></code>. Under <strong>Sign In / Providers → Google</strong>, Google OAuth is enabled using the dedicated Google Cloud <strong><code>SOLACE Web</code></strong> Web Application Client ID and Client Secret pointing back to <code>https://fboqsuafnkfthuslxhsy.supabase.co/auth/v1/callback</code>. Trigger <code>handle_new_user()</code> assigns <code>'admin'</code> automatically on the server for <code>admin@solace.studio</code> and <code>reguladanoelmico@gmail.com</code>.</p>
+<h3>4.3 Vercel Live Deployment and Environment Variables Security</h3>
+<p>SOLACE is deployed live on Vercel (<strong><code>https://solace-studio-alpha.vercel.app</code></strong>, deployment <code>dpl_4r4DtBiYupf59xXe7T8HriB3ddcz</code>, state <code>READY</code>) with Production Deployment Protection open to public visitors while keeping preview builds protected (<code>ssoProtection.deploymentType = "preview"</code>). Table 4.1 documents every environment variable configured in Vercel.</p>
+<table><thead><tr><th>Variable Name</th><th>Configured In</th><th>Exposed to Browser?</th><th>Purpose</th></tr></thead><tbody><tr><td><code>VITE_SUPABASE_URL</code></td><td>Vercel Env Vars + <code>.env.local</code></td><td>Yes (Public URL)</td><td>Connects the Vite client bundle to the project's Supabase API &amp; Auth endpoint</td></tr><tr><td><code>VITE_SUPABASE_ANON_KEY</code></td><td>Vercel Env Vars + <code>.env.local</code></td><td>Yes (Public Anon Key; Protected by RLS)</td><td>Authenticates browser REST/Auth requests under PostgreSQL Row Level Security</td></tr></tbody></table>
+<p><strong>Table 4.1:</strong> Vercel Environment Variables &amp; Security Scope<br/><em>(Security Note: The Supabase <code>service_role</code> secret key is never stored in <code>.env.local</code>, GitHub, or Vercel client variables.)</em></p>
+<h3>4.4 Functional, Security (RLS), and Usability Testing Matrix</h3>
+<p>Table 4.2 summarizes all 25 test cases verified across <code>supabase/rls_tests.sql</code> (<code>BEGIN ... ROLLBACK</code> transactions on PostgreSQL 17), production Vite compilation (<code>tsc -b &amp;&amp; vite build</code> in <code>6.48s</code>), and headless Chromium checks (<code>1280×800</code> and <code>375×812</code>) with zero console errors.</p>
+<table><thead><tr><th>Test ID</th><th>Module / Role</th><th>Test Scenario</th><th>Expected Result</th><th>Actual Result</th><th>Status</th></tr></thead><tbody><tr><td><code>TC-01</code></td><td>Auth / Guest</td><td>Access <code>/app</code> or <code>/app/timetable</code> without logging in</td><td>Redirected to <code>/login</code> preserving intended destination</td><td>Redirected cleanly to <code>/login</code> on live Vercel site</td><td>PASS</td></tr><tr><td><code>TC-02</code></td><td>RLS / Member</td><td>Member A attempts to <code>SELECT</code> Member B's bookings (<code>bookings</code>)</td><td><code>0</code> rows returned (<code>bookings_select_own_or_admin</code>)</td><td><code>0</code> rows returned in <code>rls_tests.sql</code></td><td>PASS</td></tr><tr><td><code>TC-03</code></td><td>RLS / Member</td><td>Member A attempts to <code>INSERT</code> a booking using Member B's <code>profile_id</code></td><td>Rejected by RLS (<code>insufficient_privilege</code>)</td><td>Blocked cleanly in PostgreSQL</td><td>PASS</td></tr><tr><td><code>TC-04</code></td><td>Trigger / Member</td><td>Member attempts <code>UPDATE profiles SET role = 'admin'</code></td><td>Blocked by <code>guard_profile_role_change()</code> &amp; RLS <code>WITH CHECK</code></td><td>Exception raised; role unchanged</td><td>PASS</td></tr><tr><td><code>TC-05</code></td><td>RLS / Member</td><td>Member attempts DML (<code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code>) on catalog tables</td><td>Blocked across <code>classes</code>, <code>trainers</code>, <code>class_schedules</code>, <code>membership_plans</code></td><td>Blocked (<code>insufficient_privilege</code> / <code>0</code> rows)</td><td>PASS</td></tr><tr><td><code>TC-06</code></td><td>RLS / Admin</td><td>Admin queries all <code>profiles</code> and <code>bookings</code></td><td>Returns all rows (<code>is_admin() = true</code>)</td><td>Full roster returned cleanly</td><td>PASS</td></tr><tr><td><code>TC-07</code></td><td>Trigger / Capacity</td><td>Concurrent or excess booking on full <code>class_schedule</code></td><td>Rejected with capacity error message</td><td>Rejected: <code>"This class is full (1 of 1 spots taken)."</code></td><td>PASS</td></tr><tr><td><code>TC-08</code></td><td>Constraint / Unique</td><td>Member inserts second booking for identical <code>(profile_id, class_schedule_id)</code></td><td>Rejected by <code>bookings_profile_schedule_unique</code></td><td>Rejected with <code>unique_violation</code></td><td>PASS</td></tr><tr><td><code>TC-09</code></td><td>Trigger / Plan Rules</td><td>Member with <code>membership_plan_id IS NULL</code> books class</td><td>Rejected by <code>check_booking_plan_rules()</code></td><td>Rejected: <code>"You need an active membership plan before booking a class."</code></td><td>PASS</td></tr><tr><td><code>TC-10</code></td><td>Trigger / Expiry</td><td>Member with expired plan (<code>started_on + duration_days &lt; class date</code>) books</td><td>Rejected dynamically without stored expiry column</td><td>Rejected: <code>"Your plan has expired. Please renew to book."</code></td><td>PASS</td></tr><tr><td><code>TC-11</code></td><td>Trigger / Quota</td><td>Member exceeds <code>monthly_class_limit</code> (2nd booking on <code>Drop-In Pass</code>)</td><td>Rejected by monthly count check</td><td>Rejected: <code>"You have used all 1 classes in your Drop-In Pass plan this month."</code></td><td>PASS</td></tr><tr><td><code>TC-12</code></td><td>Trigger / Cutoff</td><td>Member cancels within 2 hours of class start vs Admin cancel</td><td>Member blocked; Admin allowed</td><td>Member rejected (<code>"Cancellations close 2 hours before class."</code>); Admin succeeded</td><td>PASS</td></tr><tr><td><code>TC-13</code></td><td>Trigger / Status</td><td>Member books schedule with <code>status = 'cancelled'</code></td><td>Rejected by <code>check_booking_capacity()</code></td><td>Rejected: <code>"This class session is cancelled and cannot be booked."</code></td><td>PASS</td></tr><tr><td><code>TC-14</code></td><td>RBAC / Routing</td><td>Member opens <code>/admin/<em></code>; Admin opens <code>/app/</em></code></td><td>Member redirected to <code>/app</code> with toast; Admin stays in <code>/admin</code> (preview mode optional)</td><td>Cross-role routes strictly isolated</td><td>PASS</td></tr><tr><td><code>TC-15</code></td><td>CRUD / Admin</td><td>Admin creates/edits schedule, toggles coach duty, refunds, confirms dialog</td><td>Persists cleanly; <code>ConfirmDialog</code> protects destructive actions</td><td>Verified across <code>/admin/*</code> pages (<code>0</code> errors)</td><td>PASS</td></tr><tr><td><code>TC-16</code></td><td>Search &amp; Filter</td><td>Debounced keyword search &amp; category/level filters on <code>/app/timetable</code></td><td>Queries <code>class_availability</code> accurately and updates seat counts</td><td>Live booking (<code>10 -&gt; 9 spots left</code>) &amp; cancel (<code>9 -&gt; 10</code>) verified on Vercel</td><td>PASS</td></tr><tr><td><code>TC-17</code></td><td>Responsive UI</td><td>Render <code>/</code>, <code>/app/timetable</code>, <code>/admin/checkin</code> at <code>375px</code> and <code>1280px</code></td><td>Zero horizontal overflow (<code>scrollWidth &lt;= clientWidth</code>)</td><td>Clean stacking and mobile navigation drawer</td><td>PASS</td></tr><tr><td><code>TC-18</code></td><td>Theme &amp; A11y</td><td>Toggle Dark/Light theme, reload, keyboard Tab/Enter, reduced motion</td><td>Persists theme cleanly; visible focus outlines; zero yellow tokens</td><td>Verified in Dark &amp; Light modes</td><td>PASS</td></tr><tr><td><code>TC-19</code></td><td>Studio Hours</td><td>Schedules, coach shifts, and Settings enforce <code>05:00–21:00 Asia/Manila</code></td><td>Out-of-bounds slots blocked; changing open time flags conflicting classes</td><td><code>07:00 AM</code> classes flagged immediately on change</td><td>PASS</td></tr><tr><td><code>TC-20</code></td><td>Check-In / Coach</td><td>Toggle <code>"Coach on duty"</code> OFF or pick on-leave coach in <code>/admin/checkin</code></td><td>Roster locks (<code>Check-in paused: no coach available</code>); substitute coach unlocks</td><td>Verified on live Vercel <code>/admin/checkin</code></td><td>PASS</td></tr><tr><td><code>TC-21</code></td><td>Check-In / Member</td><td>Inspect <code>Frozen</code>, <code>Expired</code>, <code>Not activated</code> accounts in Quick Lookup</td><td>Check-in button disabled with inline reason until activated</td><td>Blocked cleanly with explicit reasons</td><td>PASS</td></tr><tr><td><code>TC-22</code></td><td>Onboarding</td><td>Logged-out guest clicks <code>Reserve a class</code> -&gt; logs in -&gt; Personalize modal</td><td>Redirects to login with saved intent; post-login wizard returns Top 3 classes</td><td>Verified live on <code>https://solace-studio-alpha.vercel.app</code></td><td>PASS</td></tr><tr><td><code>TC-23</code></td><td>3D Demos</td><td>Expand audited exercises across 6 tracks (<code>Goblet Squat</code>, <code>L-Sit</code>, <code>Frog Stand</code>)</td><td>Accurate <code>Male / Female</code> WebGL rigs, tempo labels, <code>0</code> WebGL errors</td><td>Verified locally and live (<code>0</code> console errors)</td><td>PASS</td></tr><tr><td><code>TC-24</code></td><td>Landing / Map</td><td>Hero track chips, Philosophy accordion, Studio 8 highlight, City of Mati map</td><td>Copy/PHP pricing intact; Manila Open/Closed indicator updates</td><td><code>Open now</code> / <code>Opens at 5:00 AM</code> &amp; <code>Micwho-dev</code> link verified</td><td>PASS</td></tr><tr><td><code>TC-25</code></td><td>Google OAuth &amp; Live</td><td>Click <code>Continue with Google</code> on live Vercel <code>/login</code> &amp; <code>/signup</code></td><td>Initiates Supabase Google OAuth redirect with <code>prompt=select_account</code>; SQL trigger promotes <code>reguladanoelmico@gmail.com</code></td><td>Redirect verified live (<code>0</code> console errors); SQL trigger applied</td><td>PASS</td></tr></tbody></table>
+<p><strong>Table 4.2:</strong> Functional, Security (RLS), and Usability Testing Matrix</p>
+<hr />
+<h1 class="chapter-break">CHAPTER 5</h1>
+<h1>USER MANUAL, CONCLUSION, AND RECOMMENDATIONS</h1>
+<h3>5.1 Accessing the Application</h3>
+<ol><li>Open any desktop or mobile browser and go to <strong><code>https://solace-studio-alpha.vercel.app</code></strong>.</li><li>Browse featured disciplines, interactive <strong>3D exercise demos</strong> (with <code>Male / Female</code> toggle and camera angles), coaches, timetable preview, membership plans (<code>PHP</code>), and City of Mati operating hours (<code>Mon–Sun · 5:00 AM – 9:00 PM</code>).</li><li>Click <strong>Log in</strong> or <strong>Reserve a class</strong> in the header to sign in with email/password or click <strong>Continue with Google</strong>.</li></ol>
+<h3>5.2 Standard User Guide</h3>
+<ol><li><strong>Register / Sign In:</strong> On <code>/signup</code> or <code>/login</code>, create an account, click <strong>Continue with Google</strong>, or click <strong>Fill Member</strong> for demo testing.</li><li><strong>Personalize Training Profile (First Login):</strong> Choose your closest build (<code>Lean</code>, <code>Athletic</code>, <code>Solid</code>, or <code>Not sure / Mixed</code> quiz), goals, level, and demo figure preference (<code>Male</code> / <code>Female</code>), then review your top 3 class recommendations.</li><li><strong>Select a Plan &amp; Track:</strong> Open <strong>Plans</strong> (<code>/app/plans</code>) to pick a membership tier (<code>Drop-In Pass</code>, <code>Starter 4</code>, <code>Studio 8</code>, or <code>Solace Unlimited</code>) and preferred exercise discipline.</li><li><strong>Book &amp; Manage Sessions:</strong> Open <strong>Timetable</strong> (<code>/app/timetable</code>), search or filter by discipline/level/coach/date, and click <strong>Book</strong>. Cancel freely under <strong>My Bookings</strong> (<code>/app/bookings</code>) up to <code>2 hours</code> before class (<code>9:00 PM</code> prior evening for <code>5:00 AM</code> sessions).</li></ol>
+<div class="figure-wrap"><img class="figure-img" src="screenshots/login-google-oauth.png" alt="Member Login &amp; Google OAuth Flow" /></div>
+<p><strong>Figure 5.1:</strong> Standard User Sign-In Interface (<code>docs/screenshots/login-google-oauth.png</code>)</p>
+<h3>5.3 Administrator Guide</h3>
+<ol><li><strong>Access Admin Console:</strong> Log in with an administrator account (<code>admin@solace.studio</code> or Google Admin <code>reguladanoelmico@gmail.com</code>) to enter <code>/admin</code> (<code>ADMIN CONSOLE</code>). Use <strong>View as member</strong> anytime for a read-only member preview.</li><li><strong>Manage Schedules &amp; Studio Hours:</strong> In <strong>Schedule</strong> (<code>/admin/schedules</code>) and <strong>Settings</strong> (<code>/admin/settings</code>), create classes strictly inside <code>5:00 AM – 9:00 PM Asia/Manila</code> or add holiday/special hours; review any flagged schedule conflicts before saving.</li><li><strong>Front-Desk Check-In (<code>/admin/checkin</code>):</strong> Verify the studio is open, ensure the assigned coach is toggled <strong>Coach on duty: ON</strong> (or click <strong>Assign substitute coach</strong> if on leave), then check in eligible <code>'Active'</code> members from <strong>Quick Member Lookup</strong> or <strong>Today's Class Roster</strong>.</li><li><strong>Members, Plans, Payments &amp; Reports:</strong> Review member profiles, activate pending plans, export CSV reports, publish studio announcements, and confirm destructive changes via dialog prompts.</li></ol>
+<div class="figure-wrap"><img class="figure-img" src="screenshots/admin-checkin.png" alt="Admin Front-Desk Check-In Console" /></div>
+<div class="figure-wrap"><img class="figure-img" src="screenshots/admin-schedule-hours.png" alt="Admin Schedule Modal Enforcing 05:00-21:00 Asia/Manila Hours" /></div>
+<p><strong>Figure 5.2:</strong> Administrator Front-Desk Check-In &amp; Scheduling Interfaces (<code>docs/screenshots/admin-checkin.png</code> &amp; <code>admin-schedule-hours.png</code>)</p>
+<h3>5.4 Conclusion</h3>
+<p><strong>SOLACE</strong> successfully fulfills both Web Development and Database Management objectives by pairing a refined React + TypeScript + Three.js web interface with a normalized 3NF Supabase PostgreSQL backend. Database invariants—capacity locking, dynamic plan expiration, monthly quotas, tenant isolation via RLS, and role-change protection—work together with pure client rule modules (<code>siteConfig.ts</code>, <code>checkInRules.ts</code>) to prevent double-booking, unstaffed check-ins, and privilege escalation, deployed reliably in production at <code>https://solace-studio-alpha.vercel.app</code>.</p>
+<h3>5.5 Recommendations for Future Enhancement</h3>
+<ol><li><strong>Live Payment Gateway Webhooks:</strong> Integrate PayMongo or Stripe webhooks to automatically activate Philippine Peso (<code>PHP</code>) memberships upon payment confirmation.</li><li><strong>Automated Class &amp; Cutoff Notifications:</strong> Use Supabase Edge Functions with email/SMS alerts 2 hours before class start (and evening reminders for <code>5:00 AM</code> sessions).</li><li><strong>QR Member Pass Check-In:</strong> Add scannable member QR passes inside <code>/app/profile</code> linked directly to <code>/admin/checkin</code>.</li><li><strong>Database Audit Log Table:</strong> Record immutable check-in, role-change, and refund events in a dedicated audit table with PDF report exports.</li></ol>
+<hr />
+<h1 class="chapter-break">APPENDICES</h1>
+<h1>SUPPORTING TECHNICAL ARTIFACTS</h1>
+<h2 class="section-break">Appendix A: Complete SQL Schema and RLS Script (<code>schema.sql</code>)</h2>
+<pre><code>-- =============================================================================
+-- SOLACE (System #9: Gym Membership &amp; Fitness Class Booking App)
+-- File: supabase/schema.sql
+-- Purpose: Idempotent 3NF PostgreSQL schema, RLS policies, triggers, and views.
+-- Run top-to-bottom in the Supabase SQL Editor.
+-- =============================================================================
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- 0. CLEANUP
+DROP VIEW IF EXISTS public.dashboard_summary;
+DROP VIEW IF EXISTS public.class_availability;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+
+DROP TABLE IF EXISTS public.bookings CASCADE;
+DROP TABLE IF EXISTS public.class_schedules CASCADE;
+DROP TABLE IF EXISTS public.classes CASCADE;
+DROP TABLE IF EXISTS public.trainers CASCADE;
+DROP TABLE IF EXISTS public.profiles CASCADE;
+DROP TABLE IF EXISTS public.membership_plans CASCADE;
+
+DROP FUNCTION IF EXISTS public.handle_new_user() CASCADE;
+DROP FUNCTION IF EXISTS public.is_admin() CASCADE;
+DROP FUNCTION IF EXISTS public.get_my_role() CASCADE;
+DROP FUNCTION IF EXISTS public.get_schedule_booked_count(UUID) CASCADE;
+DROP FUNCTION IF EXISTS public.guard_profile_role_change() CASCADE;
+DROP FUNCTION IF EXISTS public.check_booking_capacity() CASCADE;
+DROP FUNCTION IF EXISTS public.check_booking_plan_rules() CASCADE;
+DROP FUNCTION IF EXISTS public.check_booking_cancel_cutoff() CASCADE;
+
+-- 1. TABLES (3NF, explicit PK/FK/UNIQUE/CHECK/NOT NULL, no calculated columns)
+CREATE TABLE public.membership_plans (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL UNIQUE CHECK (char_length(trim(name)) &gt; 0),
+  price_php NUMERIC(10, 2) NOT NULL CHECK (price_php &gt;= 0),
+  duration_days INT NOT NULL CHECK (duration_days &gt; 0),
+  monthly_class_limit INT CHECK (monthly_class_limit IS NULL OR monthly_class_limit &gt; 0),
+  description TEXT NOT NULL DEFAULT &#x27;&#x27;,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  full_name TEXT NOT NULL CHECK (char_length(trim(full_name)) &gt; 0),
+  email TEXT NOT NULL UNIQUE CHECK (char_length(trim(email)) &gt; 0),
+  phone TEXT,
+  role TEXT NOT NULL DEFAULT &#x27;user&#x27; CHECK (role IN (&#x27;admin&#x27;, &#x27;user&#x27;)),
+  membership_plan_id UUID REFERENCES public.membership_plans(id) ON DELETE SET NULL,
+  membership_started_on DATE,
+  preferred_category TEXT CHECK (
+    preferred_category IS NULL
+    OR preferred_category IN (&#x27;Muscle Building&#x27;, &#x27;Yoga&#x27;, &#x27;Calisthenics&#x27;, &#x27;Strength&#x27;, &#x27;Pilates&#x27;, &#x27;HIIT&#x27;, &#x27;Mobility&#x27;)
+  ),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.trainers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  full_name TEXT NOT NULL CHECK (char_length(trim(full_name)) &gt; 0),
+  specialty TEXT NOT NULL CHECK (char_length(trim(specialty)) &gt; 0),
+  bio TEXT NOT NULL DEFAULT &#x27;&#x27;,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.classes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL CHECK (char_length(trim(title)) &gt; 0),
+  category TEXT NOT NULL CHECK (category IN (&#x27;Muscle Building&#x27;, &#x27;Yoga&#x27;, &#x27;Calisthenics&#x27;, &#x27;Strength&#x27;, &#x27;Pilates&#x27;, &#x27;HIIT&#x27;, &#x27;Mobility&#x27;)),
+  description TEXT NOT NULL DEFAULT &#x27;&#x27;,
+  level TEXT NOT NULL CHECK (level IN (&#x27;beginner&#x27;, &#x27;intermediate&#x27;, &#x27;advanced&#x27;)),
+  duration_minutes INT NOT NULL CHECK (duration_minutes &gt; 0)
+);
+
+CREATE TABLE public.class_schedules (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  class_id UUID NOT NULL REFERENCES public.classes(id) ON DELETE RESTRICT,
+  trainer_id UUID NOT NULL REFERENCES public.trainers(id) ON DELETE RESTRICT,
+  starts_at TIMESTAMPTZ NOT NULL,
+  capacity INT NOT NULL CHECK (capacity &gt; 0),
+  room TEXT NOT NULL CHECK (char_length(trim(room)) &gt; 0),
+  status TEXT NOT NULL DEFAULT &#x27;scheduled&#x27; CHECK (status IN (&#x27;scheduled&#x27;, &#x27;cancelled&#x27;, &#x27;completed&#x27;))
+);
+
+CREATE TABLE public.bookings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  profile_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  class_schedule_id UUID NOT NULL REFERENCES public.class_schedules(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT &#x27;booked&#x27; CHECK (status IN (&#x27;booked&#x27;, &#x27;cancelled&#x27;, &#x27;attended&#x27;, &#x27;no_show&#x27;)),
+  booked_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT bookings_profile_schedule_unique UNIQUE (profile_id, class_schedule_id)
+);
+
+-- 2. INDEXES
+CREATE INDEX idx_profiles_membership_plan_id ON public.profiles(membership_plan_id);
+CREATE INDEX idx_class_schedules_class_id ON public.class_schedules(class_id);
+CREATE INDEX idx_class_schedules_trainer_id ON public.class_schedules(trainer_id);
+CREATE INDEX idx_class_schedules_starts_at ON public.class_schedules(starts_at);
+CREATE INDEX idx_bookings_profile_id ON public.bookings(profile_id);
+CREATE INDEX idx_bookings_class_schedule_id ON public.bookings(class_schedule_id);
+
+-- 3. SECURITY HELPER FUNCTIONS
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = &#x27;admin&#x27;
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_my_role()
+RETURNS TEXT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT role FROM public.profiles WHERE id = auth.uid();
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_schedule_booked_count(p_schedule_id UUID)
+RETURNS INT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT COUNT(*)::INT FROM public.bookings
+  WHERE class_schedule_id = p_schedule_id AND status IN (&#x27;booked&#x27;, &#x27;attended&#x27;);
+$$;
+
+-- 4. ROW LEVEL SECURITY (RLS)
+ALTER TABLE public.membership_plans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.trainers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.classes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.class_schedules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY membership_plans_select_all ON public.membership_plans FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY membership_plans_insert_admin ON public.membership_plans FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY membership_plans_update_admin ON public.membership_plans FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY membership_plans_delete_admin ON public.membership_plans FOR DELETE TO authenticated USING (public.is_admin());
+
+CREATE POLICY profiles_select_own_or_admin ON public.profiles FOR SELECT TO authenticated USING (auth.uid() = id OR public.is_admin());
+CREATE POLICY profiles_insert_own_or_admin ON public.profiles FOR INSERT TO authenticated WITH CHECK ((auth.uid() = id AND role = &#x27;user&#x27;) OR public.is_admin());
+CREATE POLICY profiles_update_own_or_admin ON public.profiles FOR UPDATE TO authenticated
+  USING (auth.uid() = id OR public.is_admin())
+  WITH CHECK (public.is_admin() OR (auth.uid() = id AND role = public.get_my_role()));
+CREATE POLICY profiles_delete_admin ON public.profiles FOR DELETE TO authenticated USING (public.is_admin());
+
+CREATE POLICY trainers_select_all ON public.trainers FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY trainers_insert_admin ON public.trainers FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY trainers_update_admin ON public.trainers FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY trainers_delete_admin ON public.trainers FOR DELETE TO authenticated USING (public.is_admin());
+
+CREATE POLICY classes_select_all ON public.classes FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY classes_insert_admin ON public.classes FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY classes_update_admin ON public.classes FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY classes_delete_admin ON public.classes FOR DELETE TO authenticated WITH CHECK (public.is_admin());
+
+CREATE POLICY class_schedules_select_all ON public.class_schedules FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY class_schedules_insert_admin ON public.class_schedules FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY class_schedules_update_admin ON public.class_schedules FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY class_schedules_delete_admin ON public.class_schedules FOR DELETE TO authenticated USING (public.is_admin());
+
+CREATE POLICY bookings_select_own_or_admin ON public.bookings FOR SELECT TO authenticated USING (auth.uid() = profile_id OR public.is_admin());
+CREATE POLICY bookings_insert_own_or_admin ON public.bookings FOR INSERT TO authenticated WITH CHECK (auth.uid() = profile_id OR public.is_admin());
+CREATE POLICY bookings_update_own_or_admin ON public.bookings FOR UPDATE TO authenticated
+  USING (auth.uid() = profile_id OR public.is_admin())
+  WITH CHECK (auth.uid() = profile_id OR public.is_admin());
+CREATE POLICY bookings_delete_own_or_admin ON public.bookings FOR DELETE TO authenticated USING (auth.uid() = profile_id OR public.is_admin());
+
+-- 5. TRIGGERS &amp; GUARD FUNCTIONS
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  INSERT INTO public.profiles (id, full_name, email, role)
+  VALUES (
+    NEW.id,
+    COALESCE(
+      NULLIF(trim(NEW.raw_user_meta_data-&gt;&gt;&#x27;full_name&#x27;), &#x27;&#x27;),
+      NULLIF(trim(NEW.raw_user_meta_data-&gt;&gt;&#x27;name&#x27;), &#x27;&#x27;),
+      NULLIF(split_part(COALESCE(NEW.email, &#x27;&#x27;), &#x27;@&#x27;, 1), &#x27;&#x27;),
+      &#x27;New Member&#x27;
+    ),
+    NEW.email,
+    CASE
+      WHEN lower(trim(COALESCE(NEW.email, &#x27;&#x27;))) IN (&#x27;admin@solace.studio&#x27;, &#x27;reguladanoelmico@gmail.com&#x27;)
+        THEN &#x27;admin&#x27;
+      ELSE &#x27;user&#x27;
+    END
+  )
+  ON CONFLICT (id) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+CREATE OR REPLACE FUNCTION public.guard_profile_role_change()
+RETURNS TRIGGER LANGUAGE plpgsql SET search_path = public AS $$
+BEGIN
+  IF NEW.role IS DISTINCT FROM OLD.role THEN
+    IF auth.uid() IS NOT NULL AND NOT public.is_admin() THEN
+      RAISE EXCEPTION &#x27;Permission denied: members cannot change their own role.&#x27;;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_guard_profile_role_change
+  BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.guard_profile_role_change();
+
+CREATE OR REPLACE FUNCTION public.check_booking_capacity()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_capacity INT; v_status TEXT; v_starts_at TIMESTAMPTZ; v_confirmed_count INT;
+BEGIN
+  IF TG_OP = &#x27;UPDATE&#x27; THEN
+    IF NOT (OLD.status NOT IN (&#x27;booked&#x27;, &#x27;attended&#x27;) AND NEW.status IN (&#x27;booked&#x27;, &#x27;attended&#x27;)) THEN RETURN NEW; END IF;
+  ELSIF NEW.status NOT IN (&#x27;booked&#x27;, &#x27;attended&#x27;) THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT capacity, status, starts_at INTO v_capacity, v_status, v_starts_at
+  FROM public.class_schedules WHERE id = NEW.class_schedule_id FOR UPDATE;
+
+  IF NOT FOUND THEN RAISE EXCEPTION &#x27;Class schedule does not exist.&#x27;; END IF;
+  IF v_status &lt;&gt; &#x27;scheduled&#x27; THEN RAISE EXCEPTION &#x27;This class session is % and cannot be booked.&#x27;, v_status; END IF;
+  IF v_starts_at &lt;= now() THEN RAISE EXCEPTION &#x27;Cannot book a class that has already started or passed.&#x27;; END IF;
+
+  SELECT COUNT(*)::INT INTO v_confirmed_count FROM public.bookings
+  WHERE class_schedule_id = NEW.class_schedule_id AND status IN (&#x27;booked&#x27;, &#x27;attended&#x27;) AND (TG_OP = &#x27;INSERT&#x27; OR id &lt;&gt; NEW.id);
+
+  IF v_confirmed_count &gt;= v_capacity THEN
+    RAISE EXCEPTION &#x27;This class is full (% of % spots taken).&#x27;, v_confirmed_count, v_capacity;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_01_check_booking_capacity
+  BEFORE INSERT OR UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION public.check_booking_capacity();
+
+CREATE OR REPLACE FUNCTION public.check_booking_plan_rules()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_plan_id UUID; v_started_on DATE; v_plan RECORD; v_starts_at TIMESTAMPTZ; v_monthly_count INT;
+BEGIN
+  IF TG_OP = &#x27;UPDATE&#x27; THEN
+    IF NOT (OLD.status NOT IN (&#x27;booked&#x27;, &#x27;attended&#x27;) AND NEW.status IN (&#x27;booked&#x27;, &#x27;attended&#x27;)) THEN RETURN NEW; END IF;
+  ELSIF NEW.status NOT IN (&#x27;booked&#x27;, &#x27;attended&#x27;) THEN
+    RETURN NEW;
+  END IF;
+
+  IF public.is_admin() THEN RETURN NEW; END IF;
+
+  SELECT membership_plan_id, membership_started_on INTO v_plan_id, v_started_on
+  FROM public.profiles WHERE id = NEW.profile_id;
+  IF v_plan_id IS NULL THEN RAISE EXCEPTION &#x27;You need an active membership plan before booking a class.&#x27;; END IF;
+
+  SELECT name, duration_days, monthly_class_limit, is_active INTO v_plan
+  FROM public.membership_plans WHERE id = v_plan_id;
+  IF NOT FOUND OR NOT v_plan.is_active THEN
+    RAISE EXCEPTION &#x27;Your current membership plan is inactive. Please choose an active plan.&#x27;;
+  END IF;
+
+  SELECT starts_at INTO v_starts_at FROM public.class_schedules WHERE id = NEW.class_schedule_id;
+  IF v_started_on IS NULL OR (v_started_on + v_plan.duration_days) &lt; v_starts_at::DATE THEN
+    RAISE EXCEPTION &#x27;Your plan has expired. Please renew to book.&#x27;;
+  END IF;
+
+  IF v_plan.monthly_class_limit IS NOT NULL THEN
+    SELECT COUNT(*)::INT INTO v_monthly_count
+    FROM public.bookings b JOIN public.class_schedules cs ON cs.id = b.class_schedule_id
+    WHERE b.profile_id = NEW.profile_id AND b.status IN (&#x27;booked&#x27;, &#x27;attended&#x27;)
+      AND date_trunc(&#x27;month&#x27;, cs.starts_at) = date_trunc(&#x27;month&#x27;, v_starts_at)
+      AND (TG_OP = &#x27;INSERT&#x27; OR b.id &lt;&gt; NEW.id);
+    IF v_monthly_count &gt;= v_plan.monthly_class_limit THEN
+      RAISE EXCEPTION &#x27;You have used all % classes in your % plan this month.&#x27;, v_plan.monthly_class_limit, v_plan.name;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_02_check_booking_plan_rules
+  BEFORE INSERT OR UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION public.check_booking_plan_rules();
+
+CREATE OR REPLACE FUNCTION public.check_booking_cancel_cutoff()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  cancel_cutoff CONSTANT INTERVAL := interval &#x27;2 hours&#x27;;
+  v_starts_at TIMESTAMPTZ;
+BEGIN
+  IF auth.uid() IS NULL OR public.is_admin() THEN
+    IF TG_OP = &#x27;DELETE&#x27; THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = &#x27;UPDATE&#x27; THEN
+    IF OLD.status IS DISTINCT FROM &#x27;cancelled&#x27; AND NEW.status = &#x27;cancelled&#x27; THEN
+      SELECT starts_at INTO v_starts_at FROM public.class_schedules WHERE id = OLD.class_schedule_id;
+      IF v_starts_at - now() &lt; cancel_cutoff THEN RAISE EXCEPTION &#x27;Cancellations close 2 hours before class.&#x27;; END IF;
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = &#x27;DELETE&#x27; THEN
+    SELECT starts_at INTO v_starts_at FROM public.class_schedules WHERE id = OLD.class_schedule_id;
+    IF v_starts_at - now() &lt; cancel_cutoff THEN RAISE EXCEPTION &#x27;Cancellations close 2 hours before class.&#x27;; END IF;
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_03_check_booking_cancel_cutoff_upd BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION public.check_booking_cancel_cutoff();
+CREATE TRIGGER trg_04_check_booking_cancel_cutoff_del BEFORE DELETE ON public.bookings FOR EACH ROW EXECUTE FUNCTION public.check_booking_cancel_cutoff();
+
+REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.guard_profile_role_change() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.check_booking_capacity() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.check_booking_plan_rules() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.check_booking_cancel_cutoff() FROM PUBLIC, anon, authenticated;
+
+-- 6. VIEWS
+CREATE VIEW public.class_availability WITH (security_invoker = true) AS
+SELECT
+  cs.id AS schedule_id, cs.class_id, cs.trainer_id, c.title, c.category, c.description, c.level,
+  c.duration_minutes, t.full_name AS trainer_name, t.specialty AS trainer_specialty,
+  cs.starts_at, cs.capacity, cs.room, cs.status,
+  public.get_schedule_booked_count(cs.id) AS booked_count,
+  GREATEST(cs.capacity - public.get_schedule_booked_count(cs.id), 0) AS spots_left
+FROM public.class_schedules cs
+JOIN public.classes c ON c.id = cs.class_id
+JOIN public.trainers t ON t.id = cs.trainer_id;
+
+CREATE VIEW public.dashboard_summary WITH (security_invoker = true) AS
+SELECT
+  (SELECT COUNT(*)::INT FROM public.profiles p JOIN public.membership_plans mp ON mp.id = p.membership_plan_id
+   WHERE p.role = &#x27;user&#x27; AND mp.is_active = true AND p.membership_started_on IS NOT NULL
+     AND (p.membership_started_on + mp.duration_days) &gt;= CURRENT_DATE) AS active_members,
+  (SELECT COUNT(*)::INT FROM public.bookings b JOIN public.class_schedules cs ON cs.id = b.class_schedule_id
+   WHERE b.status IN (&#x27;booked&#x27;, &#x27;attended&#x27;) AND cs.starts_at::DATE = CURRENT_DATE) AS bookings_today,
+  (SELECT COUNT(*)::INT FROM public.class_schedules cs
+   WHERE cs.status = &#x27;scheduled&#x27; AND cs.starts_at &gt;= now() AND cs.starts_at &lt; now() + interval &#x27;7 days&#x27;) AS upcoming_classes_week,
+  (SELECT COALESCE(ROUND(100.0 * SUM(public.get_schedule_booked_count(cs.id))::NUMERIC / NULLIF(SUM(cs.capacity), 0), 1), 0)
+   FROM public.class_schedules cs WHERE cs.status = &#x27;scheduled&#x27; AND cs.starts_at &gt;= now() AND cs.starts_at &lt; now() + interval &#x27;7 days&#x27;) AS fill_rate_pct,
+  (SELECT COALESCE(SUM(mp.price_php), 0)::NUMERIC(12, 2) FROM public.profiles p JOIN public.membership_plans mp ON mp.id = p.membership_plan_id
+   WHERE p.role = &#x27;user&#x27; AND mp.is_active = true AND p.membership_started_on IS NOT NULL
+     AND (p.membership_started_on + mp.duration_days) &gt;= CURRENT_DATE) AS revenue_estimate_php;</code></pre>
+<hr />
+<h2 class="section-break">Appendix B: Approved Project Proposal Form</h2>
+<table><thead><tr><th>Proposal Field</th><th>Student Entry</th></tr></thead><tbody><tr><td>Proposed System Title</td><td>SOLACE: A Full-Stack Gym Membership, Class Scheduling, and 3D Exercise Guidance Web Application</td></tr><tr><td>Problem Statement Summary</td><td>Small-group fitness studios face class overbooking, manual membership expiration errors, unchecked check-ins when coaches or studio hours conflict, and lack of accessible form guidance. SOLACE solves these via a 3NF Supabase PostgreSQL database with RLS and triggers paired with a React + Three.js web platform.</td></tr><tr><td>Target User Roles (2+)</td><td>Studio Administrator (<code>admin</code>), Standard Member (<code>user</code>)</td></tr><tr><td>Proposed Tables (5-6+)</td><td><code>membership_plans</code>, <code>profiles</code>, <code>trainers</code>, <code>classes</code>, <code>class_schedules</code>, and M:N junction <code>bookings</code> (6 tables total)</td></tr><tr><td>Partner Business / Individual (Optional)</td><td>None (Independent)</td></tr><tr><td>Partner Representative &amp; Contact (Optional)</td><td>N/A</td></tr><tr><td>Phase 1 Approval Signature &amp; Date</td><td>Approved by: _____________________ Date: _____________</td></tr></tbody></table>
+<hr />
+<h2 class="section-break">Appendix C: Instructor Evaluation Test Credentials</h2>
+<p>Use the dedicated demo accounts below (or the quick-fill buttons on <code>/login</code>) to test role-based features on <code>https://solace-studio-alpha.vercel.app/login</code>:</p>
+<table><thead><tr><th>Role</th><th>Demo Email</th><th>Demo Password</th><th>Notes</th></tr></thead><tbody><tr><td><strong>Admin</strong></td><td><code>admin@solace.studio</code> <em>(or Google OAuth: <code>reguladanoelmico@gmail.com</code>)</em></td><td><code>SolaceAdmin2026!</code></td><td>Full <code>/admin/*</code> access (11 modules, Schedule, Coach Check-In, Settings)</td></tr><tr><td><strong>Standard User</strong></td><td><code>member@solace.studio</code> <em>(or any Google/Sign-up account)</em></td><td><code>SolaceMember2026!</code></td><td>Member portal access (<code>/app/*</code>, own profile &amp; bookings only; active Studio 8 plan)</td></tr></tbody></table>
+<hr />
+<h2 class="section-break">Appendix D: References and Development Tools</h2>
+<ul><li>Supabase Documentation (PostgreSQL, Auth, Google OAuth, Row Level Security) — https://supabase.com/docs</li><li>Vercel Documentation (Deployments &amp; Environment Variables) — https://vercel.com/docs</li><li>React, TypeScript &amp; Vite Documentation — https://react.dev | https://vite.dev</li><li>Three.js Documentation (<code>WebGLRenderer</code>, procedural geometry &amp; skeletal animation) — https://threejs.org/docs</li><li>Tailwind CSS v4 &amp; Motion Documentation — https://tailwindcss.com | https://motion.dev</li><li>ERD Tool Used: dbdiagram.io (<code>docs/erd.dbml</code>) — https://dbdiagram.io</li></ul>
+<hr />
+<h2 class="section-break">Appendix E (Optional): Partner / Client Acceptance and Feedback Form</h2>
+<p><em>(Independent project — delete Appendix E prior to book binding if required by your instructor.)</em></p>
+<table><thead><tr><th>Partner Acceptance Field</th><th>Details / Sign-Off</th></tr></thead><tbody><tr><td>Partner Business / Individual Name</td><td>Not Applicable — Independent Project</td></tr><tr><td>Partner Representative &amp; Role</td><td>N/A</td></tr><tr><td>Student Developer Name &amp; ID</td><td>Noel Mico Regulada \</td><td>2024-1423</td></tr><tr><td>Live System Demonstrated</td><td>SOLACE (https://solace-studio-alpha.vercel.app)</td></tr><tr><td>Partner Feedback on Usability &amp; Fit</td><td>N/A</td></tr><tr><td>Data Privacy Confirmation</td><td><code>[x]</code> Confirmed only anonymized mock/demo records are stored in the project database.</td></tr><tr><td>Partner Signature &amp; Date</td><td>Signature: ___________________________ Date: _______________</td></tr></tbody></table>
+</body>
+</html>
