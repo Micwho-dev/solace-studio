@@ -114,9 +114,9 @@ export const STUDIO_IMAGES: {
   classes: Record<ClassCategory, StudioImage>;
 } = {
   hero: {
-    src: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=75',
+    src: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1600&q=75',
     srcSet: buildUnsplashSrcSet('https://images.unsplash.com/photo-1534438327276-14e5300c3a48'),
-    sizes: '(max-width: 768px) 100vw, 52vw',
+    sizes: '100vw',
     alt: 'Moody indoor training studio floor with dumbbell racks and warm architectural lighting',
     width: 1200,
     height: 900,
