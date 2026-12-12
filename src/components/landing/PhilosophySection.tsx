@@ -41,6 +41,9 @@ const PILLARS: PhilosophyPillar[] = [
 export function PhilosophySection() {
   const reduced = useReducedMotion();
   const trackRef = useRef<HTMLDivElement>(null);
+  const activePosRef = useRef<number>(0);
+  const programmaticUntilRef = useRef<number>(0);
+  const wheelLockUntilRef = useRef<number>(0);
   const dragStateRef = useRef({ active: false, startX: 0, startScrollLeft: 0 });
   const [activePos, setActivePos] = useState<number>(0);
 
@@ -52,21 +55,25 @@ export function PhilosophySection() {
       if (!track) return;
       const clamped = Math.max(0, Math.min(index, PILLARS.length - 1));
       const useInstant = instant || Boolean(reduced);
+      programmaticUntilRef.current = useInstant ? 0 : performance.now() + 850;
+      track.style.scrollSnapType = '';
+      track.style.scrollBehavior = '';
       track.scrollTo({
         left: clamped * track.clientWidth,
         behavior: useInstant ? 'auto' : 'smooth',
       });
+      activePosRef.current = clamped;
       setActivePos(clamped);
     },
     [reduced]
   );
 
   const handlePrev = () => {
-    scrollToSlide((activePos - 1 + PILLARS.length) % PILLARS.length);
+    scrollToSlide((activePosRef.current - 1 + PILLARS.length) % PILLARS.length);
   };
 
   const handleNext = () => {
-    scrollToSlide((activePos + 1) % PILLARS.length);
+    scrollToSlide((activePosRef.current + 1) % PILLARS.length);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLElement>) => {
@@ -79,56 +86,53 @@ export function PhilosophySection() {
     }
   };
 
-  // Keep dot & counter indicator synced while swiping, dragging, or wheel-scrolling
+  // Keep dot & counter indicator synced while swiping or dragging without reverting during smooth programmatic glides
   const handleTrackScroll = () => {
+    if (performance.now() < programmaticUntilRef.current) return;
     const track = trackRef.current;
     if (!track || track.clientWidth <= 0) return;
     const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
     const clamped = Math.max(0, Math.min(nextIdx, PILLARS.length - 1));
+    activePosRef.current = clamped;
     setActivePos((prev) => (prev === clamped ? prev : clamped));
   };
 
-  // Convert vertical mouse wheel into horizontal scroll inside bounds, letting page scroll pass through at edges
+  // Strict 1-scroll = 1-image stepping on wheel/trackpad; passes vertical scroll through at edges
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
 
-    let snapTimer = 0;
-
     const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.deltaY === 0) return;
+      const useHorizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      const delta = useHorizontal ? e.deltaX : e.deltaY;
+      const now = performance.now();
 
-      const maxScroll = track.scrollWidth - track.clientWidth;
-      if (maxScroll <= 1) return;
+      if (Math.abs(delta) < 6) {
+        if (now < wheelLockUntilRef.current) e.preventDefault();
+        return;
+      }
 
-      const scrollingRight = e.deltaY > 0;
-      const canScroll = scrollingRight
-        ? track.scrollLeft < maxScroll - 2
-        : track.scrollLeft > 2;
+      const current = activePosRef.current;
+      const dir = delta > 0 ? 1 : -1;
+      const target = current + dir;
 
-      if (!canScroll) return;
+      // At start or end boundary: hold briefly after an active slide change, then let page scroll pass through
+      if (target < 0 || target >= PILLARS.length) {
+        if (useHorizontal || now < wheelLockUntilRef.current) {
+          e.preventDefault();
+        }
+        return;
+      }
 
       e.preventDefault();
-      track.style.scrollSnapType = 'none';
-      track.style.scrollBehavior = 'auto';
-      track.scrollLeft = Math.max(0, Math.min(track.scrollLeft + e.deltaY, maxScroll));
+      if (now < wheelLockUntilRef.current) return;
 
-      window.clearTimeout(snapTimer);
-      snapTimer = window.setTimeout(() => {
-        track.style.scrollSnapType = '';
-        track.style.scrollBehavior = '';
-        if (track.clientWidth > 0) {
-          const nearest = Math.round(track.scrollLeft / track.clientWidth);
-          scrollToSlide(nearest);
-        }
-      }, 140);
+      wheelLockUntilRef.current = now + 720;
+      scrollToSlide(target);
     };
 
     track.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      window.clearTimeout(snapTimer);
-      track.removeEventListener('wheel', onWheel);
-    };
+    return () => track.removeEventListener('wheel', onWheel);
   }, [scrollToSlide]);
 
   // Keep current slide aligned on viewport resize
@@ -183,6 +187,7 @@ export function PhilosophySection() {
     if (Math.abs(dx) > Math.min(80, width * 0.12) && targetIdx === startIdx) {
       targetIdx = dx < 0 ? startIdx + 1 : startIdx - 1;
     }
+    targetIdx = Math.max(startIdx - 1, Math.min(startIdx + 1, targetIdx));
     scrollToSlide(targetIdx);
   };
 
@@ -259,7 +264,7 @@ export function PhilosophySection() {
           className="solace-track-strip flex h-full w-full cursor-grab select-none active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#e07b5a]"
         >
           {PILLARS.map((pillar) => (
-            <div key={pillar.index} className="relative h-full w-full shrink-0 snap-start">
+            <div key={pillar.index} className="relative h-full w-full shrink-0 snap-start snap-always">
               <img
                 src={pillar.image.src}
                 srcSet={pillar.image.srcSet}
