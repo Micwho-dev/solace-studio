@@ -322,9 +322,17 @@ function HeroScrubbedPinned({
 
   const { phases } = HERO_SEQUENCE_CONFIG;
 
-  // Top inline logo crossfades cleanly to centered eyebrow once floating LandingHeader slides in
-  const inlineBrandOpacity = useTransform(smoothProgress, [0.02, 0.12], [1, 0]);
-  const centeredEyebrowOpacity = useTransform(smoothProgress, [0.06, 0.16], [0, 1]);
+  // Inline hero brand fades out BEFORE LandingHeader finishes sliding in so they never share the same space
+  const inlineBrandOpacity = useTransform(
+    smoothProgress,
+    [phases.heroBrandFadeOut[0], phases.heroBrandFadeOut[1]],
+    [1, 0]
+  );
+  const centeredEyebrowOpacity = useTransform(
+    smoothProgress,
+    [phases.heroBrandFadeOut[1], phases.heroBrandFadeOut[1] + 0.12],
+    [0, 1]
+  );
 
   // Phase 0: Bottom scroll cue fades away once user starts scrolling
   const cueOpacity = useTransform(smoothProgress, [phases.scrollCueOut[0], phases.scrollCueOut[1]], [1, 0]);
@@ -342,41 +350,33 @@ function HeroScrubbedPinned({
     [isMobileViewport ? '12svh' : '15svh', '0svh']
   );
 
-  // Phase 2: "own" sits at generous word width (1.74em) and slides upward out of a clipped mask before 3D enters
-  const slotWidth = useTransform(
-    smoothProgress,
-    [phases.wordSwap[0], phases.wordSwap[1]],
-    ['1.74em', '2.55em']
-  );
+  // Phase 2: Simultaneous Crossfade inside reserved slot (zero layout jump, zero empty gap)
+  // "own": opacity 1 -> 0 and blur 0 -> 6px across crossfadeStart -> ownFadeEnd
   const ownOpacity = useTransform(
     smoothProgress,
-    [phases.wordSwap[0], phases.wordFadeEnd],
-    [1, 0]
+    [phases.crossfadeStart, phases.modelFullOpacityAt, phases.ownFadeEnd],
+    [1, 0.45, 0]
   );
-  const ownY = useTransform(
+  const ownFilter = useTransform(
     smoothProgress,
-    [phases.wordSwap[0], phases.wordFadeEnd],
-    ['0%', '-115%']
+    [phases.crossfadeStart, phases.ownFadeEnd],
+    ['blur(0px)', 'blur(6px)']
   );
 
-  // Phase 3: 3D model rises from below into the opened center slot strictly after "own" exits
+  // Kettlebell: enters at exact same crossfadeStart, reaches full opacity (1.0 >= 0.8) BEFORE "own" finishes fading out,
+  // and completes scale 0.6 -> 1.0 cleanly at modelLanded label
   const modelOpacity = useTransform(
     smoothProgress,
-    [phases.modelGrow[0], phases.modelGrow[0] + 0.12],
+    [phases.crossfadeStart, phases.modelFullOpacityAt],
     [0, 1]
   );
   const modelWrapScale = useTransform(
     smoothProgress,
-    [phases.modelGrow[0], phases.modelGrow[1]],
-    [0.62, 1]
-  );
-  const modelRiseY = useTransform(
-    smoothProgress,
-    [phases.modelGrow[0], phases.modelGrow[1] - 0.06],
-    [22, 0]
+    [phases.crossfadeStart, phases.modelLanded],
+    [0.6, 1]
   );
 
-  // Phase 4: Centered paragraph fades up once model settles
+  // Phase 3: Paragraph fades up ONLY AFTER modelLanded label
   const paraOpacity = useTransform(
     smoothProgress,
     [phases.paragraphIn[0], phases.paragraphIn[1]],
@@ -490,21 +490,21 @@ function HeroScrubbedPinned({
     <section aria-label="SOLACE Movement Studio introduction">
       <div ref={pinRef} className="solace-hero-pin" style={pinCssVars}>
         <div
-          className="solace-hero-stage editorial-grain relative flex flex-col items-center justify-between border-b px-5 pt-20 pb-5 sm:px-8 sm:pt-24 sm:pb-6"
+          className="solace-hero-stage editorial-grain relative flex flex-col items-center justify-between border-b px-5 pt-[86px] pb-5 sm:px-8 sm:pt-[94px] sm:pb-6"
           style={{ borderColor: 'var(--hairline)' }}
         >
-          {/* Ambient radial terracotta spotlight behind hero centerpiece */}
+          {/* Ambient radial terracotta spotlight behind hero centerpiece (z-[1], non-interactive) */}
           <div
             aria-hidden="true"
-            className="hero-blob-drift pointer-events-none absolute top-1/2 left-1/2 h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-55 blur-3xl sm:h-[560px] sm:w-[560px]"
+            className="hero-blob-drift pointer-events-none absolute top-1/2 left-1/2 z-[1] h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-55 blur-3xl sm:h-[560px] sm:w-[560px]"
             style={{
               background:
                 'radial-gradient(circle, rgba(224, 123, 90, 0.2) 0%, transparent 68%)',
             }}
           />
 
-          {/* Top bar: State 1 shows Logo + Eyebrow centered; crossfades to centered Eyebrow once header glides in */}
-          <div className="relative z-10 flex h-8 w-full items-center justify-center">
+          {/* Top bar sits below the 71px navbar clearance so header never collides with eyebrow/logo */}
+          <div className="pointer-events-none relative z-[5] flex h-8 w-full items-center justify-center">
             <motion.div
               style={{ opacity: inlineBrandOpacity }}
               className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5"
@@ -533,10 +533,10 @@ function HeroScrubbedPinned({
 
           {/* Center Pinned Sequence Container */}
           <div className="relative z-10 mx-auto my-auto flex w-full max-w-[1120px] flex-col items-center text-center">
-            {/* State 1 -> State 2 Animated Headline */}
+            {/* State 1 -> State 2 Animated Headline + Topmost 3D Kettlebell Layer (z-30) */}
             <motion.div
               style={{ scale: headlineScale, y: headlineY }}
-              className="origin-center will-change-transform"
+              className="relative z-30 origin-center will-change-transform"
             >
               <h1
                 className="solace-hero-headline font-editorial font-normal"
@@ -546,37 +546,33 @@ function HeroScrubbedPinned({
                 <span className="mt-4 inline-flex items-baseline justify-center gap-[0.22em] whitespace-nowrap sm:mt-5">
                   <span>your</span>
 
-                  {/* Natural-width slot that opens smoothly and swaps "own" vertically for the 3D kettlebell */}
-                  <motion.span
-                    style={{ width: slotWidth }}
-                    className="relative inline-flex h-[1em] items-center justify-center align-baseline"
+                  {/* Pre-reserved slot width (no horizontal jump; zero overflow clipping on 3D canvas) */}
+                  <span
+                    className="relative inline-flex h-[1em] w-[2.3em] items-center justify-center align-baseline"
                   >
                     {/* Accessible / SEO word always intact inside h1 */}
                     <span className="sr-only">own</span>
 
-                    {/* Clipped vertical curtain so "own" glides upward cleanly without colliding */}
-                    <span className="inline-flex h-[1.15em] w-full items-center justify-center overflow-hidden">
-                      <motion.span
-                        aria-hidden="true"
-                        style={{
-                          opacity: ownOpacity,
-                          y: ownY,
-                        }}
-                        className="inline-block select-none will-change-[opacity,transform]"
-                      >
-                        own
-                      </motion.span>
-                    </span>
+                    {/* Crossfading "own": opacity 1->0 & blur 0->6px in exact same center slot */}
+                    <motion.span
+                      aria-hidden="true"
+                      style={{
+                        opacity: ownOpacity,
+                        filter: ownFilter,
+                      }}
+                      className="relative z-10 inline-block select-none will-change-[opacity,filter]"
+                    >
+                      own
+                    </motion.span>
 
-                    {/* Rising + overhanging 3D Model replacing "own" */}
+                    {/* Topmost overhanging 3D Kettlebell (z-40 above headline text, paragraph, CTAs & overlays) */}
                     <motion.span
                       aria-hidden="true"
                       style={{
                         opacity: modelOpacity,
                         scale: modelWrapScale,
-                        y: modelRiseY,
                       }}
-                      className="pointer-events-none absolute top-1/2 left-1/2 z-20 h-[2.05em] w-[2.05em] -translate-x-1/2 -translate-y-[32%] will-change-[opacity,transform]"
+                      className="pointer-events-none absolute top-1/2 left-1/2 z-40 h-[2.05em] w-[2.05em] -translate-x-1/2 -translate-y-[32%] will-change-[opacity,transform]"
                     >
                       <HeroKettlebell3D
                         progress={smoothProgress}
@@ -584,14 +580,14 @@ function HeroScrubbedPinned({
                         className="h-full w-full"
                       />
                     </motion.span>
-                  </motion.span>
+                  </span>
 
                   <span>pace.</span>
                 </span>
               </h1>
             </motion.div>
 
-            {/* State 2 Revealed Paragraph (hidden & non-interactive at scroll=0) */}
+            {/* State 2 Revealed Paragraph (strictly z-10 below kettlebell z-40, enters after modelLanded) */}
             <motion.p
               aria-hidden={!ctasRevealed}
               style={{
@@ -600,7 +596,7 @@ function HeroScrubbedPinned({
                 color: 'var(--muted)',
                 pointerEvents: ctasRevealed ? 'auto' : 'none',
               }}
-              className="mt-[clamp(2.5rem,6.2vw,5.4rem)] max-w-[58ch] text-sm leading-relaxed sm:text-base lg:text-lg"
+              className="relative z-10 mt-[clamp(2.8rem,6.5vw,5.6rem)] max-w-[58ch] text-sm leading-relaxed sm:text-base lg:text-lg"
             >
               Quiet rooms, small class sizes, and disciplined coaching across
               Muscle Building, Yoga, Calisthenics, Pilates, and Mobility — built

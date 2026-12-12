@@ -299,30 +299,29 @@ export function HeroKettlebell3D({
 
     function renderSingleFrame(nowMs: number) {
       const rawP = reducedMotion ? 1 : progressRef.current.get();
-      const [mStart, mEnd] = HERO_SEQUENCE_CONFIG.phases.modelGrow;
-      const enterT = reducedMotion ? 1 : smoothStep(mStart, mEnd, rawP);
+      const { crossfadeStart, modelLanded } = HERO_SEQUENCE_CONFIG.phases;
+      const enterT = reducedMotion ? 1 : smoothStep(crossfadeStart, modelLanded, rawP);
 
-      // Scale 0.62 -> 1.04 as it replaces "own" and overhangs downward slightly
-      const scaleVal = 0.62 + enterT * 0.42;
-      rootPivot.scale.setScalar(scaleVal);
+      // Keep internal mesh at uniform 1.0 scale (outer slot handles 0.6 -> 1.0 so no double-shrinking occurs)
+      rootPivot.scale.setScalar(1);
 
       // Scroll-driven settle rotation + idle State 2 rotation & float
       const elapsedSec = (nowMs - startTime) * 0.001;
-      const idleBlend = reducedMotion ? 0 : smoothStep(mEnd - 0.1, mEnd + 0.12, rawP);
+      const idleBlend = reducedMotion ? 0 : smoothStep(modelLanded - 0.06, modelLanded + 0.14, rawP);
 
       currentMouseX += (targetMouseX - currentMouseX) * 0.08;
       currentMouseY += (targetMouseY - currentMouseY) * 0.08;
 
-      const baseYaw = -0.55 + enterT * 0.68;
+      const baseYaw = -0.45 + enterT * 0.58;
       const idleYaw = idleBlend * elapsedSec * HERO_MODEL_CONFIG.idleRotateSpeed;
       const floatY =
         idleBlend * Math.sin(elapsedSec * 1.45) * HERO_MODEL_CONFIG.idleFloatAmplitude;
 
-      rootPivot.position.y = -0.05 + floatY;
+      rootPivot.position.y = -0.04 + floatY;
       rootPivot.rotation.y =
         baseYaw + idleYaw + currentMouseX * HERO_MODEL_CONFIG.mouseTiltRadians;
       rootPivot.rotation.x =
-        0.22 - enterT * 0.14 + currentMouseY * (HERO_MODEL_CONFIG.mouseTiltRadians * 0.6);
+        0.2 - enterT * 0.12 + currentMouseY * (HERO_MODEL_CONFIG.mouseTiltRadians * 0.6);
 
       renderer.render(scene, camera);
     }

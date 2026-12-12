@@ -30,14 +30,20 @@ export const HERO_SEQUENCE_CONFIG = {
 
   /** Normalized [start, end] scroll intervals (0 -> 1 across the pinned distance) */
   phases: {
-    scrollCueOut: [0.0, 0.12] as const,
-    headlineShrink: [0.0, 0.38] as const,
-    wordSwap: [0.06, 0.34] as const,
-    wordFadeEnd: 0.18,
-    modelGrow: [0.20, 0.56] as const,
-    paragraphIn: [0.46, 0.72] as const,
-    ctasIn: [0.58, 0.84] as const,
-    secondaryIn: [0.72, 0.96] as const,
+    scrollCueOut: [0.0, 0.1] as const,
+    /** Hero inline logo fades out before LandingHeader slides in (~40px) */
+    heroBrandFadeOut: [0.0, 0.035] as const,
+    headlineShrink: [0.0, 0.4] as const,
+    /** Word "own" + 3D kettlebell crossfade simultaneously in the same reserved slot */
+    crossfadeStart: 0.06,
+    modelFullOpacityAt: 0.24,
+    ownFadeEnd: 0.34,
+    /** Named label when 3D kettlebell reaches scale = 1.0 and settles */
+    modelLanded: 0.42,
+    /** Paragraph begins ONLY after modelLanded */
+    paragraphIn: [0.46, 0.7] as const,
+    ctasIn: [0.64, 0.86] as const,
+    secondaryIn: [0.8, 0.96] as const,
   },
 } as const;
 
