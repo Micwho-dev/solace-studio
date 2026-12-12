@@ -145,8 +145,37 @@ export function PhilosophySection() {
           }}
         />
 
-        {/* Overlay container aligned to page editorial grid */}
-        <div className="relative z-10 mx-auto flex h-full max-w-[1280px] flex-col justify-end gap-5 px-5 pb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:px-8 sm:pb-12 lg:pb-14">
+        {/* Side-edge (<) and (>) buttons centered vertically on left and right */}
+        <button
+          type="button"
+          onClick={handlePrev}
+          aria-label="Previous philosophy image"
+          className="absolute top-[40%] left-3 z-20 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e07b5a] sm:top-1/2 sm:left-6 sm:h-12 sm:w-12 lg:left-10"
+          style={{
+            backgroundColor: 'rgba(20, 19, 17, 0.72)',
+            borderColor: 'rgba(242, 238, 231, 0.24)',
+            color: '#f2eee7',
+          }}
+        >
+          <ChevronLeft size={22} strokeWidth={1.7} />
+        </button>
+
+        <button
+          type="button"
+          onClick={handleNext}
+          aria-label="Next philosophy image"
+          className="absolute top-[40%] right-3 z-20 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e07b5a] sm:top-1/2 sm:right-6 sm:h-12 sm:w-12 lg:right-10"
+          style={{
+            backgroundColor: 'rgba(20, 19, 17, 0.72)',
+            borderColor: 'rgba(242, 238, 231, 0.24)',
+            color: '#f2eee7',
+          }}
+        >
+          <ChevronRight size={22} strokeWidth={1.7} />
+        </button>
+
+        {/* Overlay text aligned to page editorial grid */}
+        <div className="relative z-10 mx-auto flex h-full max-w-[1280px] items-end px-5 pb-8 sm:px-8 sm:pb-12 lg:pb-14">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activePillar.index}
@@ -181,36 +210,6 @@ export function PhilosophySection() {
               </p>
             </motion.div>
           </AnimatePresence>
-
-          {/* (<) and (>) buttons for viewing other images */}
-          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Previous philosophy image"
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e07b5a] sm:h-12 sm:w-12"
-              style={{
-                backgroundColor: 'rgba(20, 19, 17, 0.72)',
-                borderColor: 'rgba(242, 238, 231, 0.24)',
-                color: '#f2eee7',
-              }}
-            >
-              <ChevronLeft size={20} strokeWidth={1.7} />
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next philosophy image"
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e07b5a] sm:h-12 sm:w-12"
-              style={{
-                backgroundColor: 'rgba(20, 19, 17, 0.72)',
-                borderColor: 'rgba(242, 238, 231, 0.24)',
-                color: '#f2eee7',
-              }}
-            >
-              <ChevronRight size={20} strokeWidth={1.7} />
-            </button>
-          </div>
         </div>
       </div>
     </section>
