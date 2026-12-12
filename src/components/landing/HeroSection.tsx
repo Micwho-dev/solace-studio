@@ -160,31 +160,23 @@ function HeroStaticReduced({
         </div>
 
         {/* Centered State 2 Column */}
-        <div className="relative mx-auto my-auto flex w-full max-w-[1100px] flex-col items-center py-8 text-center">
+        <div className="relative mx-auto my-auto flex w-full max-w-[1100px] flex-col items-center py-6 text-center">
           <h1
-            className="solace-hero-headline font-editorial font-normal"
+            className="solace-hero-headline font-editorial font-normal flex flex-col items-center"
             aria-label="Move at your own pace."
           >
             <span className="block">Move at</span>
-            <span className="mt-4 inline-flex items-baseline justify-center gap-[0.18em] whitespace-nowrap sm:mt-5">
-              <span>your</span>
-              <span
-                className="relative inline-flex items-center justify-center align-baseline"
-                style={{ width: '2.55em', height: '1em' }}
-              >
-                <span className="sr-only">own</span>
-                <HeroKettlebell3D
-                  progress={staticProgress}
-                  reducedMotion
-                  className="pointer-events-none absolute top-1/2 left-1/2 h-[2.05em] w-[2.05em] -translate-x-1/2 -translate-y-[32%]"
-                />
-              </span>
-              <span>pace.</span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none my-1.5 flex h-[84px] w-[84px] items-center justify-center sm:my-2 sm:h-[104px] sm:w-[104px] lg:h-[116px] lg:w-[116px]"
+            >
+              <HeroKettlebell3D progress={staticProgress} reducedMotion className="h-full w-full" />
             </span>
+            <span className="block">your own pace.</span>
           </h1>
 
           <p
-            className="mt-[clamp(2.5rem,6.2vw,5.4rem)] max-w-[58ch] text-sm leading-relaxed sm:text-base lg:text-lg"
+            className="mt-5 max-w-[58ch] text-sm leading-relaxed sm:mt-6 sm:text-base lg:text-lg"
             style={{ color: 'var(--muted)' }}
           >
             Quiet rooms, small class sizes, and disciplined coaching across
@@ -338,42 +330,40 @@ function HeroScrubbedPinned({
   const cueOpacity = useTransform(smoothProgress, [phases.scrollCueOut[0], phases.scrollCueOut[1]], [1, 0]);
   const cueY = useTransform(smoothProgress, [phases.scrollCueOut[0], phases.scrollCueOut[1]], [0, 10]);
 
-  // Phase 1: Headline scales down and drifts upward from viewport center
+  // Phase 1: Headline scales down and drifts upward from optical viewport center
   const headlineScale = useTransform(
     smoothProgress,
     [phases.headlineShrink[0], phases.headlineShrink[1]],
-    [isMobileViewport ? 1.24 : 1.38, 1]
+    [isMobileViewport ? 1.2 : 1.32, 1]
   );
   const headlineY = useTransform(
     smoothProgress,
     [phases.headlineShrink[0], phases.headlineShrink[1]],
-    [isMobileViewport ? '12svh' : '15svh', '0svh']
+    [isMobileViewport ? '11svh' : '14svh', '0svh']
   );
 
-  // Phase 2: Simultaneous Crossfade inside reserved slot (zero layout jump, zero empty gap)
-  // "own": opacity 1 -> 0 and blur 0 -> 6px across crossfadeStart -> ownFadeEnd
-  const ownOpacity = useTransform(
+  // "Move at" and "your own pace." sit naturally close at State 1, then part cleanly to open space for the kettlebell
+  const moveAtY = useTransform(
     smoothProgress,
-    [phases.crossfadeStart, phases.modelFullOpacityAt, phases.ownFadeEnd],
-    [1, 0.45, 0]
+    [phases.linesPart[0], phases.linesPart[1]],
+    [isMobileViewport ? 40 : 54, 0]
   );
-  const ownFilter = useTransform(
+  const yourOwnPaceY = useTransform(
     smoothProgress,
-    [phases.crossfadeStart, phases.ownFadeEnd],
-    ['blur(0px)', 'blur(6px)']
+    [phases.linesPart[0], phases.linesPart[1]],
+    [isMobileViewport ? -40 : -54, 0]
   );
 
-  // Kettlebell: enters at exact same crossfadeStart, reaches full opacity (1.0 >= 0.8) BEFORE "own" finishes fading out,
-  // and completes scale 0.6 -> 1.0 cleanly at modelLanded label
+  // Phase 2: 3D Kettlebell scales in centered between "Move at" and "your own pace."
   const modelOpacity = useTransform(
     smoothProgress,
-    [phases.crossfadeStart, phases.modelFullOpacityAt],
+    [phases.modelEnterStart, phases.modelFullOpacityAt],
     [0, 1]
   );
   const modelWrapScale = useTransform(
     smoothProgress,
-    [phases.crossfadeStart, phases.modelLanded],
-    [0.6, 1]
+    [phases.modelEnterStart, phases.modelLanded],
+    [0.55, 1]
   );
 
   // Phase 3: Paragraph fades up ONLY AFTER modelLanded label
@@ -533,61 +523,42 @@ function HeroScrubbedPinned({
 
           {/* Center Pinned Sequence Container */}
           <div className="relative z-10 mx-auto my-auto flex w-full max-w-[1120px] flex-col items-center text-center">
-            {/* State 1 -> State 2 Animated Headline + Topmost 3D Kettlebell Layer (z-30) */}
+            {/* State 1 -> State 2 Headline with 3D Kettlebell centered between "Move at" and "your own pace." */}
             <motion.div
               style={{ scale: headlineScale, y: headlineY }}
               className="relative z-30 origin-center will-change-transform"
             >
               <h1
-                className="solace-hero-headline font-editorial font-normal"
+                className="solace-hero-headline font-editorial font-normal flex flex-col items-center"
                 aria-label="Move at your own pace."
               >
-                <span className="block">Move at</span>
-                <span className="mt-4 inline-flex items-baseline justify-center gap-[0.22em] whitespace-nowrap sm:mt-5">
-                  <span>your</span>
+                <motion.span style={{ y: moveAtY }} className="block will-change-transform">
+                  Move at
+                </motion.span>
 
-                  {/* Pre-reserved slot width (no horizontal jump; zero overflow clipping on 3D canvas) */}
-                  <span
-                    className="relative inline-flex h-[1em] w-[2.3em] items-center justify-center align-baseline"
-                  >
-                    {/* Accessible / SEO word always intact inside h1 */}
-                    <span className="sr-only">own</span>
+                {/* Dedicated middle slot between "Move at" and "your own pace." ("own" stays 100% visible below) */}
+                <motion.span
+                  aria-hidden="true"
+                  style={{
+                    opacity: modelOpacity,
+                    scale: modelWrapScale,
+                  }}
+                  className="pointer-events-none relative z-40 my-1.5 flex h-[84px] w-[84px] items-center justify-center will-change-[opacity,transform] sm:my-2 sm:h-[104px] sm:w-[104px] lg:h-[116px] lg:w-[116px]"
+                >
+                  <HeroKettlebell3D
+                    progress={smoothProgress}
+                    reducedMotion={false}
+                    className="h-full w-full"
+                  />
+                </motion.span>
 
-                    {/* Crossfading "own": opacity 1->0 & blur 0->6px in exact same center slot */}
-                    <motion.span
-                      aria-hidden="true"
-                      style={{
-                        opacity: ownOpacity,
-                        filter: ownFilter,
-                      }}
-                      className="relative z-10 inline-block select-none will-change-[opacity,filter]"
-                    >
-                      own
-                    </motion.span>
-
-                    {/* Topmost overhanging 3D Kettlebell (z-40 above headline text, paragraph, CTAs & overlays) */}
-                    <motion.span
-                      aria-hidden="true"
-                      style={{
-                        opacity: modelOpacity,
-                        scale: modelWrapScale,
-                      }}
-                      className="pointer-events-none absolute top-1/2 left-1/2 z-40 h-[2.05em] w-[2.05em] -translate-x-1/2 -translate-y-[32%] will-change-[opacity,transform]"
-                    >
-                      <HeroKettlebell3D
-                        progress={smoothProgress}
-                        reducedMotion={false}
-                        className="h-full w-full"
-                      />
-                    </motion.span>
-                  </span>
-
-                  <span>pace.</span>
-                </span>
+                <motion.span style={{ y: yourOwnPaceY }} className="block will-change-transform">
+                  your own pace.
+                </motion.span>
               </h1>
             </motion.div>
 
-            {/* State 2 Revealed Paragraph (strictly z-10 below kettlebell z-40, enters after modelLanded) */}
+            {/* State 2 Revealed Paragraph (strictly z-10, enters after modelLanded) */}
             <motion.p
               aria-hidden={!ctasRevealed}
               style={{
@@ -596,7 +567,7 @@ function HeroScrubbedPinned({
                 color: 'var(--muted)',
                 pointerEvents: ctasRevealed ? 'auto' : 'none',
               }}
-              className="relative z-10 mt-[clamp(2.8rem,6.5vw,5.6rem)] max-w-[58ch] text-sm leading-relaxed sm:text-base lg:text-lg"
+              className="relative z-10 mt-5 max-w-[58ch] text-sm leading-relaxed sm:mt-6 sm:text-base lg:text-lg"
             >
               Quiet rooms, small class sizes, and disciplined coaching across
               Muscle Building, Yoga, Calisthenics, Pilates, and Mobility — built

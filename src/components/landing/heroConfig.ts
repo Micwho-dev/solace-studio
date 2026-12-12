@@ -34,10 +34,11 @@ export const HERO_SEQUENCE_CONFIG = {
     /** Hero inline logo fades out before LandingHeader slides in (~40px) */
     heroBrandFadeOut: [0.0, 0.035] as const,
     headlineShrink: [0.0, 0.4] as const,
-    /** Word "own" + 3D kettlebell crossfade simultaneously in the same reserved slot */
-    crossfadeStart: 0.06,
-    modelFullOpacityAt: 0.24,
-    ownFadeEnd: 0.34,
+    /** "Move at" and "your own pace." glide apart before the kettlebell fills the middle gap */
+    linesPart: [0.0, 0.34] as const,
+    /** 3D kettlebell fades and scales in centered between "Move at" and "your own pace." */
+    modelEnterStart: 0.08,
+    modelFullOpacityAt: 0.26,
     /** Named label when 3D kettlebell reaches scale = 1.0 and settles */
     modelLanded: 0.42,
     /** Paragraph begins ONLY after modelLanded */

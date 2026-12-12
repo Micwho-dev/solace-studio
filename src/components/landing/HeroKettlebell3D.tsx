@@ -299,8 +299,8 @@ export function HeroKettlebell3D({
 
     function renderSingleFrame(nowMs: number) {
       const rawP = reducedMotion ? 1 : progressRef.current.get();
-      const { crossfadeStart, modelLanded } = HERO_SEQUENCE_CONFIG.phases;
-      const enterT = reducedMotion ? 1 : smoothStep(crossfadeStart, modelLanded, rawP);
+      const { modelEnterStart, modelLanded } = HERO_SEQUENCE_CONFIG.phases;
+      const enterT = reducedMotion ? 1 : smoothStep(modelEnterStart, modelLanded, rawP);
 
       // Keep internal mesh at uniform 1.0 scale (outer slot handles 0.6 -> 1.0 so no double-shrinking occurs)
       rootPivot.scale.setScalar(1);
