@@ -1,5 +1,12 @@
-import { useState, type KeyboardEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
+import { useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { STUDIO_IMAGES, images, type StudioImage } from '../../lib/images';
 
@@ -33,16 +40,33 @@ const PILLARS: PhilosophyPillar[] = [
 
 export function PhilosophySection() {
   const reduced = useReducedMotion();
+  const trackRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef({ active: false, startX: 0, startScrollLeft: 0 });
   const [activePos, setActivePos] = useState<number>(0);
 
   const activePillar = PILLARS[activePos];
 
+  const scrollToSlide = useCallback(
+    (index: number, instant = false) => {
+      const track = trackRef.current;
+      if (!track) return;
+      const clamped = Math.max(0, Math.min(index, PILLARS.length - 1));
+      const useInstant = instant || Boolean(reduced);
+      track.scrollTo({
+        left: clamped * track.clientWidth,
+        behavior: useInstant ? 'auto' : 'smooth',
+      });
+      setActivePos(clamped);
+    },
+    [reduced]
+  );
+
   const handlePrev = () => {
-    setActivePos((prev) => (prev - 1 + PILLARS.length) % PILLARS.length);
+    scrollToSlide((activePos - 1 + PILLARS.length) % PILLARS.length);
   };
 
   const handleNext = () => {
-    setActivePos((prev) => (prev + 1) % PILLARS.length);
+    scrollToSlide((activePos + 1) % PILLARS.length);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLElement>) => {
@@ -53,6 +77,113 @@ export function PhilosophySection() {
       e.preventDefault();
       handlePrev();
     }
+  };
+
+  // Keep dot & counter indicator synced while swiping, dragging, or wheel-scrolling
+  const handleTrackScroll = () => {
+    const track = trackRef.current;
+    if (!track || track.clientWidth <= 0) return;
+    const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
+    const clamped = Math.max(0, Math.min(nextIdx, PILLARS.length - 1));
+    setActivePos((prev) => (prev === clamped ? prev : clamped));
+  };
+
+  // Convert vertical mouse wheel into horizontal scroll inside bounds, letting page scroll pass through at edges
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    let snapTimer = 0;
+
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.deltaY === 0) return;
+
+      const maxScroll = track.scrollWidth - track.clientWidth;
+      if (maxScroll <= 1) return;
+
+      const scrollingRight = e.deltaY > 0;
+      const canScroll = scrollingRight
+        ? track.scrollLeft < maxScroll - 2
+        : track.scrollLeft > 2;
+
+      if (!canScroll) return;
+
+      e.preventDefault();
+      track.style.scrollSnapType = 'none';
+      track.style.scrollBehavior = 'auto';
+      track.scrollLeft = Math.max(0, Math.min(track.scrollLeft + e.deltaY, maxScroll));
+
+      window.clearTimeout(snapTimer);
+      snapTimer = window.setTimeout(() => {
+        track.style.scrollSnapType = '';
+        track.style.scrollBehavior = '';
+        if (track.clientWidth > 0) {
+          const nearest = Math.round(track.scrollLeft / track.clientWidth);
+          scrollToSlide(nearest);
+        }
+      }, 140);
+    };
+
+    track.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      window.clearTimeout(snapTimer);
+      track.removeEventListener('wheel', onWheel);
+    };
+  }, [scrollToSlide]);
+
+  // Keep current slide aligned on viewport resize
+  useEffect(() => {
+    const onResize = () => {
+      const track = trackRef.current;
+      if (!track || track.clientWidth <= 0) return;
+      track.scrollTo({ left: activePos * track.clientWidth, behavior: 'auto' });
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, [activePos]);
+
+  // Desktop mouse click-and-drag support (native touch swipe stays untouched)
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const track = trackRef.current;
+    if (!track) return;
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: track.scrollLeft,
+    };
+    track.style.scrollSnapType = 'none';
+    track.style.scrollBehavior = 'auto';
+    track.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.active) return;
+    const track = trackRef.current;
+    if (!track) return;
+    const dx = e.clientX - dragStateRef.current.startX;
+    track.scrollLeft = dragStateRef.current.startScrollLeft - dx;
+  };
+
+  const finishPointerDrag = (e: PointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.active) return;
+    dragStateRef.current.active = false;
+    const track = trackRef.current;
+    if (!track) return;
+    if (track.hasPointerCapture(e.pointerId)) {
+      track.releasePointerCapture(e.pointerId);
+    }
+    track.style.scrollSnapType = '';
+    track.style.scrollBehavior = '';
+
+    const width = Math.max(track.clientWidth, 1);
+    const dx = e.clientX - dragStateRef.current.startX;
+    const startIdx = Math.round(dragStateRef.current.startScrollLeft / width);
+    let targetIdx = Math.round(track.scrollLeft / width);
+    if (Math.abs(dx) > Math.min(80, width * 0.12) && targetIdx === startIdx) {
+      targetIdx = dx < 0 ? startIdx + 1 : startIdx - 1;
+    }
+    scrollToSlide(targetIdx);
   };
 
   return (
@@ -90,7 +221,7 @@ export function PhilosophySection() {
                   type="button"
                   aria-label={`View ${pillar.index} ${pillar.title}`}
                   aria-current={active ? 'true' : undefined}
-                  onClick={() => setActivePos(idx)}
+                  onClick={() => scrollToSlide(idx)}
                   className={`h-2 cursor-pointer rounded-full transition-all duration-300 ${
                     active
                       ? 'w-7 bg-[#e07b5a]'
@@ -109,41 +240,78 @@ export function PhilosophySection() {
         </div>
       </div>
 
-      {/* Full-screen edge-to-edge showcase with (<) and (>) arrow controls */}
+      {/* Scrollable full-screen edge-to-edge showcase + blended open (<) and (>) arrows */}
       <div
         className="relative h-[68svh] min-h-[440px] max-h-[780px] w-full overflow-hidden sm:h-[76svh] sm:min-h-[520px]"
         style={{ backgroundColor: '#141311' }}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={activePillar.index}
-            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.02 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? 0.15 : 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0"
-          >
-            <img
-              src={activePillar.image.src}
-              srcSet={activePillar.image.srcSet}
-              sizes="100vw"
-              alt={activePillar.image.alt}
-              loading="eager"
-              decoding="async"
-              className="solace-photo-grade pointer-events-none h-full w-full object-cover object-center"
-            />
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Subtle editorial scrim so overlay copy and (<) (>) buttons stay readable over any photo */}
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(16, 15, 13, 0.16) 0%, rgba(16, 15, 13, 0.24) 45%, rgba(16, 15, 13, 0.88) 100%)',
-          }}
-        />
+          ref={trackRef}
+          onScroll={handleTrackScroll}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishPointerDrag}
+          onPointerCancel={finishPointerDrag}
+          tabIndex={0}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="SOLACE training philosophy slides"
+          className="solace-track-strip flex h-full w-full cursor-grab select-none active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#e07b5a]"
+        >
+          {PILLARS.map((pillar) => (
+            <div key={pillar.index} className="relative h-full w-full shrink-0 snap-start">
+              <img
+                src={pillar.image.src}
+                srcSet={pillar.image.srcSet}
+                sizes="100vw"
+                alt={pillar.image.alt}
+                loading="eager"
+                decoding="async"
+                draggable={false}
+                className="solace-photo-grade pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+              />
+
+              {/* Subtle editorial scrim so overlay copy & arrows remain legible */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(16, 15, 13, 0.16) 0%, rgba(16, 15, 13, 0.24) 45%, rgba(16, 15, 13, 0.88) 100%)',
+                }}
+              />
+
+              {/* Slide copy aligned to page editorial grid */}
+              <div className="pointer-events-none relative z-10 mx-auto flex h-full max-w-[1280px] items-end px-5 pb-8 sm:px-8 sm:pb-12 lg:pb-14">
+                <div className="max-w-[54ch]">
+                  <span
+                    className="tabular-nums block text-xs font-semibold tracking-[0.22em]"
+                    style={{ color: '#e07b5a' }}
+                  >
+                    {pillar.index}
+                  </span>
+                  <h3
+                    className="font-editorial mt-2 text-3xl font-normal tracking-tight sm:text-4xl lg:text-5xl"
+                    style={{ color: '#f2eee7' }}
+                  >
+                    {pillar.title}
+                  </h3>
+                  <div
+                    aria-hidden="true"
+                    className="mt-3 h-[2px] w-14 rounded-full"
+                    style={{ backgroundColor: '#e07b5a' }}
+                  />
+                  <p
+                    className="mt-3 text-sm leading-relaxed sm:mt-4 sm:text-base lg:text-lg"
+                    style={{ color: 'rgba(242, 238, 231, 0.86)' }}
+                  >
+                    {pillar.body}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
 
         {/* Large open (<) and (>) chevron arrows blended with SOLACE ivory/terracotta palette */}
         <button
@@ -169,44 +337,6 @@ export function PhilosophySection() {
             strokeWidth={1.35}
           />
         </button>
-
-        {/* Overlay text aligned to page editorial grid */}
-        <div className="relative z-10 mx-auto flex h-full max-w-[1280px] items-end px-5 pb-8 sm:px-8 sm:pb-12 lg:pb-14">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={activePillar.index}
-              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-              transition={{ duration: reduced ? 0.15 : 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-[54ch]"
-            >
-              <span
-                className="tabular-nums block text-xs font-semibold tracking-[0.22em]"
-                style={{ color: '#e07b5a' }}
-              >
-                {activePillar.index}
-              </span>
-              <h3
-                className="font-editorial mt-2 text-3xl font-normal tracking-tight sm:text-4xl lg:text-5xl"
-                style={{ color: '#f2eee7' }}
-              >
-                {activePillar.title}
-              </h3>
-              <div
-                aria-hidden="true"
-                className="mt-3 h-[2px] w-14 rounded-full"
-                style={{ backgroundColor: '#e07b5a' }}
-              />
-              <p
-                className="mt-3 text-sm leading-relaxed sm:mt-4 sm:text-base lg:text-lg"
-                style={{ color: 'rgba(242, 238, 231, 0.86)' }}
-              >
-                {activePillar.body}
-              </p>
-            </motion.div>
-          </AnimatePresence>
-        </div>
       </div>
     </section>
   );
