@@ -213,8 +213,8 @@
 }
 
 .solace-hero-headline {
-  font-size: clamp(2.25rem, 6.2vw, 5.4rem);
-  line-height: 1.04;
+  font-size: clamp(2.55rem, 7.2vw, 6.2rem);
+  line-height: 1.02;
 }
 
 /* Programs & Exercise Tracks cards: layered defaults + explicit hover/focus/selected rules */

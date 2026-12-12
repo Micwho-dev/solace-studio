@@ -42,9 +42,8 @@ export const HERO_SEQUENCE_CONFIG = {
     /** Named label when 3D kettlebell reaches scale = 1.0 and settles */
     modelLanded: 0.42,
     /** Paragraph begins ONLY after modelLanded */
-    paragraphIn: [0.46, 0.7] as const,
-    ctasIn: [0.64, 0.86] as const,
-    secondaryIn: [0.8, 0.96] as const,
+    paragraphIn: [0.46, 0.72] as const,
+    ctasIn: [0.66, 0.9] as const,
   },
 } as const;
 

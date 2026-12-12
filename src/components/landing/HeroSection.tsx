@@ -10,18 +10,15 @@ import {
   useTransform,
   type MotionValue,
 } from 'motion/react';
-import { ArrowRight, ChevronDown, Star } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { setRedirectAfterLogin } from '../../lib/bodyTypeMatching';
 import { STUDIO_IMAGES } from '../../lib/images';
-import { TRAINING_TRACKS } from '../../lib/trainingTracks';
 import { EditorialImage } from '../ui/EditorialImage';
 import { BrandLogo } from '../ui/BrandLogo';
 import { CountUpNumber } from '../ui/CountUpNumber';
 import { HeroKettlebell3D } from './HeroKettlebell3D';
 import { HERO_SEQUENCE_CONFIG } from './heroConfig';
-
-const COACH_AVATAR_INITIALS = ['ST', 'EN', 'MV', 'CR', 'LC'];
 
 function HeroStatsAndPhotoSection() {
   return (
@@ -119,12 +116,10 @@ function HeroStaticReduced({
   primaryHref,
   primaryLabel,
   onPrimaryClick,
-  onTrackChipClick,
 }: {
   primaryHref: string;
   primaryLabel: string;
   onPrimaryClick: () => void;
-  onTrackChipClick: (trackId: string) => void;
 }) {
   const staticProgress = useMotionValue(1);
 
@@ -168,7 +163,7 @@ function HeroStaticReduced({
             <span className="block">Move at</span>
             <span
               aria-hidden="true"
-              className="pointer-events-none my-1.5 flex h-[84px] w-[84px] items-center justify-center sm:my-2 sm:h-[104px] sm:w-[104px] lg:h-[116px] lg:w-[116px]"
+              className="pointer-events-none my-2 flex h-[104px] w-[104px] items-center justify-center sm:my-2.5 sm:h-[126px] sm:w-[126px] lg:my-3 lg:h-[144px] lg:w-[144px]"
             >
               <HeroKettlebell3D progress={staticProgress} reducedMotion className="h-full w-full" />
             </span>
@@ -209,64 +204,6 @@ function HeroStaticReduced({
               See the timetable
             </a>
           </div>
-
-          <div className="mt-6 flex flex-col items-center gap-3">
-            <div
-              className="inline-flex flex-wrap items-center justify-center gap-3 rounded-full border px-3.5 py-1.5"
-              style={{
-                backgroundColor: 'var(--surface)',
-                borderColor: 'var(--hairline)',
-              }}
-            >
-              <div className="flex -space-x-2" aria-hidden="true">
-                {COACH_AVATAR_INITIALS.map((init) => (
-                  <span
-                    key={init}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-semibold"
-                    style={{
-                      backgroundColor: 'var(--accent-soft)',
-                      borderColor: 'var(--bg)',
-                      color: 'var(--accent-ink)',
-                    }}
-                  >
-                    {init}
-                  </span>
-                ))}
-              </div>
-              <div className="flex items-center gap-0.5" aria-hidden="true">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star
-                    key={i}
-                    size={11}
-                    fill="#e07b5a"
-                    strokeWidth={0}
-                    style={{ color: '#e07b5a' }}
-                  />
-                ))}
-              </div>
-              <span className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
-                5+ expert coaches
-              </span>
-            </div>
-
-            <div className="flex flex-wrap justify-center gap-2" aria-label="Jump to training track">
-              {TRAINING_TRACKS.map((track) => (
-                <button
-                  key={track.id}
-                  type="button"
-                  onClick={() => onTrackChipClick(track.id)}
-                  className="inline-flex min-h-[36px] items-center rounded-full border px-3 text-xs font-medium transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a]"
-                  style={{
-                    backgroundColor: 'transparent',
-                    borderColor: 'var(--hairline)',
-                    color: 'var(--muted)',
-                  }}
-                >
-                  {track.category}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
         <div aria-hidden="true" className="h-2" />
       </div>
@@ -280,19 +217,16 @@ function HeroScrubbedPinned({
   primaryHref,
   primaryLabel,
   onPrimaryClick,
-  onTrackChipClick,
 }: {
   primaryHref: string;
   primaryLabel: string;
   onPrimaryClick: () => void;
-  onTrackChipClick: (trackId: string) => void;
 }) {
   const pinRef = useRef<HTMLDivElement>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
   const [ctasRevealed, setCtasRevealed] = useState(false);
-  const [secondaryRevealed, setSecondaryRevealed] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
@@ -334,24 +268,24 @@ function HeroScrubbedPinned({
   const headlineScale = useTransform(
     smoothProgress,
     [phases.headlineShrink[0], phases.headlineShrink[1]],
-    [isMobileViewport ? 1.2 : 1.32, 1]
+    [isMobileViewport ? 1.14 : 1.24, 1]
   );
   const headlineY = useTransform(
     smoothProgress,
     [phases.headlineShrink[0], phases.headlineShrink[1]],
-    [isMobileViewport ? '11svh' : '14svh', '0svh']
+    [isMobileViewport ? '9svh' : '11svh', '0svh']
   );
 
   // "Move at" and "your own pace." sit naturally close at State 1, then part cleanly to open space for the kettlebell
   const moveAtY = useTransform(
     smoothProgress,
     [phases.linesPart[0], phases.linesPart[1]],
-    [isMobileViewport ? 40 : 54, 0]
+    [isMobileViewport ? 48 : 68, 0]
   );
   const yourOwnPaceY = useTransform(
     smoothProgress,
     [phases.linesPart[0], phases.linesPart[1]],
-    [isMobileViewport ? -40 : -54, 0]
+    [isMobileViewport ? -48 : -68, 0]
   );
 
   // Phase 2: 3D Kettlebell scales in centered between "Move at" and "your own pace."
@@ -400,24 +334,10 @@ function HeroScrubbedPinned({
     [22, 0]
   );
 
-  // Phase 6: Secondary row (coach avatars/stars pill + track chips) fades in quietly
-  const secondaryOpacity = useTransform(
-    smoothProgress,
-    [phases.secondaryIn[0], phases.secondaryIn[1]],
-    [0, 1]
-  );
-  const secondaryY = useTransform(
-    smoothProgress,
-    [phases.secondaryIn[0], phases.secondaryIn[1]],
-    [16, 0]
-  );
-
   // Keyboard & pointer-events gate: hidden controls are unfocusable until revealed
   useMotionValueEvent(smoothProgress, 'change', (latest) => {
     const nextCtas = latest >= phases.ctasIn[0] + 0.04;
-    const nextSec = latest >= phases.secondaryIn[0] + 0.04;
     setCtasRevealed((prev) => (prev === nextCtas ? prev : nextCtas));
-    setSecondaryRevealed((prev) => (prev === nextSec ? prev : nextSec));
   });
 
   // Gentle optional snap to State 1 (0) or State 2 (1) when user stops mid-scroll
@@ -543,7 +463,7 @@ function HeroScrubbedPinned({
                     opacity: modelOpacity,
                     scale: modelWrapScale,
                   }}
-                  className="pointer-events-none relative z-40 my-1.5 flex h-[84px] w-[84px] items-center justify-center will-change-[opacity,transform] sm:my-2 sm:h-[104px] sm:w-[104px] lg:h-[116px] lg:w-[116px]"
+                  className="pointer-events-none relative z-40 my-2 flex h-[104px] w-[104px] items-center justify-center will-change-[opacity,transform] sm:my-2.5 sm:h-[126px] sm:w-[126px] lg:my-3 lg:h-[144px] lg:w-[144px]"
                 >
                   <HeroKettlebell3D
                     progress={smoothProgress}
@@ -611,74 +531,6 @@ function HeroScrubbedPinned({
                 </a>
               </motion.div>
             </div>
-
-            {/* Quiet Secondary Row: Coach social-proof pill + Track jump chips */}
-            <motion.div
-              aria-hidden={!secondaryRevealed}
-              style={{
-                opacity: secondaryOpacity,
-                y: secondaryY,
-                pointerEvents: secondaryRevealed ? 'auto' : 'none',
-              }}
-              className="mt-5 flex flex-col items-center gap-3 sm:mt-6"
-            >
-              <div
-                className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-full border px-3.5 py-1.5"
-                style={{
-                  backgroundColor: 'var(--surface)',
-                  borderColor: 'var(--hairline)',
-                }}
-              >
-                <div className="flex -space-x-2" aria-hidden="true">
-                  {COACH_AVATAR_INITIALS.map((init) => (
-                    <span
-                      key={init}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-semibold"
-                      style={{
-                        backgroundColor: 'var(--accent-soft)',
-                        borderColor: 'var(--bg)',
-                        color: 'var(--accent-ink)',
-                      }}
-                    >
-                      {init}
-                    </span>
-                  ))}
-                </div>
-                <div className="flex items-center gap-0.5" aria-hidden="true">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star
-                      key={i}
-                      size={11}
-                      fill="#e07b5a"
-                      strokeWidth={0}
-                      style={{ color: '#e07b5a' }}
-                    />
-                  ))}
-                </div>
-                <span className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
-                  5+ expert coaches
-                </span>
-              </div>
-
-              <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2" aria-label="Jump to training track">
-                {TRAINING_TRACKS.map((track) => (
-                  <button
-                    key={track.id}
-                    type="button"
-                    tabIndex={secondaryRevealed ? 0 : -1}
-                    onClick={() => onTrackChipClick(track.id)}
-                    className="inline-flex min-h-[34px] items-center rounded-full border px-3 text-[11px] font-medium transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a] sm:min-h-[36px] sm:text-xs"
-                    style={{
-                      backgroundColor: 'transparent',
-                      borderColor: 'var(--hairline)',
-                      color: 'var(--muted)',
-                    }}
-                  >
-                    {track.category}
-                  </button>
-                ))}
-              </div>
-            </motion.div>
           </div>
 
           {/* Bottom Scroll Cue (visible in State 1, fades as scroll starts) */}
@@ -725,19 +577,12 @@ export function HeroSection() {
     if (!user) setRedirectAfterLogin('/app/timetable');
   };
 
-  const handleTrackChipClick = (trackId: string) => {
-    window.dispatchEvent(new CustomEvent('solace:select-track', { detail: { trackId } }));
-    const target = document.getElementById('classes');
-    target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-  };
-
   if (reduced) {
     return (
       <HeroStaticReduced
         primaryHref={primaryHref}
         primaryLabel={primaryLabel}
         onPrimaryClick={handlePrimaryClick}
-        onTrackChipClick={handleTrackChipClick}
       />
     );
   }
@@ -747,7 +592,6 @@ export function HeroSection() {
       primaryHref={primaryHref}
       primaryLabel={primaryLabel}
       onPrimaryClick={handlePrimaryClick}
-      onTrackChipClick={handleTrackChipClick}
     />
   );
 }
