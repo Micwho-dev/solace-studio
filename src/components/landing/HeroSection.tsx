@@ -20,13 +20,24 @@ import { HeroKettlebell3D } from './HeroKettlebell3D';
 import { HERO_SEQUENCE_CONFIG } from './heroConfig';
 
 function HeroStatsAndPhotoSection() {
+  const stats = [
+    { href: '#trainers', value: <CountUpNumber value={5} suffix="+" />, label: 'Expert coaches' },
+    { href: '#classes', value: <CountUpNumber value={6} />, label: 'Exercise tracks' },
+    {
+      href: '#timetable',
+      value: (
+        <>
+          <CountUpNumber value={8} />–<CountUpNumber value={16} />
+        </>
+      ),
+      label: 'Small studio caps',
+    },
+  ];
+
   return (
     <div
-      className="relative flex min-h-[260px] items-center justify-center overflow-hidden border-b px-4 py-14 sm:min-h-[340px] sm:px-8 sm:py-20 lg:min-h-[380px]"
-      style={{
-        borderColor: 'var(--hairline)',
-        backgroundColor: '#141311',
-      }}
+      className="relative flex min-h-[250px] items-center justify-center overflow-hidden px-4 py-14 sm:min-h-[300px] sm:px-8 sm:py-16 lg:min-h-[340px]"
+      style={{ backgroundColor: 'var(--bg)' }}
     >
       {/* Full-bleed studio photograph background */}
       <img
@@ -39,60 +50,45 @@ function HeroStatsAndPhotoSection() {
         className="solace-photo-grade pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
       />
 
-      {/* Subtle dark editorial vignette so the centered frosted stats pill stands out cleanly */}
+      {/* Seamless dark edge fade so photography melts smoothly out of hero and into the Philosophy band */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(16, 15, 13, 0.58) 0%, rgba(16, 15, 13, 0.36) 50%, rgba(16, 15, 13, 0.64) 100%)',
+            'linear-gradient(180deg, var(--bg) 0%, rgba(16, 15, 13, 0.44) 26%, rgba(16, 15, 13, 0.4) 74%, var(--bg) 100%)',
         }}
       />
 
-      {/* Centered frosted stats pill over the full-bleed background */}
+      {/* Centered frosted interactive stats pill */}
       <div className="relative z-10 mx-auto w-full max-w-[680px]">
         <div
-          className="grid grid-cols-3 divide-x rounded-[1.5rem] border px-2 py-5 text-center backdrop-blur-md sm:rounded-[2rem] sm:px-4 sm:py-6"
+          className="grid grid-cols-3 divide-x rounded-[1.5rem] border px-2 py-4 text-center backdrop-blur-md sm:rounded-[2rem] sm:px-4 sm:py-5"
           style={{
-            backgroundColor: 'rgba(20, 19, 17, 0.78)',
+            backgroundColor: 'rgba(20, 19, 17, 0.8)',
             borderColor: 'rgba(242, 238, 231, 0.16)',
             color: '#f2eee7',
             boxShadow: '0 22px 54px rgba(0, 0, 0, 0.45)',
           }}
         >
-          <div className="px-2 sm:px-6" style={{ borderColor: 'rgba(242, 238, 231, 0.16)' }}>
-            <p className="font-editorial tabular-nums text-2xl font-normal sm:text-4xl">
-              <CountUpNumber value={5} suffix="+" />
-            </p>
-            <p
-              className="mt-1 text-[9px] uppercase tracking-[0.08em] sm:text-[11px]"
-              style={{ color: 'rgba(242, 238, 231, 0.72)' }}
+          {stats.map((stat) => (
+            <a
+              key={stat.label}
+              href={stat.href}
+              className="group block rounded-xl px-2 py-1.5 transition-colors hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e07b5a] sm:px-6"
+              style={{ borderColor: 'rgba(242, 238, 231, 0.16)' }}
             >
-              Expert coaches
-            </p>
-          </div>
-          <div className="px-2 sm:px-6" style={{ borderColor: 'rgba(242, 238, 231, 0.16)' }}>
-            <p className="font-editorial tabular-nums text-2xl font-normal sm:text-4xl">
-              <CountUpNumber value={6} />
-            </p>
-            <p
-              className="mt-1 text-[9px] uppercase tracking-[0.08em] sm:text-[11px]"
-              style={{ color: 'rgba(242, 238, 231, 0.72)' }}
-            >
-              Exercise tracks
-            </p>
-          </div>
-          <div className="px-2 sm:px-6" style={{ borderColor: 'rgba(242, 238, 231, 0.16)' }}>
-            <p className="font-editorial tabular-nums text-2xl font-normal sm:text-4xl">
-              <CountUpNumber value={8} />–<CountUpNumber value={16} />
-            </p>
-            <p
-              className="mt-1 text-[9px] uppercase tracking-[0.08em] sm:text-[11px]"
-              style={{ color: 'rgba(242, 238, 231, 0.72)' }}
-            >
-              Small studio caps
-            </p>
-          </div>
+              <p className="font-editorial tabular-nums text-2xl font-normal transition-colors group-hover:text-[#e07b5a] sm:text-4xl">
+                {stat.value}
+              </p>
+              <p
+                className="mt-1 text-[9px] uppercase tracking-[0.08em] sm:text-[11px]"
+                style={{ color: 'rgba(242, 238, 231, 0.72)' }}
+              >
+                {stat.label}
+              </p>
+            </a>
+          ))}
         </div>
       </div>
     </div>
