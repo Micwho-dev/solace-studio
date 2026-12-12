@@ -145,33 +145,29 @@ export function PhilosophySection() {
           }}
         />
 
-        {/* Side-edge (<) and (>) buttons centered vertically on left and right */}
+        {/* Large open (<) and (>) chevron arrows centered vertically on left and right edges */}
         <button
           type="button"
           onClick={handlePrev}
           aria-label="Previous philosophy image"
-          className="absolute top-[40%] left-3 z-20 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e07b5a] sm:top-1/2 sm:left-6 sm:h-12 sm:w-12 lg:left-10"
-          style={{
-            backgroundColor: 'rgba(20, 19, 17, 0.72)',
-            borderColor: 'rgba(242, 238, 231, 0.24)',
-            color: '#f2eee7',
-          }}
+          className="group absolute top-[40%] left-2 z-20 inline-flex h-14 w-12 -translate-y-1/2 cursor-pointer items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c542] sm:top-1/2 sm:left-4 sm:h-20 sm:w-16 lg:left-6"
         >
-          <ChevronLeft size={22} strokeWidth={1.7} />
+          <ChevronLeft
+            className="h-10 w-10 text-[#f5c542] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] transition-colors group-hover:text-[#fde047] sm:h-12 sm:w-12 lg:h-14 lg:w-14"
+            strokeWidth={1.35}
+          />
         </button>
 
         <button
           type="button"
           onClick={handleNext}
           aria-label="Next philosophy image"
-          className="absolute top-[40%] right-3 z-20 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e07b5a] sm:top-1/2 sm:right-6 sm:h-12 sm:w-12 lg:right-10"
-          style={{
-            backgroundColor: 'rgba(20, 19, 17, 0.72)',
-            borderColor: 'rgba(242, 238, 231, 0.24)',
-            color: '#f2eee7',
-          }}
+          className="group absolute top-[40%] right-2 z-20 inline-flex h-14 w-12 -translate-y-1/2 cursor-pointer items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c542] sm:top-1/2 sm:right-4 sm:h-20 sm:w-16 lg:right-6"
         >
-          <ChevronRight size={22} strokeWidth={1.7} />
+          <ChevronRight
+            className="h-10 w-10 text-[#f5c542] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] transition-colors group-hover:text-[#fde047] sm:h-12 sm:w-12 lg:h-14 lg:w-14"
+            strokeWidth={1.35}
+          />
         </button>
 
         {/* Overlay text aligned to page editorial grid */}
