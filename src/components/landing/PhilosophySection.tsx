@@ -145,15 +145,15 @@ export function PhilosophySection() {
           }}
         />
 
-        {/* Large open (<) and (>) chevron arrows centered vertically on left and right edges */}
+        {/* Large open (<) and (>) chevron arrows blended with SOLACE ivory/terracotta palette */}
         <button
           type="button"
           onClick={handlePrev}
           aria-label="Previous philosophy image"
-          className="group absolute top-[40%] left-2 z-20 inline-flex h-14 w-12 -translate-y-1/2 cursor-pointer items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c542] sm:top-1/2 sm:left-4 sm:h-20 sm:w-16 lg:left-6"
+          className="group absolute top-[40%] left-2 z-20 inline-flex h-14 w-12 -translate-y-1/2 cursor-pointer items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e07b5a] sm:top-1/2 sm:left-4 sm:h-20 sm:w-16 lg:left-6"
         >
           <ChevronLeft
-            className="h-10 w-10 text-[#f5c542] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] transition-colors group-hover:text-[#fde047] sm:h-12 sm:w-12 lg:h-14 lg:w-14"
+            className="h-10 w-10 text-[#f2eee7]/90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] transition-colors group-hover:text-[#e07b5a] sm:h-12 sm:w-12 lg:h-14 lg:w-14"
             strokeWidth={1.35}
           />
         </button>
@@ -162,10 +162,10 @@ export function PhilosophySection() {
           type="button"
           onClick={handleNext}
           aria-label="Next philosophy image"
-          className="group absolute top-[40%] right-2 z-20 inline-flex h-14 w-12 -translate-y-1/2 cursor-pointer items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c542] sm:top-1/2 sm:right-4 sm:h-20 sm:w-16 lg:right-6"
+          className="group absolute top-[40%] right-2 z-20 inline-flex h-14 w-12 -translate-y-1/2 cursor-pointer items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e07b5a] sm:top-1/2 sm:right-4 sm:h-20 sm:w-16 lg:right-6"
         >
           <ChevronRight
-            className="h-10 w-10 text-[#f5c542] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] transition-colors group-hover:text-[#fde047] sm:h-12 sm:w-12 lg:h-14 lg:w-14"
+            className="h-10 w-10 text-[#f2eee7]/90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] transition-colors group-hover:text-[#e07b5a] sm:h-12 sm:w-12 lg:h-14 lg:w-14"
             strokeWidth={1.35}
           />
         </button>
