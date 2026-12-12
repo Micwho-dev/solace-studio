@@ -1,5 +1,6 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { useState, type KeyboardEvent } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { STUDIO_IMAGES, images, type StudioImage } from '../../lib/images';
 
 interface PhilosophyPillar {
@@ -31,227 +32,184 @@ const PILLARS: PhilosophyPillar[] = [
 ];
 
 export function PhilosophySection() {
-  const [openIndex, setOpenIndex] = useState<string>('01');
-  const panelRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const activePos = Math.max(
-    PILLARS.findIndex((p) => p.index === openIndex),
-    0
-  );
+  const reduced = useReducedMotion();
+  const [activePos, setActivePos] = useState<number>(0);
 
-  const handlePanelKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    let targetPos: number | null = null;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-      targetPos = (activePos + 1) % PILLARS.length;
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-      targetPos = (activePos - 1 + PILLARS.length) % PILLARS.length;
-    }
-    if (targetPos !== null) {
+  const activePillar = PILLARS[activePos];
+
+  const handlePrev = () => {
+    setActivePos((prev) => (prev - 1 + PILLARS.length) % PILLARS.length);
+  };
+
+  const handleNext = () => {
+    setActivePos((prev) => (prev + 1) % PILLARS.length);
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'ArrowRight') {
       e.preventDefault();
-      setOpenIndex(PILLARS[targetPos].index);
-      panelRefs.current[targetPos]?.focus();
+      handleNext();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      handlePrev();
     }
   };
 
   return (
     <section
       aria-labelledby="philosophy-heading"
-      className="border-b px-4 py-16 sm:px-8 sm:py-24"
+      onKeyDown={handleKeyDown}
+      className="border-b pt-16 sm:pt-24"
       style={{ borderColor: 'var(--hairline)', backgroundColor: 'var(--bg)' }}
     >
-      <div className="mx-auto max-w-[1280px]">
-        {/* Clean editorial section header above the framed 3-panel showcase */}
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
-          <div>
-            <p
-              className="text-xs font-medium uppercase tracking-[0.2em]"
-              style={{ color: 'var(--accent-ink)' }}
-            >
-              Philosophy
-            </p>
-            <h2
-              id="philosophy-heading"
-              className="font-editorial mt-2 font-normal"
-              style={{ fontSize: 'var(--text-h2)' }}
-            >
-              Strength without the noise.
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5" aria-hidden="true">
-              {PILLARS.map((p) => {
-                const active = p.index === openIndex;
-                return (
-                  <span
-                    key={p.index}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      active ? 'w-6 bg-[#e07b5a]' : 'w-1.5 bg-[var(--hairline)]'
-                    }`}
-                  />
-                );
-              })}
-            </div>
-            <span
-              className="tabular-nums text-xs font-medium tracking-[0.2em]"
-              style={{ color: 'var(--muted)' }}
-            >
-              {PILLARS[activePos].index} / 0{PILLARS.length}
-            </span>
-          </div>
+      {/* Generous breathing space & header row separating banner above from full-screen showcase below */}
+      <div className="mx-auto mb-8 flex max-w-[1280px] flex-wrap items-end justify-between gap-4 px-5 sm:mb-10 sm:px-8">
+        <div>
+          <p
+            className="text-xs font-medium uppercase tracking-[0.2em]"
+            style={{ color: 'var(--accent-ink)' }}
+          >
+            Philosophy
+          </p>
+          <h2
+            id="philosophy-heading"
+            className="font-editorial mt-2 font-normal"
+            style={{ fontSize: 'var(--text-h2)' }}
+          >
+            Strength without the noise.
+          </h2>
         </div>
 
-        {/* Framed rounded 3-panel showcase with breathing space and soft ambient glow */}
-        <div className="relative">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-4 -z-10 rounded-[2.25rem] opacity-55 blur-3xl"
-            style={{
-              background:
-                'radial-gradient(circle at 50% 50%, rgba(224, 123, 90, 0.16) 0%, transparent 72%)',
-            }}
-          />
-
-          <div
-            className="flex w-full flex-col overflow-hidden rounded-[1.5rem] border shadow-2xl sm:rounded-[1.75rem] md:h-[500px] md:flex-row lg:h-[540px]"
-            style={{
-              borderColor: 'var(--hairline)',
-              backgroundColor: '#141311',
-              boxShadow: '0 24px 64px rgba(0, 0, 0, 0.36)',
-            }}
-            aria-label="SOLACE training philosophy pillars"
-          >
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5" aria-label="Select philosophy slide">
             {PILLARS.map((pillar, idx) => {
-              const isOpen = openIndex === pillar.index;
-
+              const active = idx === activePos;
               return (
                 <button
                   key={pillar.index}
-                  ref={(el) => {
-                    panelRefs.current[idx] = el;
-                  }}
                   type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => setOpenIndex(pillar.index)}
-                  onKeyDown={handlePanelKeyDown}
-                  className={`group relative flex overflow-hidden text-left transition-[flex-grow,width,height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#e07b5a] ${
-                    isOpen
-                      ? 'h-[340px] w-full cursor-default md:h-full md:flex-1'
-                      : 'h-[74px] w-full shrink-0 cursor-pointer md:h-full md:w-[88px] md:flex-none md:hover:w-[106px] lg:w-[100px] lg:hover:w-[118px]'
-                  } ${idx > 0 ? 'border-t md:border-t-0 md:border-l' : ''}`}
-                  style={{ borderColor: 'rgba(242, 238, 231, 0.14)' }}
-                >
-                  {/* Full-bleed pillar photograph */}
-                  <img
-                    src={pillar.image.src}
-                    srcSet={pillar.image.srcSet}
-                    sizes={
-                      isOpen
-                        ? '(max-width: 768px) 100vw, 1080px'
-                        : '(max-width: 768px) 100vw, 140px'
-                    }
-                    alt={pillar.image.alt}
-                    loading="lazy"
-                    decoding="async"
-                    className={`solace-photo-grade pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out motion-reduce:transition-none ${
-                      isOpen ? 'scale-100' : 'scale-105 group-hover:scale-110'
-                    }`}
-                  />
-
-                  {/* Layered scrim: crisp readability bottom-left on open panel, moody tint on collapsed strip */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none"
-                    style={{
-                      background: isOpen
-                        ? 'linear-gradient(180deg, rgba(16, 15, 13, 0.08) 0%, rgba(16, 15, 13, 0.22) 45%, rgba(16, 15, 13, 0.92) 100%)'
-                        : 'linear-gradient(180deg, rgba(16, 15, 13, 0.72) 0%, rgba(16, 15, 13, 0.58) 50%, rgba(16, 15, 13, 0.78) 100%)',
-                    }}
-                  />
-
-                  {/* Subtle warm highlight along collapsed spine on hover */}
-                  {!isOpen && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-[#e07b5a]/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none"
-                    />
-                  )}
-
-                  {/* EXPANDED STATE CONTENT (pure photo top, clean editorial copy bottom-left) */}
-                  <div
-                    className={`pointer-events-none absolute inset-0 z-10 flex flex-col justify-end p-6 transition-all duration-300 sm:p-10 lg:p-12 ${
-                      isOpen ? 'translate-y-0 opacity-100 delay-100' : 'translate-y-3 opacity-0'
-                    }`}
-                    aria-hidden={!isOpen}
-                  >
-                    <div className="max-w-[50ch]">
-                      <span
-                        className="tabular-nums block text-xs font-semibold tracking-[0.22em]"
-                        style={{ color: '#e07b5a' }}
-                      >
-                        {pillar.index}
-                      </span>
-                      <span
-                        className="font-editorial mt-2 block text-2xl font-normal tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08]"
-                        style={{ color: '#f2eee7' }}
-                      >
-                        {pillar.title}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="mt-3 block h-[2px] w-14 rounded-full"
-                        style={{ backgroundColor: '#e07b5a' }}
-                      />
-                      <span
-                        className="mt-3 block text-sm leading-relaxed sm:mt-4 sm:text-base"
-                        style={{ color: 'rgba(242, 238, 231, 0.86)' }}
-                      >
-                        {pillar.body}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* COLLAPSED SPINE LABEL (vertical strip on desktop, compact row on mobile) */}
-                  <div
-                    className={`pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-5 transition-opacity duration-300 md:flex-col md:justify-between md:px-0 md:py-7 ${
-                      !isOpen ? 'opacity-100 delay-75' : 'opacity-0'
-                    }`}
-                    aria-hidden={isOpen}
-                  >
-                    <span
-                      className="tabular-nums text-xs font-semibold tracking-[0.2em] transition-colors group-hover:text-[#f2eee7]"
-                      style={{ color: '#e07b5a' }}
-                    >
-                      {pillar.index}
-                    </span>
-
-                    <span
-                      className="font-editorial truncate px-3 text-base font-normal md:hidden"
-                      style={{ color: '#f2eee7' }}
-                    >
-                      {pillar.title}
-                    </span>
-
-                    <span
-                      className="font-editorial hidden whitespace-nowrap text-base font-normal tracking-wide transition-colors group-hover:text-white md:block lg:text-lg [writing-mode:vertical-rl]"
-                      style={{ color: 'rgba(242, 238, 231, 0.88)' }}
-                    >
-                      {pillar.title}
-                    </span>
-
-                    <span
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors group-hover:border-[#e07b5a] group-hover:text-[#e07b5a]"
-                      style={{
-                        borderColor: 'rgba(242, 238, 231, 0.24)',
-                        color: 'rgba(242, 238, 231, 0.76)',
-                      }}
-                      aria-hidden="true"
-                    >
-                      <ArrowUpRight size={14} strokeWidth={1.6} />
-                    </span>
-                  </div>
-                </button>
+                  aria-label={`View ${pillar.index} ${pillar.title}`}
+                  aria-current={active ? 'true' : undefined}
+                  onClick={() => setActivePos(idx)}
+                  className={`h-2 cursor-pointer rounded-full transition-all duration-300 ${
+                    active
+                      ? 'w-7 bg-[#e07b5a]'
+                      : 'w-2 bg-[var(--hairline)] hover:bg-[var(--muted)]'
+                  }`}
+                />
               );
             })}
+          </div>
+          <span
+            className="tabular-nums text-xs font-medium tracking-[0.2em]"
+            style={{ color: 'var(--muted)' }}
+          >
+            {activePillar.index} / 0{PILLARS.length}
+          </span>
+        </div>
+      </div>
+
+      {/* Full-screen edge-to-edge showcase with (<) and (>) arrow controls */}
+      <div
+        className="relative h-[68svh] min-h-[440px] max-h-[780px] w-full overflow-hidden sm:h-[76svh] sm:min-h-[520px]"
+        style={{ backgroundColor: '#141311' }}
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activePillar.index}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.02 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduced ? 0.15 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-0"
+          >
+            <img
+              src={activePillar.image.src}
+              srcSet={activePillar.image.srcSet}
+              sizes="100vw"
+              alt={activePillar.image.alt}
+              loading="eager"
+              decoding="async"
+              className="solace-photo-grade pointer-events-none h-full w-full object-cover object-center"
+            />
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Subtle editorial scrim so overlay copy and (<) (>) buttons stay readable over any photo */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(16, 15, 13, 0.16) 0%, rgba(16, 15, 13, 0.24) 45%, rgba(16, 15, 13, 0.88) 100%)',
+          }}
+        />
+
+        {/* Overlay container aligned to page editorial grid */}
+        <div className="relative z-10 mx-auto flex h-full max-w-[1280px] flex-col justify-end gap-5 px-5 pb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:px-8 sm:pb-12 lg:pb-14">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activePillar.index}
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              transition={{ duration: reduced ? 0.15 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="max-w-[54ch]"
+            >
+              <span
+                className="tabular-nums block text-xs font-semibold tracking-[0.22em]"
+                style={{ color: '#e07b5a' }}
+              >
+                {activePillar.index}
+              </span>
+              <h3
+                className="font-editorial mt-2 text-3xl font-normal tracking-tight sm:text-4xl lg:text-5xl"
+                style={{ color: '#f2eee7' }}
+              >
+                {activePillar.title}
+              </h3>
+              <div
+                aria-hidden="true"
+                className="mt-3 h-[2px] w-14 rounded-full"
+                style={{ backgroundColor: '#e07b5a' }}
+              />
+              <p
+                className="mt-3 text-sm leading-relaxed sm:mt-4 sm:text-base lg:text-lg"
+                style={{ color: 'rgba(242, 238, 231, 0.86)' }}
+              >
+                {activePillar.body}
+              </p>
+            </motion.div>
+          </AnimatePresence>
+
+          {/* (<) and (>) buttons for viewing other images */}
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label="Previous philosophy image"
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e07b5a] sm:h-12 sm:w-12"
+              style={{
+                backgroundColor: 'rgba(20, 19, 17, 0.72)',
+                borderColor: 'rgba(242, 238, 231, 0.24)',
+                color: '#f2eee7',
+              }}
+            >
+              <ChevronLeft size={20} strokeWidth={1.7} />
+            </button>
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label="Next philosophy image"
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors hover:border-[#e07b5a] hover:text-[#e07b5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e07b5a] sm:h-12 sm:w-12"
+              style={{
+                backgroundColor: 'rgba(20, 19, 17, 0.72)',
+                borderColor: 'rgba(242, 238, 231, 0.24)',
+                color: '#f2eee7',
+              }}
+            >
+              <ChevronRight size={20} strokeWidth={1.7} />
+            </button>
           </div>
         </div>
       </div>
