@@ -12,14 +12,14 @@ import {
 import { AdminLayout } from '../../components/layout/AdminLayout';
 import { useAdminStore } from '../../lib/adminStoreContext';
 import { BOOKINGS_LAST_30_DAYS } from '../../lib/adminMockData';
-import { STUDIO_IMAGES, type StudioImage } from '../../lib/images';
 import type { ClassCategory } from '../../lib/types';
 
 interface OperationalPanelCardProps {
   title: string;
   linkTo: string;
   linkLabel: string;
-  image: StudioImage;
+  imageSrc: string;
+  imagePosition?: string;
   children: ReactNode;
 }
 
@@ -27,7 +27,8 @@ function OperationalPanelCard({
   title,
   linkTo,
   linkLabel,
-  image,
+  imageSrc,
+  imagePosition = 'center center',
   children,
 }: OperationalPanelCardProps) {
   return (
@@ -44,21 +45,20 @@ function OperationalPanelCard({
         }}
       >
         <img
-          src={image.src}
-          srcSet={image.srcSet}
-          sizes="(max-width: 1024px) 100vw, 560px"
+          src={imageSrc}
           alt=""
           aria-hidden="true"
           loading="lazy"
           decoding="async"
-          className="solace-photo-grade pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-50 transition-all duration-500 group-hover:scale-[1.03] group-hover:opacity-65 motion-reduce:transition-none"
+          className="solace-photo-grade pointer-events-none absolute inset-0 h-full w-full object-cover opacity-65 transition-all duration-500 group-hover:scale-[1.03] group-hover:opacity-80 motion-reduce:transition-none"
+          style={{ objectPosition: imagePosition }}
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(120deg, rgba(20, 19, 17, 0.92) 0%, rgba(24, 20, 18, 0.74) 55%, rgba(224, 123, 90, 0.28) 100%)',
+              'linear-gradient(120deg, rgba(20, 19, 17, 0.94) 0%, rgba(24, 20, 18, 0.7) 55%, rgba(224, 123, 90, 0.24) 100%)',
           }}
         />
         <div
@@ -313,7 +313,8 @@ export function AdminOverviewPage() {
           title="Today's classes"
           linkTo="/admin/schedules"
           linkLabel="Manage schedule →"
-          image={STUDIO_IMAGES.classes.Yoga}
+          imageSrc="/images/admin/today-classes.jpg"
+          imagePosition="70% 62%"
         >
           <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
             {todayClasses.map((cls) => (
@@ -343,7 +344,8 @@ export function AdminOverviewPage() {
           title="Expiring memberships (7d)"
           linkTo="/admin/members"
           linkLabel="View members →"
-          image={STUDIO_IMAGES.classes.Pilates}
+          imageSrc="/images/admin/expiring-memberships.jpg"
+          imagePosition="68% 58%"
         >
           <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
             {expiringMembers.slice(0, 5).map((m) => (
@@ -373,7 +375,8 @@ export function AdminOverviewPage() {
           title="Recent bookings & cancellations"
           linkTo="/admin/bookings"
           linkLabel="All bookings →"
-          image={STUDIO_IMAGES.classes.Calisthenics}
+          imageSrc="/images/admin/recent-bookings.jpg"
+          imagePosition="68% 54%"
         >
           <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
             {recentBookings.map((b) => (
@@ -400,10 +403,11 @@ export function AdminOverviewPage() {
 
         {/* Low-Attendance Classes */}
         <OperationalPanelCard
-          title="Low-attendance classes (<55%)"
+          title="Low-attendance classes"
           linkTo="/admin/announcements"
           linkLabel="Announce boost →"
-          image={STUDIO_IMAGES.classes.Mobility}
+          imageSrc="/images/admin/low-attendance.jpg"
+          imagePosition="70% 72%"
         >
           <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
             {lowAttendanceClasses.map((cls) => (
