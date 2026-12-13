@@ -6,6 +6,8 @@ import { useAuth } from '../../lib/auth';
 import { setRedirectAfterLogin } from '../../lib/bodyTypeMatching';
 import { BrandLogo } from '../ui/BrandLogo';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { AdminNotificationsBell } from './AdminNotificationsBell';
+import { MemberNotificationsBell } from './MemberNotificationsBell';
 import './LandingHeader.css';
 
 const NAV_ITEMS = [
@@ -17,7 +19,7 @@ const NAV_ITEMS = [
 type NavSectionId = (typeof NAV_ITEMS)[number]['id'];
 
 export function LandingHeader() {
-  const { user, isAdmin, signOut } = useAuth();
+  const { user, isAdmin, loading, signOut } = useAuth();
   const reduced = useReducedMotion();
   const [scrolled, setScrolled] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -199,6 +201,7 @@ export function LandingHeader() {
 
           {/* Desktop right actions */}
           <div className="hidden items-center gap-2.5 md:flex">
+            {!loading && user && (isAdmin ? <AdminNotificationsBell /> : <MemberNotificationsBell />)}
             <ThemeToggle />
             {user ? (
               <>
@@ -260,6 +263,7 @@ export function LandingHeader() {
             >
               {user ? 'Dashboard' : 'Reserve a class'}
             </Link>
+            {!loading && user && (isAdmin ? <AdminNotificationsBell /> : <MemberNotificationsBell />)}
             <ThemeToggle />
             <button
               type="button"

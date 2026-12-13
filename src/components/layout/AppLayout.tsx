@@ -19,6 +19,7 @@ import { useTrainingProfile } from '../../lib/trainingProfileContext';
 import { BODY_TYPES } from '../../lib/bodyTypeMatching';
 import { setAdminMemberPreview } from '../auth/ProtectedRoute';
 import { BrandLogo } from '../ui/BrandLogo';
+import { AdminNotificationsBell } from './AdminNotificationsBell';
 import { MemberNotificationsBell } from './MemberNotificationsBell';
 import { ThemeToggle } from '../ui/ThemeToggle';
 
@@ -109,7 +110,11 @@ export function AppLayout({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-            {mode === 'member' && <MemberNotificationsBell />}
+            {mode === 'admin' ? (
+              <AdminNotificationsBell showLabel />
+            ) : (
+              <MemberNotificationsBell showLabel />
+            )}
             {mode === 'member' && !isAdmin && (
               <button
                 type="button"

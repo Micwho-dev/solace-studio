@@ -13,7 +13,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
       title={isDark ? 'Light mode' : 'Dark mode'}
-      className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors hover:border-[var(--accent)]"
+      className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors hover:border-[var(--accent)] sm:h-10 sm:w-10"
       style={{
         backgroundColor: 'var(--surface)',
         borderColor: 'var(--hairline)',

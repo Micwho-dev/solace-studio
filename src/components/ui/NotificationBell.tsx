@@ -31,6 +31,7 @@ interface NotificationBellProps {
   emptyMessage: string;
   headerTitle?: string;
   ariaLabel?: string;
+  buttonLabel?: string;
   onSync?: () => void;
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
@@ -43,6 +44,7 @@ export function NotificationBell({
   emptyMessage,
   headerTitle = 'Notifications',
   ariaLabel = 'Notifications',
+  buttonLabel,
   onSync,
   onMarkRead,
   onMarkAllRead,
@@ -83,13 +85,24 @@ export function NotificationBell({
         onClick={() => setOpen((o) => !o)}
         aria-label={unreadCount > 0 ? `${ariaLabel} (${unreadCount} unread)` : ariaLabel}
         aria-expanded={open}
-        className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors hover:border-[#e07b5a] sm:h-10 sm:w-10"
-        style={{ borderColor: 'var(--hairline)', color: 'var(--ink)' }}
+        title={ariaLabel}
+        className={`relative inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full border text-xs font-medium transition-colors hover:border-[#e07b5a] sm:h-10 ${
+          buttonLabel ? 'w-9 sm:w-auto sm:gap-2 sm:px-3.5' : 'w-9 sm:w-10'
+        }`}
+        style={{
+          borderColor: unreadCount > 0 ? 'rgba(224, 123, 90, 0.5)' : 'var(--hairline)',
+          color: 'var(--ink)',
+        }}
       >
-        <Bell size={16} strokeWidth={1.6} />
+        <Bell size={16} strokeWidth={1.6} style={unreadCount > 0 ? { color: '#e07b5a' } : undefined} />
+        {buttonLabel && <span className="hidden sm:inline">{buttonLabel}</span>}
         {unreadCount > 0 && (
           <span
-            className="tabular-nums absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold"
+            className={`tabular-nums flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold ${
+              buttonLabel
+                ? 'absolute -top-1 -right-1 sm:static sm:ml-0.5 sm:h-5 sm:min-w-[20px] sm:px-1.5 sm:text-[11px]'
+                : 'absolute -top-1 -right-1'
+            }`}
             style={{
               backgroundColor: '#e07b5a',
               color: '#141311',

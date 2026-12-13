@@ -19,9 +19,8 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
-import { useAdminStore } from '../../lib/adminStoreContext';
 import { BrandLogo } from '../ui/BrandLogo';
-import { NotificationBell } from '../ui/NotificationBell';
+import { AdminNotificationsBell } from './AdminNotificationsBell';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { setAdminMemberPreview } from '../auth/ProtectedRoute';
 
@@ -60,14 +59,6 @@ export function AdminLayout({
   children,
 }: AdminLayoutProps) {
   const { signOut } = useAuth();
-  const {
-    notifications,
-    unreadCount,
-    syncing,
-    syncNow,
-    markNotificationRead,
-    markAllNotificationsRead,
-  } = useAdminStore();
   const navigate = useNavigate();
   const reduced = useReducedMotion();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -102,7 +93,7 @@ export function AdminLayout({
           borderColor: 'var(--hairline)',
         }}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3.5 py-3 sm:gap-3 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <button
               type="button"
@@ -121,11 +112,11 @@ export function AdminLayout({
             </button>
 
             <Link to="/admin" className="shrink-0" aria-label="SOLACE Admin Console home">
-              <BrandLogo size="sm" className="h-6 sm:h-8" />
+              <BrandLogo size="sm" className="h-5 sm:h-8" />
             </Link>
 
             <span
-              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] sm:px-2.5 sm:text-[11px] sm:tracking-[0.14em]"
+              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.06em] sm:px-2.5 sm:text-[11px] sm:tracking-[0.14em]"
               style={{
                 backgroundColor: 'rgba(224, 123, 90, 0.14)',
                 borderColor: 'rgba(224, 123, 90, 0.4)',
@@ -138,18 +129,8 @@ export function AdminLayout({
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            {/* Live Notification Bell */}
-            <NotificationBell
-              items={notifications}
-              unreadCount={unreadCount}
-              syncing={syncing}
-              headerTitle="Live Activity"
-              ariaLabel="Admin notifications"
-              emptyMessage="No recent live member bookings or sign-ups yet. New member bookings will appear here automatically."
-              onSync={() => void syncNow()}
-              onMarkRead={markNotificationRead}
-              onMarkAllRead={markAllNotificationsRead}
-            />
+            {/* Live Notification Button */}
+            <AdminNotificationsBell showLabel />
 
             <button
               type="button"

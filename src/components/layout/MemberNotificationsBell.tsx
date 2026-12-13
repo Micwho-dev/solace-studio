@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../lib/auth';
 import { useAdminStore } from '../../lib/adminStoreContext';
 import { formatMinutes12h, getManilaNowParts } from '../../lib/siteConfig';
@@ -38,10 +38,15 @@ interface MemberBookingSummary {
   scheduleLabel: string;
 }
 
-export function MemberNotificationsBell() {
+interface MemberNotificationsBellProps {
+  showLabel?: boolean;
+}
+
+export function MemberNotificationsBell({ showLabel = false }: MemberNotificationsBellProps) {
   const { user, profile, refreshProfile } = useAuth();
   const { announcements } = useAdminStore();
   const { showToast } = useToast();
+  const instanceId = useId();
 
   const [bookingRows, setBookingRows] = useState<MemberBookingSummary[]>([]);
   const [readVersion, setReadVersion] = useState(0);
@@ -193,7 +198,7 @@ export function MemberNotificationsBell() {
     void syncMemberNotifs(false);
 
     const channel = supabase
-      .channel(`solace-member-notif-${user.id}`)
+      .channel(`solace-member-notif-${user.id}-${instanceId}`)
       .on(
         'postgres_changes',
         {
@@ -238,7 +243,7 @@ export function MemberNotificationsBell() {
       document.removeEventListener('visibilitychange', onFocus);
       void supabase.removeChannel(channel);
     };
-  }, [user?.id, syncMemberNotifs, refreshProfile]);
+  }, [user?.id, instanceId, syncMemberNotifs, refreshProfile]);
 
   const items = useMemo<NotificationBellItem[]>(() => {
     void readVersion;
@@ -318,6 +323,7 @@ export function MemberNotificationsBell() {
       syncing={syncing}
       headerTitle="Notifications"
       ariaLabel="Member notifications"
+      buttonLabel={showLabel ? 'Notifications' : undefined}
       emptyMessage="No booking updates or studio notices yet."
       onSync={() => {
         void syncMemberNotifs(true);
