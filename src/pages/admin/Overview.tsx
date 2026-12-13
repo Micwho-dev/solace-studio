@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -132,24 +132,64 @@ export function AdminOverviewPage() {
     return { discipline: disc, pct, booked, cap };
   });
 
+  const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null);
   const recentBookings = bookings.slice(0, 6);
   const lowAttendanceClasses = classes
     .filter((c) => c.status === 'Scheduled' && c.bookedCount / c.capacity < 0.55)
     .slice(0, 5);
   const maxDailyBooking = Math.max(...BOOKINGS_LAST_30_DAYS.map((d) => d.count), 1);
+  const totalPlanRev = Math.max(
+    revenueByPlan.reduce((sum, item) => sum + item.revenue, 0),
+    1,
+  );
+  const avgDailyBookings = Math.round(
+    BOOKINGS_LAST_30_DAYS.reduce((sum, pt) => sum + pt.count, 0) / BOOKINGS_LAST_30_DAYS.length,
+  );
+  const activeBar = hoveredBarIdx !== null ? BOOKINGS_LAST_30_DAYS[hoveredBarIdx] : null;
 
   const kpis = [
-    { label: 'Active members', value: activeMembers, icon: Users, sub: `of ${members.length} total` },
-    { label: 'New sign-ups (month)', value: newSignupsMonth, icon: UserPlus, sub: 'Latest month joins' },
-    { label: 'Bookings today', value: todayBookingsCount, icon: CalendarCheck, sub: `${todayClasses.length} classes today` },
-    { label: "Today's check-ins", value: todayCheckins, icon: Activity, sub: 'Attended verified' },
+    {
+      label: 'Active members',
+      value: activeMembers,
+      icon: Users,
+      sub: `of ${members.length} total`,
+      to: '/admin/members',
+    },
+    {
+      label: 'New sign-ups (month)',
+      value: newSignupsMonth,
+      icon: UserPlus,
+      sub: 'Latest month joins',
+      to: '/admin/members',
+    },
+    {
+      label: 'Bookings today',
+      value: todayBookingsCount,
+      icon: CalendarCheck,
+      sub: `${todayClasses.length} classes today`,
+      to: '/admin/bookings',
+    },
+    {
+      label: "Today's check-ins",
+      value: todayCheckins,
+      icon: Activity,
+      sub: 'Attended verified',
+      to: '/admin/checkin',
+    },
     {
       label: 'Monthly revenue',
       value: `₱${monthlyRevenue.toLocaleString('en-PH')}`,
       icon: CreditCard,
       sub: 'Paid memberships',
+      to: '/admin/payments',
     },
-    { label: 'Renewals due (7d)', value: expiringMembers.length, icon: AlertCircle, sub: 'Needs follow-up' },
+    {
+      label: 'Renewals due (7d)',
+      value: expiringMembers.length,
+      icon: AlertCircle,
+      sub: 'Needs follow-up',
+      to: '/admin/members',
+    },
   ];
 
   return (
@@ -174,24 +214,33 @@ export function AdminOverviewPage() {
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <div
+            <Link
               key={kpi.label}
-              className="theme-surface rounded-[var(--radius-card)] border p-4"
+              to={kpi.to}
+              className="theme-surface group block rounded-[var(--radius-card)] border p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#e07b5a]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e07b5a]"
               style={{ boxShadow: 'var(--shadow-card)' }}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-medium uppercase tracking-[0.1em]" style={{ color: 'var(--muted)' }}>
                   {kpi.label}
                 </span>
-                <Icon size={15} strokeWidth={1.6} style={{ color: '#e07b5a' }} />
+                <Icon
+                  size={15}
+                  strokeWidth={1.6}
+                  className="shrink-0 transition-transform duration-200 group-hover:scale-110"
+                  style={{ color: '#e07b5a' }}
+                />
               </div>
               <p className="font-editorial tabular-nums mt-2 text-2xl font-normal">
                 {kpi.value}
               </p>
-              <p className="mt-1 text-[11px]" style={{ color: 'var(--muted)' }}>
-                {kpi.sub}
+              <p className="mt-1 flex items-center justify-between text-[11px]" style={{ color: 'var(--muted)' }}>
+                <span>{kpi.sub}</span>
+                <span className="opacity-0 transition-opacity duration-200 group-hover:opacity-100" style={{ color: '#e07b5a' }}>
+                  →
+                </span>
               </p>
-            </div>
+            </Link>
           );
         })}
       </div>
@@ -200,31 +249,76 @@ export function AdminOverviewPage() {
       <div className="mt-6 grid gap-5 lg:grid-cols-12">
         {/* Bookings per Day (Last 30 days) */}
         <section
-          className="theme-surface rounded-[var(--radius-card)] border p-5 lg:col-span-5"
+          className="theme-surface rounded-[var(--radius-card)] border p-5 lg:col-span-4"
           style={{ boxShadow: 'var(--shadow-card)' }}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="font-editorial text-lg font-normal">Bookings per day</h2>
               <p className="text-xs" style={{ color: 'var(--muted)' }}>
                 Last 30 days studio mat bookings
               </p>
             </div>
-            <TrendingUp size={16} style={{ color: '#e07b5a' }} />
+            <div className="flex items-center gap-2">
+              <span
+                className="tabular-nums whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                style={{
+                  borderColor: activeBar ? 'rgba(224, 123, 90, 0.45)' : 'var(--hairline)',
+                  backgroundColor: activeBar ? 'rgba(224, 123, 90, 0.14)' : 'var(--surface-elevated)',
+                  color: activeBar ? '#e07b5a' : 'var(--muted)',
+                }}
+              >
+                {activeBar ? `${activeBar.label} · ${activeBar.count} mats` : `Avg ${avgDailyBookings} / day`}
+              </span>
+              <TrendingUp size={15} className="shrink-0" style={{ color: '#e07b5a' }} />
+            </div>
           </div>
-          <div className="mt-5 flex h-36 items-end gap-1" role="img" aria-label="Bar chart of daily bookings over last 30 days">
+
+          <div
+            className="relative mt-5 flex h-36 items-end gap-1"
+            role="img"
+            aria-label="Bar chart of daily bookings over last 30 days"
+            onMouseLeave={() => setHoveredBarIdx(null)}
+          >
+            {/* Subtle horizontal reference guides */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed opacity-30"
+              style={{ borderColor: 'var(--hairline)' }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed opacity-30"
+              style={{ borderColor: 'var(--hairline)' }}
+            />
+
             {BOOKINGS_LAST_30_DAYS.map((pt, idx) => {
               const hPct = Math.round((pt.count / maxDailyBooking) * 100);
+              const isHighlighted = hoveredBarIdx === idx;
+              const isRecentWeek = idx >= 23;
               return (
-                <div
+                <button
                   key={pt.label}
-                  title={`${pt.label}: ${pt.count} bookings`}
-                  className="flex-1 rounded-t-sm transition-opacity hover:opacity-80"
-                  style={{
-                    height: `${hPct}%`,
-                    backgroundColor: idx >= 23 ? '#e07b5a' : 'rgba(224, 123, 90, 0.45)',
-                  }}
-                />
+                  type="button"
+                  aria-label={`${pt.label}: ${pt.count} bookings`}
+                  onMouseEnter={() => setHoveredBarIdx(idx)}
+                  onFocus={() => setHoveredBarIdx(idx)}
+                  onBlur={() => setHoveredBarIdx(null)}
+                  className="relative z-10 flex h-full flex-1 items-end rounded-t-sm focus:outline-none"
+                >
+                  <span
+                    className="block w-full rounded-t-sm transition-all duration-150"
+                    style={{
+                      height: `${hPct}%`,
+                      backgroundColor: isHighlighted
+                        ? '#f09474'
+                        : isRecentWeek
+                          ? '#e07b5a'
+                          : 'rgba(224, 123, 90, 0.42)',
+                      opacity: hoveredBarIdx !== null && !isHighlighted ? 0.55 : 1,
+                    }}
+                  />
+                </button>
               );
             })}
           </div>
@@ -237,7 +331,7 @@ export function AdminOverviewPage() {
 
         {/* Revenue by Plan */}
         <section
-          className="theme-surface rounded-[var(--radius-card)] border p-5 lg:col-span-3"
+          className="theme-surface rounded-[var(--radius-card)] border p-5 lg:col-span-4"
           style={{ boxShadow: 'var(--shadow-card)' }}
         >
           <h2 className="font-editorial text-lg font-normal">Revenue by plan</h2>
@@ -245,28 +339,32 @@ export function AdminOverviewPage() {
             Monthly settled PHP volume
           </p>
           <div className="mt-4 space-y-3.5">
-            {revenueByPlan.map((item) => (
-              <div key={item.name}>
-                <div className="flex justify-between text-xs">
-                  <span className="font-medium">{item.name}</span>
-                  <span className="tabular-nums" style={{ color: 'var(--muted)' }}>
-                    ₱{item.revenue.toLocaleString('en-PH')}
-                  </span>
-                </div>
-                <div
-                  className="mt-1.5 h-2 w-full overflow-hidden rounded-full"
-                  style={{ backgroundColor: 'var(--surface-elevated)' }}
-                >
+            {revenueByPlan.map((item) => {
+              const sharePct = Math.round((item.revenue / totalPlanRev) * 100);
+              return (
+                <div key={item.name}>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="min-w-0 truncate font-medium">{item.name}</span>
+                    <span className="tabular-nums shrink-0 whitespace-nowrap" style={{ color: 'var(--muted)' }}>
+                      ₱{item.revenue.toLocaleString('en-PH')}{' '}
+                      <span className="text-[11px] opacity-75">({sharePct}%)</span>
+                    </span>
+                  </div>
                   <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${Math.round((item.revenue / maxPlanRev) * 100)}%`,
-                      backgroundColor: '#e07b5a',
-                    }}
-                  />
+                    className="mt-1.5 h-2 w-full overflow-hidden rounded-full"
+                    style={{ backgroundColor: 'var(--surface-elevated)' }}
+                  >
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.round((item.revenue / maxPlanRev) * 100)}%`,
+                        backgroundColor: '#e07b5a',
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -280,28 +378,32 @@ export function AdminOverviewPage() {
             Booked mats vs capacity across week
           </p>
           <div className="mt-4 space-y-2.5">
-            {fillByDiscipline.map((d) => (
-              <div key={d.discipline}>
-                <div className="flex justify-between text-xs">
-                  <span>{d.discipline}</span>
-                  <span className="tabular-nums font-medium" style={{ color: '#e07b5a' }}>
-                    {d.pct}% ({d.booked}/{d.cap})
-                  </span>
-                </div>
-                <div
-                  className="mt-1 h-1.5 w-full overflow-hidden rounded-full"
-                  style={{ backgroundColor: 'var(--surface-elevated)' }}
-                >
+            {fillByDiscipline.map((d) => {
+              const isHealthy = d.pct >= 55;
+              const barColor = isHealthy ? '#e07b5a' : '#b89f86';
+              return (
+                <div key={d.discipline}>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="min-w-0 truncate">{d.discipline}</span>
+                    <span className="tabular-nums shrink-0 whitespace-nowrap font-medium" style={{ color: barColor }}>
+                      {d.pct}% ({d.booked}/{d.cap})
+                    </span>
+                  </div>
                   <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${d.pct}%`,
-                      backgroundColor: '#e07b5a',
-                    }}
-                  />
+                    className="mt-1 h-1.5 w-full overflow-hidden rounded-full"
+                    style={{ backgroundColor: 'var(--surface-elevated)' }}
+                  >
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${d.pct}%`,
+                        backgroundColor: barColor,
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>
@@ -341,7 +443,7 @@ export function AdminOverviewPage() {
 
         {/* Expiring Memberships */}
         <OperationalPanelCard
-          title="Expiring memberships (7d)"
+          title="Expiring memberships"
           linkTo="/admin/members"
           linkLabel="View members →"
           imageSrc="/images/admin/expiring-memberships.jpg"

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { Calendar, Search, Sparkles, X } from 'lucide-react';
+import { Calendar, Search, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
@@ -354,7 +354,6 @@ export function TimetablePage() {
                     }
               }
             >
-              <Sparkles size={14} strokeWidth={1.6} />
               My focus: {profile.preferred_category}
             </button>
           )}

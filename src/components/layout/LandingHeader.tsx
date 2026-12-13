@@ -23,12 +23,15 @@ export function LandingHeader() {
   const reduced = useReducedMotion();
   const [scrolled, setScrolled] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
   const [topHovered, setTopHovered] = useState(false);
+  const [headerFocused, setHeaderFocused] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const sentinelRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
+  const lastScrollYRef = useRef(0);
 
   // Ensure <main> exposes #main-content for the skip-to-content link
   useEffect(() => {
@@ -55,14 +58,27 @@ export function LandingHeader() {
     return () => observer.disconnect();
   }, []);
 
-  // Hide cleanly at scrollY=0 (State 1), reveal smoothly as soon as user starts scrolling (>= 40px)
+  // Hide at scrollY=0 (State 1) and whenever scrolling down; reveal on scroll up or top hover
   useEffect(() => {
+    lastScrollYRef.current = Math.max(window.scrollY, 0);
     let rafId = 0;
 
     const handleFrame = () => {
       rafId = 0;
       const y = Math.max(window.scrollY, 0);
+      const prev = lastScrollYRef.current;
       setRevealed(y >= 40);
+
+      if (y < 40) {
+        setHeaderHidden(false);
+      } else if (y > prev + 4) {
+        setHeaderHidden(true);
+        setTopHovered(false);
+      } else if (y < prev - 6) {
+        setHeaderHidden(false);
+      }
+
+      lastScrollYRef.current = y;
 
       const doc = document.documentElement;
       const maxScroll = Math.max(doc.scrollHeight - window.innerHeight, 1);
@@ -80,8 +96,8 @@ export function LandingHeader() {
     };
 
     const onMouseMove = (e: MouseEvent) => {
-      if (e.clientY <= 36) setTopHovered(true);
-      else if (e.clientY > 96) setTopHovered(false);
+      if (e.clientY <= 24) setTopHovered(true);
+      else if (e.clientY > 88) setTopHovered(false);
     };
 
     handleFrame();
@@ -146,11 +162,13 @@ export function LandingHeader() {
     }
   };
 
-  const isVisible = Boolean(reduced || revealed || topHovered || menuOpen);
+  const isVisible = Boolean(
+    reduced || (revealed && !headerHidden) || topHovered || headerFocused || menuOpen
+  );
 
   const headerClasses = [
     'solace-header',
-    scrolled || revealed || topHovered ? 'is-scrolled' : '',
+    scrolled || revealed || topHovered || headerFocused ? 'is-scrolled' : '',
     !isVisible ? 'is-hidden' : '',
   ]
     .filter(Boolean)
@@ -171,7 +189,14 @@ export function LandingHeader() {
       <header
         className={headerClasses}
         aria-hidden={!isVisible}
+        onMouseEnter={() => setTopHovered(true)}
         onMouseLeave={() => setTopHovered(false)}
+        onFocusCapture={() => setHeaderFocused(true)}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setHeaderFocused(false);
+          }
+        }}
       >
         <div className="solace-header-inner">
           <Link

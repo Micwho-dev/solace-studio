@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
@@ -62,6 +62,55 @@ export function AdminLayout({
   const navigate = useNavigate();
   const reduced = useReducedMotion();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const [topHovered, setTopHovered] = useState(false);
+  const [headerFocused, setHeaderFocused] = useState(false);
+  const lastScrollYRef = useRef(0);
+
+  useEffect(() => {
+    lastScrollYRef.current = Math.max(window.scrollY, 0);
+    let rafId = 0;
+
+    const handleScroll = () => {
+      rafId = 0;
+      const y = Math.max(window.scrollY, 0);
+      const prev = lastScrollYRef.current;
+
+      if (y <= 24) {
+        setHeaderHidden(false);
+      } else if (y > prev + 4) {
+        setHeaderHidden(true);
+        setTopHovered(false);
+      } else if (y < prev - 6) {
+        setHeaderHidden(false);
+      }
+
+      lastScrollYRef.current = y;
+    };
+
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(handleScroll);
+    };
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (e.clientY <= 24) {
+        setTopHovered(true);
+      } else if (e.clientY > 88) {
+        setTopHovered(false);
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('mousemove', onMouseMove);
+    };
+  }, []);
+
+  const isHeaderVisible = !headerHidden || topHovered || headerFocused || drawerOpen;
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -85,9 +134,21 @@ export function AdminLayout({
 
   return (
     <div className="solace-ambient-mesh editorial-grain min-h-screen pb-12">
-      {/* Top Admin Header */}
+      {/* Top Admin Header (auto-hides on scroll down, reveals on scroll up or top hover) */}
       <header
-        className="sticky top-0 z-40 border-b backdrop-blur-md"
+        onMouseEnter={() => setTopHovered(true)}
+        onMouseLeave={() => setTopHovered(false)}
+        onFocusCapture={() => setHeaderFocused(true)}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setHeaderFocused(false);
+          }
+        }}
+        className={`sticky top-0 z-40 border-b backdrop-blur-md transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${
+          isHeaderVisible
+            ? 'translate-y-0 opacity-100 pointer-events-auto'
+            : '-translate-y-full opacity-0 pointer-events-none'
+        }`}
         style={{
           backgroundColor: 'color-mix(in srgb, var(--bg) 90%, transparent)',
           borderColor: 'var(--hairline)',
@@ -163,7 +224,9 @@ export function AdminLayout({
         <aside className="hidden lg:col-span-3 xl:col-span-2 lg:block">
           <nav
             aria-label="Admin navigation"
-            className="sticky top-20 space-y-1 rounded-[var(--radius-card)] border p-2.5"
+            className={`sticky space-y-1 rounded-[var(--radius-card)] border p-2.5 transition-[top] duration-300 ease-out motion-reduce:transition-none ${
+              isHeaderVisible ? 'top-20' : 'top-5'
+            }`}
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--hairline)',

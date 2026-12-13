@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, CalendarDays, Megaphone, Sparkles } from 'lucide-react';
+import { ArrowRight, CalendarDays, Megaphone } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
@@ -169,14 +169,13 @@ export function MemberDashboardPage() {
         <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <span
-              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em]"
+              className="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em]"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--hairline)',
                 color: 'var(--accent-ink)',
               }}
             >
-              <Sparkles size={12} />
               {profile?.preferred_category
                 ? `Focus: ${profile.preferred_category}`
                 : 'Select your exercise track'}

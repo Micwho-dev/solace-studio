@@ -8,7 +8,6 @@ import {
   Check,
   Clock,
   SlidersHorizontal,
-  Sparkles,
   User,
   X,
 } from 'lucide-react';
@@ -307,10 +306,9 @@ export function PersonalizeModal() {
               <div>
                 <div className="flex flex-wrap items-center gap-3">
                   <span
-                    className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.16em]"
+                    className="inline-flex items-center text-[11px] font-medium uppercase tracking-[0.16em]"
                     style={{ color: 'var(--accent-ink)' }}
                   >
-                    <Sparkles size={13} strokeWidth={1.75} />
                     {modalStep === 'result'
                       ? 'Personalized Recommendation'
                       : `Step ${numericStep} of 3`}
