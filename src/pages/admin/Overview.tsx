@@ -1,3 +1,4 @@
+import { type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -11,7 +12,82 @@ import {
 import { AdminLayout } from '../../components/layout/AdminLayout';
 import { useAdminStore } from '../../lib/adminStoreContext';
 import { BOOKINGS_LAST_30_DAYS } from '../../lib/adminMockData';
+import { STUDIO_IMAGES, type StudioImage } from '../../lib/images';
 import type { ClassCategory } from '../../lib/types';
+
+interface OperationalPanelCardProps {
+  title: string;
+  linkTo: string;
+  linkLabel: string;
+  image: StudioImage;
+  children: ReactNode;
+}
+
+function OperationalPanelCard({
+  title,
+  linkTo,
+  linkLabel,
+  image,
+  children,
+}: OperationalPanelCardProps) {
+  return (
+    <section
+      className="theme-surface group overflow-hidden rounded-[var(--radius-card)] border"
+      style={{ boxShadow: 'var(--shadow-card)' }}
+    >
+      {/* Gradient Image Header Band */}
+      <div
+        className="relative flex min-h-[84px] items-center justify-between gap-3 overflow-hidden border-b px-5 py-4"
+        style={{
+          borderColor: 'var(--hairline)',
+          backgroundColor: '#171513',
+        }}
+      >
+        <img
+          src={image.src}
+          srcSet={image.srcSet}
+          sizes="(max-width: 1024px) 100vw, 560px"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          className="solace-photo-grade pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-50 transition-all duration-500 group-hover:scale-[1.03] group-hover:opacity-65 motion-reduce:transition-none"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(120deg, rgba(20, 19, 17, 0.92) 0%, rgba(24, 20, 18, 0.74) 55%, rgba(224, 123, 90, 0.28) 100%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-6"
+          style={{
+            background: 'linear-gradient(180deg, transparent 0%, rgba(20, 19, 17, 0.65) 100%)',
+          }}
+        />
+
+        <h2
+          className="font-editorial relative z-10 text-lg font-normal sm:text-xl"
+          style={{ color: '#f2eee7' }}
+        >
+          {title}
+        </h2>
+        <Link
+          to={linkTo}
+          className="relative z-10 shrink-0 whitespace-nowrap text-xs font-medium transition-opacity hover:opacity-85"
+          style={{ color: '#e07b5a' }}
+        >
+          {linkLabel}
+        </Link>
+      </div>
+
+      <div className="px-5 pb-5 pt-2">{children}</div>
+    </section>
+  );
+}
 
 const DISCIPLINES: ClassCategory[] = [
   'Muscle Building',
@@ -233,27 +309,23 @@ export function AdminOverviewPage() {
       {/* Operational Panels */}
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         {/* Today's Classes with Capacity */}
-        <section
-          className="theme-surface rounded-[var(--radius-card)] border p-5"
-          style={{ boxShadow: 'var(--shadow-card)' }}
+        <OperationalPanelCard
+          title="Today's classes"
+          linkTo="/admin/schedules"
+          linkLabel="Manage schedule →"
+          image={STUDIO_IMAGES.classes.Yoga}
         >
-          <div className="flex items-center justify-between">
-            <h2 className="font-editorial text-lg font-normal">Today&apos;s classes</h2>
-            <Link to="/admin/schedules" className="text-xs font-medium" style={{ color: '#e07b5a' }}>
-              Manage schedule →
-            </Link>
-          </div>
-          <div className="mt-3 divide-y" style={{ borderColor: 'var(--hairline)' }}>
+          <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
             {todayClasses.map((cls) => (
-              <div key={cls.id} className="flex items-center justify-between py-3 text-sm">
-                <div>
-                  <p className="font-medium">{cls.title}</p>
-                  <p className="text-xs" style={{ color: 'var(--muted)' }}>
+              <div key={cls.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{cls.title}</p>
+                  <p className="truncate text-xs" style={{ color: 'var(--muted)' }}>
                     {cls.timeLabel} · {cls.coachName} · {cls.room}
                   </p>
                 </div>
                 <span
-                  className="tabular-nums rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                  className="tabular-nums shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium"
                   style={{
                     borderColor: 'var(--hairline)',
                     color: cls.bookedCount >= cls.capacity ? '#e07b5a' : 'var(--ink)',
@@ -264,30 +336,26 @@ export function AdminOverviewPage() {
               </div>
             ))}
           </div>
-        </section>
+        </OperationalPanelCard>
 
         {/* Expiring Memberships */}
-        <section
-          className="theme-surface rounded-[var(--radius-card)] border p-5"
-          style={{ boxShadow: 'var(--shadow-card)' }}
+        <OperationalPanelCard
+          title="Expiring memberships (7d)"
+          linkTo="/admin/members"
+          linkLabel="View members →"
+          image={STUDIO_IMAGES.classes.Pilates}
         >
-          <div className="flex items-center justify-between">
-            <h2 className="font-editorial text-lg font-normal">Expiring memberships (7d)</h2>
-            <Link to="/admin/members" className="text-xs font-medium" style={{ color: '#e07b5a' }}>
-              View members →
-            </Link>
-          </div>
-          <div className="mt-3 divide-y" style={{ borderColor: 'var(--hairline)' }}>
+          <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
             {expiringMembers.slice(0, 5).map((m) => (
-              <div key={m.id} className="flex items-center justify-between py-3 text-sm">
-                <div>
-                  <p className="font-medium">{m.name}</p>
-                  <p className="text-xs" style={{ color: 'var(--muted)' }}>
+              <div key={m.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{m.name}</p>
+                  <p className="truncate text-xs" style={{ color: 'var(--muted)' }}>
                     {m.planName} · {m.email}
                   </p>
                 </div>
                 <span
-                  className="tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                  className="tabular-nums shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium"
                   style={{
                     backgroundColor: 'rgba(224, 123, 90, 0.14)',
                     color: '#e07b5a',
@@ -298,30 +366,26 @@ export function AdminOverviewPage() {
               </div>
             ))}
           </div>
-        </section>
+        </OperationalPanelCard>
 
         {/* Recent Bookings & Cancellations */}
-        <section
-          className="theme-surface rounded-[var(--radius-card)] border p-5"
-          style={{ boxShadow: 'var(--shadow-card)' }}
+        <OperationalPanelCard
+          title="Recent bookings & cancellations"
+          linkTo="/admin/bookings"
+          linkLabel="All bookings →"
+          image={STUDIO_IMAGES.classes.Calisthenics}
         >
-          <div className="flex items-center justify-between">
-            <h2 className="font-editorial text-lg font-normal">Recent bookings &amp; cancellations</h2>
-            <Link to="/admin/bookings" className="text-xs font-medium" style={{ color: '#e07b5a' }}>
-              All bookings →
-            </Link>
-          </div>
-          <div className="mt-3 divide-y" style={{ borderColor: 'var(--hairline)' }}>
+          <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
             {recentBookings.map((b) => (
-              <div key={b.id} className="flex items-center justify-between py-2.5 text-sm">
-                <div>
-                  <p className="font-medium">{b.memberName}</p>
-                  <p className="text-xs" style={{ color: 'var(--muted)' }}>
+              <div key={b.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{b.memberName}</p>
+                  <p className="truncate text-xs" style={{ color: 'var(--muted)' }}>
                     {b.classTitle} · {b.dateTimeLabel}
                   </p>
                 </div>
                 <span
-                  className="rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                  className="shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
                   style={{
                     borderColor: b.status === 'Cancelled' ? 'var(--danger)' : 'var(--hairline)',
                     color: b.status === 'Cancelled' ? 'var(--danger)' : 'var(--ink)',
@@ -332,35 +396,31 @@ export function AdminOverviewPage() {
               </div>
             ))}
           </div>
-        </section>
+        </OperationalPanelCard>
 
         {/* Low-Attendance Classes */}
-        <section
-          className="theme-surface rounded-[var(--radius-card)] border p-5"
-          style={{ boxShadow: 'var(--shadow-card)' }}
+        <OperationalPanelCard
+          title="Low-attendance classes (<55%)"
+          linkTo="/admin/announcements"
+          linkLabel="Announce boost →"
+          image={STUDIO_IMAGES.classes.Mobility}
         >
-          <div className="flex items-center justify-between">
-            <h2 className="font-editorial text-lg font-normal">Low-attendance classes (&lt;55%)</h2>
-            <Link to="/admin/announcements" className="text-xs font-medium" style={{ color: '#e07b5a' }}>
-              Announce boost →
-            </Link>
-          </div>
-          <div className="mt-3 divide-y" style={{ borderColor: 'var(--hairline)' }}>
+          <div className="divide-y" style={{ borderColor: 'var(--hairline)' }}>
             {lowAttendanceClasses.map((cls) => (
-              <div key={cls.id} className="flex items-center justify-between py-3 text-sm">
-                <div>
-                  <p className="font-medium">{cls.title}</p>
-                  <p className="text-xs" style={{ color: 'var(--muted)' }}>
+              <div key={cls.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{cls.title}</p>
+                  <p className="truncate text-xs" style={{ color: 'var(--muted)' }}>
                     {cls.dayLabel} {cls.timeLabel} · Coach {cls.coachName}
                   </p>
                 </div>
-                <span className="tabular-nums text-xs" style={{ color: '#e07b5a' }}>
+                <span className="tabular-nums shrink-0 whitespace-nowrap text-xs" style={{ color: '#e07b5a' }}>
                   {cls.bookedCount}/{cls.capacity} filled
                 </span>
               </div>
             ))}
           </div>
-        </section>
+        </OperationalPanelCard>
       </div>
     </AdminLayout>
   );
