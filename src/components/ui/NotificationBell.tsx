@@ -86,29 +86,48 @@ export function NotificationBell({
         aria-label={unreadCount > 0 ? `${ariaLabel} (${unreadCount} unread)` : ariaLabel}
         aria-expanded={open}
         title={ariaLabel}
-        className={`relative inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full border text-xs font-medium transition-colors hover:border-[#e07b5a] sm:h-10 ${
+        className={`relative inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full border text-xs font-medium transition-all duration-200 hover:border-[#e5534b] sm:h-10 ${
           buttonLabel ? 'w-9 sm:w-auto sm:gap-2 sm:px-3.5' : 'w-9 sm:w-10'
         }`}
         style={{
-          borderColor: unreadCount > 0 ? 'rgba(224, 123, 90, 0.5)' : 'var(--hairline)',
+          borderColor: unreadCount > 0 ? 'rgba(229, 83, 75, 0.58)' : 'var(--hairline)',
+          boxShadow: unreadCount > 0 ? '0 0 18px rgba(229, 83, 75, 0.18)' : undefined,
           color: 'var(--ink)',
         }}
       >
-        <Bell size={16} strokeWidth={1.6} style={unreadCount > 0 ? { color: '#e07b5a' } : undefined} />
+        <span className="relative inline-flex shrink-0 items-center justify-center">
+          <Bell size={16} strokeWidth={1.6} style={unreadCount > 0 ? { color: '#e07b5a' } : undefined} />
+          {unreadCount > 0 && buttonLabel && (
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 -right-0.5 hidden h-2 w-2 sm:flex"
+            >
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#e5534b] opacity-80 motion-reduce:animate-none" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#e5534b] ring-1 ring-[var(--bg)]" />
+            </span>
+          )}
+        </span>
         {buttonLabel && <span className="hidden sm:inline">{buttonLabel}</span>}
         {unreadCount > 0 && (
           <span
             className={`tabular-nums flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold ${
               buttonLabel
-                ? 'absolute -top-1 -right-1 sm:static sm:ml-0.5 sm:h-5 sm:min-w-[20px] sm:px-1.5 sm:text-[11px]'
+                ? 'absolute -top-1 -right-1 sm:relative sm:top-auto sm:right-auto sm:ml-0.5 sm:h-5 sm:min-w-[20px] sm:px-1.5 sm:text-[11px]'
                 : 'absolute -top-1 -right-1'
             }`}
             style={{
-              backgroundColor: '#e07b5a',
-              color: '#141311',
+              backgroundColor: '#e5534b',
+              color: '#ffffff',
+              boxShadow: '0 0 10px rgba(229, 83, 75, 0.5)',
             }}
           >
-            {unreadCount > 9 ? '9+' : unreadCount}
+            <span
+              aria-hidden="true"
+              className={`absolute inset-0 animate-ping rounded-full bg-[#e5534b] opacity-65 motion-reduce:animate-none ${
+                buttonLabel ? 'sm:hidden' : ''
+              }`}
+            />
+            <span className="relative">{unreadCount > 9 ? '9+' : unreadCount}</span>
           </span>
         )}
       </button>
@@ -189,7 +208,8 @@ export function NotificationBell({
                     <span
                       className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
                       style={{
-                        backgroundColor: item.read ? 'var(--hairline)' : '#e07b5a',
+                        backgroundColor: item.read ? 'var(--hairline)' : '#e5534b',
+                        boxShadow: item.read ? undefined : '0 0 8px rgba(229, 83, 75, 0.55)',
                       }}
                       aria-hidden="true"
                     />
