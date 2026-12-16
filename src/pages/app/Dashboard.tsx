@@ -10,6 +10,7 @@ import { evaluateMemberPlan } from '../../lib/hooks';
 import { STUDIO_IMAGES } from '../../lib/images';
 import { AppLayout } from '../../components/layout/AppLayout';
 import { CountUpNumber } from '../../components/ui/CountUpNumber';
+import { MemberProgramDemos } from '../../components/booking/MemberProgramDemos';
 
 interface DashboardBooking {
   id: string;
@@ -261,6 +262,9 @@ export function MemberDashboardPage() {
           </p>
         </div>
       </div>
+
+      {/* Program Demo Animations */}
+      <MemberProgramDemos />
 
       {/* Upcoming Sessions List */}
       <section className="mt-8">
